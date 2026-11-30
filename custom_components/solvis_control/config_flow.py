@@ -626,4 +626,12 @@ class SolvisOptionsFlow(config_entries.OptionsFlow):
                 data_schema=get_storage_type_schema(self.data),
             )
         self.data.update(user_input)
+
+        # Persist the new values to entry.data as well: setup reads entry.data and the update
+        # listener (which merges options into data) is not registered while setup is failing/retrying.
+        entry = self.hass.config_entries.async_get_entry(self.entry_id)
+        if entry is not None and entry.state is not config_entries.ConfigEntryState.LOADED:
+            self.hass.config_entries.async_update_entry(entry, data={**entry.data, **self.data})
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
+
         return self.async_create_entry(title=self.data[CONF_NAME], data=self.data)

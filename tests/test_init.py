@@ -120,6 +120,31 @@ async def test_async_setup_entry(hass, extended_config_entry, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_setup_entry_merges_options_into_data(hass, extended_config_entry, monkeypatch):
+    """Options saved while the update listener was not registered are merged into data before connecting."""
+    extended_config_entry.options = {CONF_HOST: "192.168.1.54", CONF_PORT: 502}
+
+    monkeypatch.setattr("custom_components.solvis_control.async_migrate_entry", fake_migrate)
+    monkeypatch.setattr(hass.config_entries, "async_update_entry", dummy_update_entry)
+
+    used_hosts = []
+    fake_client = AsyncMock()
+    fake_client.connect.return_value = False
+
+    def fake_create_client(host, port, device_version):
+        used_hosts.append(host)
+        return fake_client
+
+    monkeypatch.setattr("custom_components.solvis_control.create_modbus_client", fake_create_client)
+
+    with pytest.raises(ConfigEntryNotReady):
+        await async_setup_entry(hass, extended_config_entry)
+
+    assert extended_config_entry.data[CONF_HOST] == "192.168.1.54"
+    assert used_hosts == ["192.168.1.54"]
+
+
+@pytest.mark.asyncio
 async def test_setup_entry_missing_host(hass, extended_config_entry, monkeypatch):
     """Test async_setup_entry returns False if CONF_HOST is missing."""
     extended_config_entry.data.pop(CONF_HOST, None)

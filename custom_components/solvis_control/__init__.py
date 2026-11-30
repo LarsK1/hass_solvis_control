@@ -150,6 +150,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if not await async_migrate_entry(hass, entry):
         return False
 
+    # Merge options into data, in case they were saved while the update listener was not registered
+    if entry.options and any(entry.data.get(key) != value for key, value in entry.options.items()):
+        hass.config_entries.async_update_entry(entry, data={**entry.data, **entry.options})
+
     conf_host = entry.data.get(CONF_HOST)
     conf_port = entry.data.get(CONF_PORT)
 
