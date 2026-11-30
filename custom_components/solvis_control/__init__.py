@@ -16,7 +16,7 @@ from homeassistant.config_entries import ConfigEntryNotReady
 from homeassistant.exceptions import HomeAssistantError
 import voluptuous as vol
 
-from .utils.helpers import create_modbus_client, probe_tcp_connection
+from .utils.helpers import create_modbus_client
 from .coordinator import SolvisModbusCoordinator
 from .diagnostics import scan_modbus_range
 
@@ -144,19 +144,15 @@ def _remove_scan_service_if_unused(hass: HomeAssistant) -> None:
         hass.services.async_remove(DOMAIN, SERVICE_SCAN_MODBUS_RANGE)
 
 
-def _close_modbus_client(client) -> None:
-    """Close a Modbus client, ignoring errors, so no orphaned connection blocks the device."""
-    try:
-        client.close()
-    except Exception as err:  # noqa: BLE001
-        _LOGGER.debug("Error closing Modbus client: %s", err)
-
-
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Solvis device from a config entry."""
 
     if not await async_migrate_entry(hass, entry):
         return False
+
+    # Merge options into data, in case they were saved while the update listener was not registered
+    if entry.options and any(entry.data.get(key) != value for key, value in entry.options.items()):
+        hass.config_entries.async_update_entry(entry, data={**entry.data, **entry.options})
 
     conf_host = entry.data.get(CONF_HOST)
     conf_port = entry.data.get(CONF_PORT)
@@ -188,29 +184,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     try:
         connected = await entry.runtime_data["modbus"].connect()
         if not connected:
-            raise RuntimeError("connect() returned False")
+            raise RuntimeError("Modbus connect failed: connect() returned False")
 
     except Exception as err:
-        _close_modbus_client(client)
-        reason = await probe_tcp_connection(conf_host, conf_port)
-        if reason is None:
-            reason = "TCP port is reachable, but the Modbus connection could not be established (another Modbus client may be connected to the device)"
-        _LOGGER.error(
-            "Modbus connect to %s:%s failed: %s. %s. Check host/port in the integration options and the Modbus settings on the device.",
-            conf_host,
-            conf_port,
-            err,
-            reason,
-        )
-        raise ConfigEntryNotReady(f"Solvis Control at {conf_host}:{conf_port} not reachable ({reason}). Try again later...") from err
+        _LOGGER.error(f"Modbus connect failed: {err}")
+        raise ConfigEntryNotReady("Solvis Control not reachable. Try again later...") from err
 
     # Create coordinator for polling
     coordinator: SolvisModbusCoordinator = SolvisModbusCoordinator(hass, entry)
-    try:
-        await coordinator.async_config_entry_first_refresh()
-    except Exception:
-        _close_modbus_client(client)
-        raise
+    await coordinator.async_config_entry_first_refresh()
     hass.data[DOMAIN][entry.entry_id].setdefault(DATA_COORDINATOR, coordinator)
 
     # Setup platforms

@@ -6,7 +6,6 @@ Version: v2.1.0
 
 import asyncio
 import pytest
-from unittest.mock import AsyncMock, MagicMock
 from decimal import Decimal
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.config_entries import ConfigEntry
@@ -506,41 +505,3 @@ def test_create_modbus_client_device_version_2(monkeypatch):
         "reconnect_delay": 1.0,
         "reconnect_delay_max": 5.0,
     }
-
-
-@pytest.mark.asyncio
-async def test_probe_tcp_connection_success(monkeypatch):
-    """Probe returns None and closes the writer when the TCP port accepts connections."""
-    writer = MagicMock()
-    writer.wait_closed = AsyncMock()
-
-    async def fake_open_connection(host, port):
-        return MagicMock(), writer
-
-    monkeypatch.setattr(helpers.asyncio, "open_connection", fake_open_connection)
-    assert await helpers.probe_tcp_connection("192.0.2.1", 502, timeout=1) is None
-    writer.close.assert_called_once()
-
-
-@pytest.mark.asyncio
-async def test_probe_tcp_connection_refused(monkeypatch):
-    """Probe returns an error description when the connection is refused."""
-
-    async def refused_open_connection(host, port):
-        raise ConnectionRefusedError(111, "Connection refused")
-
-    monkeypatch.setattr(helpers.asyncio, "open_connection", refused_open_connection)
-    result = await helpers.probe_tcp_connection("192.0.2.1", 502, timeout=1)
-    assert result == "TCP connection to 192.0.2.1:502 failed: Connection refused"
-
-
-@pytest.mark.asyncio
-async def test_probe_tcp_connection_timeout(monkeypatch):
-    """Probe returns a timeout description when the connection hangs."""
-
-    async def hanging_open_connection(host, port):
-        await asyncio.sleep(10)
-
-    monkeypatch.setattr(helpers.asyncio, "open_connection", hanging_open_connection)
-    result = await helpers.probe_tcp_connection("192.0.2.1", 502, timeout=0.01)
-    assert "timed out" in result

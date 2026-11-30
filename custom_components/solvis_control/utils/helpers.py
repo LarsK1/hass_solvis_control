@@ -4,7 +4,6 @@ Helper file for various config modules
 Version: v2.1.3
 """
 
-import asyncio
 import logging
 import re
 import socket
@@ -453,26 +452,3 @@ def create_modbus_client(
         reconnect_delay=reconnect_delay,
         reconnect_delay_max=reconnect_delay_max,
     )
-
-
-async def probe_tcp_connection(host: str, port: int, timeout: float = 5.0) -> str | None:
-    """Open a plain TCP connection to host:port and return an error description, or None on success.
-
-    pymodbus only returns False from connect() and hides the underlying socket error,
-    so this probe is used to surface the real reason (refused, timeout, unreachable, ...).
-    """
-    writer = None
-    try:
-        _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout=timeout)
-    except asyncio.TimeoutError:
-        return f"TCP connection to {host}:{port} timed out after {timeout}s (device unreachable or traffic blocked)"
-    except OSError as err:
-        return f"TCP connection to {host}:{port} failed: {err.strerror or err}"
-    finally:
-        if writer is not None:
-            writer.close()
-            try:
-                await writer.wait_closed()
-            except Exception:  # noqa: BLE001
-                pass
-    return None

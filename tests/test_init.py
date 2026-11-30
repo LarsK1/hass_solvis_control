@@ -120,6 +120,31 @@ async def test_async_setup_entry(hass, extended_config_entry, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_setup_entry_merges_options_into_data(hass, extended_config_entry, monkeypatch):
+    """Options saved while the update listener was not registered are merged into data before connecting."""
+    extended_config_entry.options = {CONF_HOST: "192.168.1.54", CONF_PORT: 502}
+
+    monkeypatch.setattr("custom_components.solvis_control.async_migrate_entry", fake_migrate)
+    monkeypatch.setattr(hass.config_entries, "async_update_entry", dummy_update_entry)
+
+    used_hosts = []
+    fake_client = AsyncMock()
+    fake_client.connect.return_value = False
+
+    def fake_create_client(host, port, device_version):
+        used_hosts.append(host)
+        return fake_client
+
+    monkeypatch.setattr("custom_components.solvis_control.create_modbus_client", fake_create_client)
+
+    with pytest.raises(ConfigEntryNotReady):
+        await async_setup_entry(hass, extended_config_entry)
+
+    assert extended_config_entry.data[CONF_HOST] == "192.168.1.54"
+    assert used_hosts == ["192.168.1.54"]
+
+
+@pytest.mark.asyncio
 async def test_setup_entry_missing_host(hass, extended_config_entry, monkeypatch):
     """Test async_setup_entry returns False if CONF_HOST is missing."""
     extended_config_entry.data.pop(CONF_HOST, None)
@@ -163,60 +188,14 @@ async def test_setup_entry_connect_returns_false_raises_not_ready(hass, extended
         "custom_components.solvis_control.async_migrate_entry",
         lambda hass, entry: asyncio.sleep(0, result=True),
     )
-    fake_client = MagicMock()
-    fake_client.connect = AsyncMock(return_value=False)
+    fake_client = AsyncMock()
+    fake_client.connect.return_value = False
     monkeypatch.setattr(
         "custom_components.solvis_control.create_modbus_client",
         lambda host, port, device_version: fake_client,
     )
-    probe = AsyncMock(return_value="TCP connection to 127.0.0.1:502 failed: Connection refused")
-    monkeypatch.setattr("custom_components.solvis_control.probe_tcp_connection", probe)
-    with pytest.raises(ConfigEntryNotReady, match="127.0.0.1:502"):
-        await async_setup_entry(hass, extended_config_entry)
-    fake_client.close.assert_called_once()
-    probe.assert_awaited_once_with("127.0.0.1", 502)
-
-
-@pytest.mark.asyncio
-async def test_setup_entry_connect_false_port_reachable_raises_not_ready(hass, extended_config_entry, monkeypatch):
-    """Test connect returning False while TCP probe succeeds reports a Modbus-level hint."""
-    monkeypatch.setattr(
-        "custom_components.solvis_control.async_migrate_entry",
-        lambda hass, entry: asyncio.sleep(0, result=True),
-    )
-    fake_client = MagicMock()
-    fake_client.connect = AsyncMock(return_value=False)
-    monkeypatch.setattr(
-        "custom_components.solvis_control.create_modbus_client",
-        lambda host, port, device_version: fake_client,
-    )
-    monkeypatch.setattr("custom_components.solvis_control.probe_tcp_connection", AsyncMock(return_value=None))
-    with pytest.raises(ConfigEntryNotReady, match="another Modbus client"):
-        await async_setup_entry(hass, extended_config_entry)
-    fake_client.close.assert_called_once()
-
-
-@pytest.mark.asyncio
-async def test_setup_entry_first_refresh_failure_closes_client(hass, extended_config_entry, monkeypatch):
-    """Test the Modbus client is closed when the first refresh fails."""
-    monkeypatch.setattr(
-        "custom_components.solvis_control.async_migrate_entry",
-        lambda hass, entry: asyncio.sleep(0, result=True),
-    )
-    fake_client = MagicMock()
-    fake_client.connect = AsyncMock(return_value=True)
-    monkeypatch.setattr(
-        "custom_components.solvis_control.create_modbus_client",
-        lambda host, port, device_version: fake_client,
-    )
-
-    async def failing_first_refresh(self):
-        raise ConfigEntryNotReady("first refresh failed")
-
-    monkeypatch.setattr(SolvisModbusCoordinator, "async_config_entry_first_refresh", failing_first_refresh)
     with pytest.raises(ConfigEntryNotReady):
         await async_setup_entry(hass, extended_config_entry)
-    fake_client.close.assert_called_once()
 
 
 @pytest.mark.asyncio
@@ -226,13 +205,12 @@ async def test_setup_entry_connect_exception_raises_not_ready(hass, extended_con
         "custom_components.solvis_control.async_migrate_entry",
         lambda hass, entry: asyncio.sleep(0, result=True),
     )
-    fake_client = MagicMock()
-    fake_client.connect = AsyncMock(side_effect=Exception("Connection error"))
+    fake_client = AsyncMock()
+    fake_client.connect.side_effect = Exception("Connection error")
     monkeypatch.setattr(
         "custom_components.solvis_control.create_modbus_client",
         lambda host, port, device_version: fake_client,
     )
-    monkeypatch.setattr("custom_components.solvis_control.probe_tcp_connection", AsyncMock(return_value=None))
     with pytest.raises(ConfigEntryNotReady):
         await async_setup_entry(hass, extended_config_entry)
 

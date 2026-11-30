@@ -16,7 +16,7 @@ from pymodbus.exceptions import ConnectionException, ModbusException
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from custom_components.solvis_control.config_flow import SolvisConfigFlow, SolvisOptionsFlow, SolvisRoomTempSelect
 from custom_components.solvis_control.config_flow import get_solvis_devices_options, get_solvis_roomtempsensors, get_solvis_hkr_names
 from custom_components.solvis_control.const import (
@@ -775,3 +775,31 @@ async def test_async_step_hkr_names_ignores_empty_values(hass):
     assert CONF_HKR1_NAME not in flow.data
     assert CONF_HKR2_NAME not in flow.data
     assert flow.data[CONF_HKR3_NAME] == "Wohnzimmer"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("state, expect_persist", [(ConfigEntryState.SETUP_RETRY, True), (ConfigEntryState.LOADED, False)])
+async def test_options_flow_storage_type_persists_data_when_not_loaded(state, expect_persist):
+    """New options must be written to entry.data (and reloaded) when the update listener is not active."""
+    config_entry = Mock(spec=ConfigEntry)
+    config_entry.entry_id = "test_entry_id"
+    config_entry.data = {CONF_NAME: "Solvis", CONF_HOST: "192.168.2.53", CONF_PORT: 502}
+    config_entry.options = {}
+    config_entry.state = state
+
+    flow = SolvisOptionsFlow(config_entry)
+    flow.hass = Mock()
+    flow.hass.config_entries.async_get_entry.return_value = config_entry
+    flow.data[CONF_HOST] = "192.168.1.54"
+    flow.async_create_entry = Mock(return_value={"type": "create_entry"})
+
+    await flow.async_step_storage_type({})
+
+    if expect_persist:
+        flow.hass.config_entries.async_update_entry.assert_called_once()
+        assert flow.hass.config_entries.async_update_entry.call_args.kwargs["data"][CONF_HOST] == "192.168.1.54"
+        flow.hass.config_entries.async_schedule_reload.assert_called_once_with("test_entry_id")
+    else:
+        flow.hass.config_entries.async_update_entry.assert_not_called()
+        flow.hass.config_entries.async_schedule_reload.assert_not_called()
+    flow.async_create_entry.assert_called_once()
