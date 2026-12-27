@@ -103,8 +103,8 @@ async def test_async_setup_entry(hass, extended_config_entry, monkeypatch):
     monkeypatch.setattr(hass.config_entries, "async_update_entry", dummy_update_entry)
 
     fake_client = AsyncMock()
-    fake_client.connect.return_value = True
-    monkeypatch.setattr("custom_components.solvis_control.create_modbus_client", lambda host, port, device_version: fake_client)
+    get_unit = MagicMock(return_value=fake_client)
+    monkeypatch.setattr(solvis_init, "async_get_unit", get_unit)
 
     async def dummy_first_refresh(self):
         return
@@ -115,6 +115,11 @@ async def test_async_setup_entry(hass, extended_config_entry, monkeypatch):
     assert result is True
     assert DOMAIN in hass.data
     assert extended_config_entry.entry_id in hass.data[DOMAIN]
+    assert extended_config_entry.runtime_data["modbus"] is fake_client
+    assert get_unit.call_args.args[0:2] == (hass, extended_config_entry)
+    assert get_unit.call_args.args[2].host == "127.0.0.1"
+    assert get_unit.call_args.args[2].port == 502
+    assert get_unit.call_args.kwargs["unit_id"] == 1
 
 
 @pytest.mark.asyncio
@@ -127,13 +132,16 @@ async def test_setup_entry_merges_options_into_data(hass, extended_config_entry,
 
     used_hosts = []
     fake_client = AsyncMock()
-    fake_client.connect.return_value = False
-
-    def fake_create_client(host, port, device_version):
-        used_hosts.append(host)
+    def fake_get_unit(hass, entry, params, unit_id):
+        used_hosts.append(params.host)
         return fake_client
 
-    monkeypatch.setattr("custom_components.solvis_control.create_modbus_client", fake_create_client)
+    monkeypatch.setattr(solvis_init, "async_get_unit", fake_get_unit)
+
+    async def failed_refresh(self):
+        raise ConfigEntryNotReady("offline")
+
+    monkeypatch.setattr(SolvisModbusCoordinator, "async_config_entry_first_refresh", failed_refresh)
 
     with pytest.raises(ConfigEntryNotReady):
         await async_setup_entry(hass, extended_config_entry)
@@ -180,36 +188,27 @@ async def test_setup_entry_migration_failure(hass, extended_config_entry, monkey
 
 
 @pytest.mark.asyncio
-async def test_setup_entry_connect_returns_false_raises_not_ready(hass, extended_config_entry, monkeypatch):
-    """Test Modbus connect returns False triggers ConfigEntryNotReady."""
+async def test_setup_entry_first_refresh_failure_raises_not_ready(hass, extended_config_entry, monkeypatch):
+    """A failed first refresh leaves the config entry in retry state."""
     monkeypatch.setattr(
         "custom_components.solvis_control.async_migrate_entry",
         lambda hass, entry: asyncio.sleep(0, result=True),
     )
-    fake_client = AsyncMock()
-    fake_client.connect.return_value = False
-    monkeypatch.setattr(
-        "custom_components.solvis_control.create_modbus_client",
-        lambda host, port, device_version: fake_client,
-    )
+    monkeypatch.setattr(solvis_init, "async_get_unit", MagicMock(return_value=AsyncMock()))
+    monkeypatch.setattr(SolvisModbusCoordinator, "async_config_entry_first_refresh", AsyncMock(side_effect=ConfigEntryNotReady("offline")))
     with pytest.raises(ConfigEntryNotReady):
         await async_setup_entry(hass, extended_config_entry)
 
 
 @pytest.mark.asyncio
-async def test_setup_entry_connect_exception_raises_not_ready(hass, extended_config_entry, monkeypatch):
-    """Test Modbus connect exception triggers ConfigEntryNotReady."""
+async def test_setup_entry_shared_connection_conflict(hass, extended_config_entry, monkeypatch):
+    """A conflict from Home Assistant's shared connection manager is propagated."""
     monkeypatch.setattr(
         "custom_components.solvis_control.async_migrate_entry",
         lambda hass, entry: asyncio.sleep(0, result=True),
     )
-    fake_client = AsyncMock()
-    fake_client.connect.side_effect = Exception("Connection error")
-    monkeypatch.setattr(
-        "custom_components.solvis_control.create_modbus_client",
-        lambda host, port, device_version: fake_client,
-    )
-    with pytest.raises(ConfigEntryNotReady):
+    monkeypatch.setattr(solvis_init, "async_get_unit", MagicMock(side_effect=HomeAssistantError("connection settings conflict")))
+    with pytest.raises(HomeAssistantError, match="connection settings conflict"):
         await async_setup_entry(hass, extended_config_entry)
 
 
@@ -223,7 +222,7 @@ async def test_async_unload_entry(hass, extended_config_entry, monkeypatch):
     hass.data.setdefault(DOMAIN, {})[extended_config_entry.entry_id] = {}
 
     client = AsyncMock()
-    client.close = lambda: None
+    client.close = MagicMock()
     extended_config_entry.runtime_data = {"modbus": client}
 
     async def dummy_unload(*args, **kwargs):
@@ -234,6 +233,7 @@ async def test_async_unload_entry(hass, extended_config_entry, monkeypatch):
 
     assert result is True
     assert extended_config_entry.entry_id not in hass.data[DOMAIN]
+    client.close.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -257,15 +257,12 @@ async def test_async_unload_entry_failure(hass, extended_config_entry, monkeypat
 
 
 @pytest.mark.asyncio
-async def test_unload_entry_close_exception_removes_entry(hass, extended_config_entry, monkeypatch):
-    """Test exception in close() triggers removal of entry from hass.data."""
+async def test_unload_failure_keeps_shared_connection(hass, extended_config_entry, monkeypatch):
+    """A failed unload keeps the entry and does not close the shared connection."""
     hass.data.setdefault(DOMAIN, {})[extended_config_entry.entry_id] = {}
     client = AsyncMock()
 
-    def close_raise():
-        raise Exception("Close failed")
-
-    client.close = close_raise
+    client.close = MagicMock()
     extended_config_entry.runtime_data = {"modbus": client}
 
     async def dummy_unload_platforms(entry, platforms):
@@ -276,7 +273,8 @@ async def test_unload_entry_close_exception_removes_entry(hass, extended_config_
     result = await async_unload_entry(hass, extended_config_entry)
 
     assert result is False
-    assert extended_config_entry.entry_id not in hass.data[DOMAIN]
+    assert extended_config_entry.entry_id in hass.data[DOMAIN]
+    client.close.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -290,12 +288,8 @@ async def test_scan_modbus_range_service_registered_and_removed(hass, extended_c
     monkeypatch.setattr(hass.config_entries, "async_update_entry", dummy_update_entry)
 
     fake_client = AsyncMock()
-    fake_client.connect.return_value = True
     fake_client.close = lambda: None
-    monkeypatch.setattr(
-        "custom_components.solvis_control.create_modbus_client",
-        lambda host, port, device_version: fake_client,
-    )
+    monkeypatch.setattr(solvis_init, "async_get_unit", MagicMock(return_value=fake_client))
 
     async def dummy_first_refresh(self):
         return

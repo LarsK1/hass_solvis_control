@@ -7,8 +7,7 @@ from decimal import Decimal
 import logging
 import re
 
-from pymodbus.client import AsyncModbusTcpClient
-from pymodbus.exceptions import ConnectionException, ModbusException
+from modbus_connection import ModbusConnectionError, ModbusError, ModbusTcpParams
 from scapy.all import ARP, Ether, srp
 
 from custom_components.solvis_control.const import (
@@ -36,6 +35,7 @@ from custom_components.solvis_control.const import (
     MANUFACTURER,
     REGISTERS,
 )
+from homeassistant.components.modbus.connection import async_get_temporary_unit
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -78,6 +78,7 @@ def generate_device_info(entry: ConfigEntry, host: str, name: str) -> DeviceInfo
 
 
 async def fetch_modbus_value(
+    hass: HomeAssistant,
     register,
     register_type,
     host: str,
@@ -100,26 +101,18 @@ async def fetch_modbus_value(
 
     results = []
 
-    async with create_modbus_client(
-        host=host,
-        port=port,
-        device_version=device_version,
-    ) as client:
+    async with async_get_temporary_unit(hass, ModbusTcpParams(host=host, port=port), unit_id=1) as unit:
 
         for reg in registers:
             if register_type == 1:
-                data = await client.read_input_registers(address=reg, count=1)
+                data = await unit.read_input_registers(address=reg, count=1)
             else:
-                data = await client.read_holding_registers(address=reg, count=1)
+                data = await unit.read_holding_registers(address=reg, count=1)
 
-            if not data or not hasattr(data, "registers") or data.isError():
-                raise ModbusException(f"[fetch_modbus_value] Invalid response from Modbus for register {reg} at {host}:{port}")
+            if not isinstance(data, list) or len(data) != 1 or type(data[0]) is not int or not 0 <= data[0] <= 0xFFFF:
+                raise ModbusError(f"[fetch_modbus_value] Invalid response from Modbus for register {reg} at {host}:{port}")
 
-            value = client.convert_from_registers(
-                data.registers,
-                data_type=client.DATATYPE.INT16,
-                word_order=order,
-            )
+            value = data[0] if data[0] < 0x8000 else data[0] - 0x10000
             results.append(value)
 
         return results[0] if single else results
@@ -212,25 +205,17 @@ async def write_modbus_value(modbus, address: int, value: int) -> bool:
 
     _LOGGER.debug(f"[write_modbus_value] Using Modbus client: {modbus}")
 
-    if not await ensure_connected(modbus):
-        _LOGGER.error("[write_modbus_value] Cannot connect to Modbus")
-        return False
-
-    _LOGGER.debug("[write_modbus_value] Connected to Modbus device")
-
     try:
-        response = await modbus.write_register(address, value, device_id=1)
-        if response.isError():
-            _LOGGER.error(f"[write_modbus_value] Modbus error response for register {address}: {response}")
-            return False
-
+        if not -32768 <= value <= 65535:
+            raise ValueError(f"Value {value} is outside the 16-bit register range")
+        await modbus.write_register(address, value & 0xFFFF)
         _LOGGER.debug(f"[write_modbus_value] Successfully wrote value {value} to register {address}")
         return True
 
-    except ConnectionException as e:
+    except ModbusConnectionError as e:
         _LOGGER.error(f"[write_modbus_value] Modbus connection error: {e}")
         return False
-    except ModbusException as e:
+    except ModbusError as e:
         _LOGGER.error(f"[write_modbus_value] Modbus error: {e}")
         return False
     except Exception as e:
@@ -397,46 +382,3 @@ async def async_setup_solvis_entities(
 
     async_add_entities(entities)
     _LOGGER.info(f"Successfully added {len(entities)} entities")
-
-
-async def ensure_connected(client) -> bool:
-    """Ensure the Modbus client is connected.
-    If not, attempt one reconnect and return success state.
-    """
-    if not client.connected:
-        _LOGGER.debug("Modbus client not connected. Reconnecting...")
-        try:
-            await client.connect()
-            _LOGGER.debug("Modbus reconnect successful")
-        except ConnectionException as e:
-            _LOGGER.error(f"Modbus reconnect failed: {e}")
-            return False
-    return True
-
-
-def create_modbus_client(
-    host: str,
-    port: int,
-    device_version: int = None,
-    timeout: float = 2.0,
-    retries: int = 1,
-    reconnect_delay: float = 0.5,
-    reconnect_delay_max: float = 5.0,
-) -> AsyncModbusTcpClient:
-    """Create AsyncModbusTcpClient; for SC2 devices (device_version==2) use slower, more stable defaults."""
-
-    # adjust for SC2
-    if device_version == 2:
-        timeout = 6.0
-        retries = 3
-        reconnect_delay = 1.0
-        reconnect_delay_max = 5.0
-
-    return AsyncModbusTcpClient(
-        host=host,
-        port=port,
-        timeout=timeout,
-        retries=retries,
-        reconnect_delay=reconnect_delay,
-        reconnect_delay_max=reconnect_delay_max,
-    )

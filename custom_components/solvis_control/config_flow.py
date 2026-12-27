@@ -5,8 +5,7 @@ Version: v2.1.3
 
 import logging
 
-from pymodbus import ModbusException
-from pymodbus.exceptions import ConnectionException
+from modbus_connection import ModbusConnectionError, ModbusError, ModbusTimeoutError
 import voluptuous as vol
 from voluptuous.schema_builder import Schema
 
@@ -276,9 +275,9 @@ class SolvisConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     await self.async_set_unique_id(self.data[MAC])
                     self._abort_if_unique_id_configured()
 
-                versionsc_raw, versionnbg_raw = await fetch_modbus_value([32770, 32771], 1, user_input[CONF_HOST], user_input[CONF_PORT])
+                versionsc_raw, versionnbg_raw = await fetch_modbus_value(self.hass, [32770, 32771], 1, user_input[CONF_HOST], user_input[CONF_PORT])
 
-            except ConnectionException as exc:
+            except (ModbusConnectionError, ModbusTimeoutError) as exc:
                 _LOGGER.error(f"ConnectionException: {exc}")
                 errors["base"] = "cannot_connect"
                 errors["device"] = str(exc)
@@ -288,7 +287,7 @@ class SolvisConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     errors=errors,
                 )
 
-            except ModbusException as exc:
+            except ModbusError as exc:
                 _LOGGER.error(f"ModbusException: {exc}")
                 errors["base"] = "modbus_error"
                 errors["device"] = str(exc)
@@ -349,7 +348,7 @@ class SolvisConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is None:  # before user inputs anything
 
             try:
-                amount_hkr = await fetch_modbus_value(2, 1, self.data[CONF_HOST], self.data[CONF_PORT], device_version=int(self.data.get(DEVICE_VERSION, 0)))
+                amount_hkr = await fetch_modbus_value(self.hass, 2, 1, self.data[CONF_HOST], self.data[CONF_PORT], device_version=int(self.data.get(DEVICE_VERSION, 0)))
                 _LOGGER.debug(f"[config_flow > async_step_features] Register 2 read from Modbus: {amount_hkr}")
             except Exception:
                 _LOGGER.warning("[config_flow > async_step_features] Got no value for register 2: setting default 1.")
@@ -462,24 +461,20 @@ class SolvisOptionsFlow(config_entries.OptionsFlow):
         """Fetch version registers using the existing coordinator connection."""
         coordinator = self.hass.data.get(DOMAIN, {}).get(self.entry_id, {}).get(DATA_COORDINATOR)
         if coordinator is None:
-            raise ConnectionException("Missing coordinator for existing Modbus connection")
+            raise ModbusConnectionError("Missing coordinator for existing Modbus connection")
 
         client = getattr(coordinator, "modbus", None)
         if client is None:
-            raise ConnectionException("Missing Modbus client in coordinator")
+            raise ModbusConnectionError("Missing Modbus client in coordinator")
 
         versions = []
         for reg in [32770, 32771]:
             data = await client.read_input_registers(address=reg, count=1)
-            if not data or not hasattr(data, "registers") or data.isError():
-                raise ModbusException(
+            if not data:
+                raise ModbusError(
                     f"Invalid response from Modbus for register {reg} at {self.original_host}:{self.original_port} (existing connection)"
                 )
-            value = client.convert_from_registers(
-                data.registers,
-                data_type=client.DATATYPE.INT16,
-                word_order="big",
-            )
+            value = int.from_bytes(data[0].to_bytes(2, "big"), "big", signed=True)
             versions.append(value)
 
         return versions[0], versions[1]
@@ -504,9 +499,9 @@ class SolvisOptionsFlow(config_entries.OptionsFlow):
                 ):
                     versionsc_raw, versionnbg_raw = await self._fetch_versions_from_existing_connection()
                 else:
-                    versionsc_raw, versionnbg_raw = await fetch_modbus_value([32770, 32771], 1, user_input[CONF_HOST], user_input[CONF_PORT])
+                    versionsc_raw, versionnbg_raw = await fetch_modbus_value(self.hass, [32770, 32771], 1, user_input[CONF_HOST], user_input[CONF_PORT])
 
-            except ConnectionException as exc:
+            except (ModbusConnectionError, ModbusTimeoutError) as exc:
                 _LOGGER.error(f"ConnectionException: {exc}")
                 errors["base"] = "cannot_connect"
                 errors["device"] = str(exc)
@@ -516,7 +511,7 @@ class SolvisOptionsFlow(config_entries.OptionsFlow):
                     errors=errors,
                 )
 
-            except ModbusException as exc:
+            except ModbusError as exc:
                 _LOGGER.error(f"ModbusException: {exc}")
                 errors["base"] = "modbus_error"
                 errors["device"] = str(exc)

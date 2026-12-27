@@ -6,7 +6,7 @@ Version: v2.1.0
 import logging
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from pymodbus.exceptions import ConnectionException
+from modbus_connection import ModbusConnectionError, ModbusError
 import pytest
 from pytest import LogCaptureFixture
 
@@ -49,18 +49,16 @@ def test_select_translation_key(dummy_solvisselect_entity):
 async def test_async_select_option(dummy_solvisselect_entity):
     select_entity = dummy_solvisselect_entity(name="Test Entity", modbus_address=1)
     select_entity._response_key = "Test Entity"
-    response_mock = MagicMock()
-    response_mock.isError.return_value = False
-    select_entity.coordinator.modbus.write_register = AsyncMock(return_value=response_mock)
+    select_entity.coordinator.modbus.write_register = AsyncMock(return_value=None)
     await select_entity.async_select_option("1")
-    select_entity.coordinator.modbus.write_register.assert_awaited_once_with(1, 1, device_id=1)
+    select_entity.coordinator.modbus.write_register.assert_awaited_once_with(1, 1)
 
 
 @pytest.mark.asyncio
 async def test_async_select_option_connection_exception(dummy_solvisselect_entity):
-    """Test handling of a ConnectionException during modbus.write_register."""
+    """Test handling of a connection error during modbus.write_register."""
     select_entity = dummy_solvisselect_entity(name="Test Entity", modbus_address=1, entity_id="select.test")
-    select_entity.coordinator.modbus.write_register = AsyncMock(side_effect=ConnectionException)
+    select_entity.coordinator.modbus.write_register = AsyncMock(side_effect=ModbusConnectionError("connection failed"))
     await select_entity.async_select_option("1")
     select_entity.coordinator.modbus.write_register.assert_awaited_once()
 
@@ -69,12 +67,10 @@ async def test_async_select_option_connection_exception(dummy_solvisselect_entit
 async def test_async_select_option_modbus_failure(dummy_solvisselect_entity):
     """Test async_select_option failure due to error in modbus.write_register."""
     select_entity = dummy_solvisselect_entity(name="Test Entity", modbus_address=1, entity_id="select.test")
-    select_entity.coordinator.modbus.connect = AsyncMock(return_value=False)
-    error_response = MagicMock()
-    error_response.isError.return_value = True
-    select_entity.coordinator.modbus.write_register = AsyncMock(return_value=error_response)
+    select_entity.coordinator.modbus.write_register = AsyncMock(side_effect=ModbusError("write failed"))
     with patch("custom_components.solvis_control.select._LOGGER.error") as mock_logger:
         await select_entity.async_select_option("1")
+        select_entity.coordinator.modbus.write_register.assert_awaited_once_with(1, 1)
         mock_logger.assert_called_with("[Test Entity] Failed to send option 1 to register 1")
 
 

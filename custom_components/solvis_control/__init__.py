@@ -9,9 +9,11 @@ import json
 import logging
 import os
 
+from modbus_connection import ModbusTcpParams
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigEntry, ConfigEntryNotReady
+from homeassistant.components.modbus import async_get_unit
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
@@ -44,7 +46,6 @@ from .const import (
 )
 from .coordinator import SolvisModbusCoordinator
 from .diagnostics import scan_modbus_range
-from .utils.helpers import create_modbus_client
 
 PLATFORMS: [Platform] = [
     Platform.SENSOR,
@@ -113,6 +114,7 @@ def _register_scan_service(hass: HomeAssistant) -> None:
             )
 
         result = await scan_modbus_range(
+            hass,
             host=entry.data[CONF_HOST],
             port=entry.data[CONF_PORT],
             start_address=start_address,
@@ -171,23 +173,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass_data["unsub_options_update_listener"] = unsub_options_update_listener
     hass.data[DOMAIN][entry.entry_id] = hass_data
 
-    # Create modbus client
-    version = int(entry.data.get(DEVICE_VERSION, 0))
-    client = create_modbus_client(
-        host=conf_host,
-        port=conf_port,
-        device_version=version,
-    )
-    entry.runtime_data = {"modbus": client}
-
-    try:
-        connected = await entry.runtime_data["modbus"].connect()
-        if not connected:
-            raise RuntimeError("Modbus connect failed: connect() returned False")
-
-    except Exception as err:
-        _LOGGER.error(f"Modbus connect failed: {err}")
-        raise ConfigEntryNotReady("Solvis Control not reachable. Try again later...") from err
+    entry.runtime_data = {
+        "modbus": async_get_unit(
+            hass, entry, ModbusTcpParams(host=conf_host, port=conf_port), unit_id=1
+        )
+    }
 
     # Create coordinator for polling
     coordinator: SolvisModbusCoordinator = SolvisModbusCoordinator(hass, entry)
@@ -206,14 +196,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        hass.data[DOMAIN].pop(entry.entry_id)
-        _remove_scan_service_if_unused(hass)
-
-    try:
-        entry.runtime_data["modbus"].close()
-        _LOGGER.debug("Modbus connection closed on unload")
-    except Exception as e:
-        _LOGGER.error(f"Error closing Modbus on unload: {e}")
         hass.data[DOMAIN].pop(entry.entry_id)
         _remove_scan_service_if_unused(hass)
 

@@ -6,7 +6,7 @@ Version: v2.1.0
 import logging
 from unittest.mock import AsyncMock, Mock, patch
 
-from pymodbus.exceptions import ConnectionException, ModbusException
+from modbus_connection import ModbusConnectionError, ModbusError
 import pytest
 import voluptuous as vol
 
@@ -112,7 +112,7 @@ async def test_debug_modbus_patch(mock_modbus):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("mock_get_mac", [{"mac": "00:11:22:33:44:55"}], indirect=True)
-@pytest.mark.parametrize("mock_modbus", [{"32770": [12345], "32771": [56789]}], indirect=True)
+@pytest.mark.parametrize("mock_modbus", [{"32770": [12345], "32771": [26789]}], indirect=True)
 async def test_config_flow_full(hass, mock_get_mac, mock_modbus) -> None:
     # start config flow
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
@@ -204,7 +204,7 @@ async def test_config_flow_full(hass, mock_get_mac, mock_modbus) -> None:
         **hkr_names_input,
         "mac": "00:11:22:33:44:55",
         "VERSIONSC": "1.23.45",
-        "VERSIONNBG": "5.67.89",
+        "VERSIONNBG": "2.67.89",
         CONF_OPTION_6: True,
         CONF_OPTION_7: False,
         CONF_OPTION_9: True,
@@ -313,7 +313,7 @@ async def test_config_flow_step_user_modbus_exception(hass, mock_modbus, mock_ge
 @pytest.mark.asyncio
 async def test_config_flow_step_user_connectionexception(monkeypatch, hass, mock_get_mac):
     async def fake_fetch(*args, **kwargs):
-        raise ConnectionException("Test connection error")
+        raise ModbusConnectionError("Test connection error")
 
     monkeypatch.setattr(
         "custom_components.solvis_control.config_flow.fetch_modbus_value",
@@ -327,7 +327,7 @@ async def test_config_flow_step_user_connectionexception(monkeypatch, hass, mock
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "user"
     assert result["errors"]["base"] == "cannot_connect"
-    assert result["errors"]["device"] == "Modbus Error: [Connection] Test connection error"
+    assert result["errors"]["device"] == "Test connection error"
 
 
 @pytest.mark.asyncio
@@ -615,7 +615,7 @@ async def test_options_flow_step_init_modbus_exception(hass, mock_get_mac, mock_
             }
         }
     }
-    mock_modbus.read_input_registers.side_effect = ModbusException("Read failed")
+    mock_modbus.read_input_registers.side_effect = ModbusError("Read failed")
     result = await flow.async_step_init({CONF_HOST: "10.0.0.131", CONF_PORT: 502})
 
     # check
@@ -627,7 +627,7 @@ async def test_options_flow_step_init_modbus_exception(hass, mock_get_mac, mock_
 
 @pytest.mark.asyncio
 async def test_options_flow_step_init_uses_existing_connection(monkeypatch, hass, mock_get_mac, mock_modbus):
-    fake_fetch = AsyncMock(side_effect=ConnectionException("Test connection error"))
+    fake_fetch = AsyncMock(side_effect=ModbusConnectionError("Test connection error"))
     monkeypatch.setattr("custom_components.solvis_control.config_flow.fetch_modbus_value", fake_fetch)
 
     config_entry = Mock(spec=ConfigEntry)
@@ -651,11 +651,7 @@ async def test_options_flow_step_init_uses_existing_connection(monkeypatch, hass
             }
         }
     }
-    response = Mock()
-    response.isError.return_value = False
-    response.registers = [12345]
-    mock_modbus.read_input_registers = AsyncMock(return_value=response)
-    mock_modbus.convert_from_registers.side_effect = [12345, 56789]
+    mock_modbus.read_input_registers = AsyncMock(side_effect=[[12345], [26789]])
     result = await flow.async_step_init({CONF_HOST: "10.0.0.131", CONF_PORT: 502})
 
     assert result["type"] == FlowResultType.FORM

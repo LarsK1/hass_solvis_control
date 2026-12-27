@@ -4,8 +4,9 @@ Version: v2.1.0
 """
 
 import asyncio
+from unittest.mock import AsyncMock, MagicMock, call
 
-from pymodbus.exceptions import ConnectionException, ModbusException
+from modbus_connection import ModbusConnectionError, ModbusError, ModbusTcpParams
 import pytest
 
 from custom_components.solvis_control.const import (
@@ -18,32 +19,16 @@ from custom_components.solvis_control.const import (
 )
 from custom_components.solvis_control.sensor import SolvisSensor
 from custom_components.solvis_control.utils import helpers
+from homeassistant.components.modbus import connection
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.entity import DeviceInfo
 from tests.dummies import (
     DummyConfigEntry,
     DummyEntity,
     DummyEntityRegistry,
-    DummyModbusClient,
-    DummyModbusResponse,
     DummyRegister,
     DummyResponseObj,
 )
-
-
-class DummyModbusCM:
-    def __init__(self, client):
-        self.client = client
-
-    async def __aenter__(self):
-        return self.client
-
-    async def __aexit__(self, exc_type, exc, tb):
-        try:
-            self._client.close()
-        except:
-            pass
-
 
 # # # Tests for generate_device_info # # #
 
@@ -113,89 +98,132 @@ def test_generate_device_info_optional_versions(data, expected):
 # # # Tests for fetch_modbus_value # # #
 
 
+@pytest.fixture
+def temporary_unit(monkeypatch):
+    unit = MagicMock()
+    unit.read_input_registers = AsyncMock(return_value=[123])
+    unit.read_holding_registers = AsyncMock(return_value=[456])
+    context = MagicMock()
+    context.__aenter__ = AsyncMock(return_value=unit)
+    context.__aexit__ = AsyncMock(return_value=False)
+    get_unit = MagicMock(return_value=context)
+    monkeypatch.setattr(helpers, "async_get_temporary_unit", get_unit, raising=False)
+    return unit, context, get_unit
+
+
 @pytest.mark.asyncio
-async def test_fetch_modbus_value_success(monkeypatch):
-    dummy_client = DummyModbusClient([123])
-    monkeypatch.setattr(
-        helpers,
-        "create_modbus_client",
-        lambda host, port, device_version=None: DummyModbusCM(dummy_client),
-    )
-    result = await helpers.fetch_modbus_value(register=10, register_type=1, host="127.0.0.1", port=502)
+@pytest.mark.parametrize("device_version", [0, 1, 2])
+async def test_fetch_modbus_value_success(hass, temporary_unit, device_version):
+    unit, context, get_unit = temporary_unit
+    result = await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 1502, device_version=device_version)
 
     assert result == 123
+    get_unit.assert_called_once_with(hass, ModbusTcpParams(host="127.0.0.1", port=1502), unit_id=1)
+    context.__aenter__.assert_awaited_once_with()
+    context.__aexit__.assert_awaited_once_with(None, None, None)
+    unit.read_input_registers.assert_awaited_once_with(address=10, count=1)
+    unit.read_holding_registers.assert_not_awaited()
 
 
 @pytest.mark.asyncio
-async def test_fetch_modbus_value_invalid_response(monkeypatch):
-    host, port = "127.0.0.1", 502
-    dummy_client = DummyModbusClient([])
-    monkeypatch.setattr(
-        helpers,
-        "create_modbus_client",
-        lambda host, port, device_version=None: (_ for _ in ()).throw(ModbusException("Invalid response from Modbus for register 10")),
-    )
-    with pytest.raises(ModbusException):
-        await helpers.fetch_modbus_value(register=10, register_type=1, host="127.0.0.1", port=502)
+async def test_fetch_modbus_value_holding_registers(hass, temporary_unit):
+    unit, context, _ = temporary_unit
+    assert await helpers.fetch_modbus_value(hass, 20, 0, "127.0.0.1", 502) == 456
+    unit.read_holding_registers.assert_awaited_once_with(address=20, count=1)
+    unit.read_input_registers.assert_not_awaited()
+    context.__aexit__.assert_awaited_once_with(None, None, None)
 
 
 @pytest.mark.asyncio
-async def test_fetch_modbus_value_connection_exception(monkeypatch):
-    host, port = "127.0.0.1", 502
-    dummy_client = DummyModbusClient(registers=[123], raise_on_connect=True)
-    monkeypatch.setattr(
-        helpers,
-        "create_modbus_client",
-        lambda host, port, device_version=None: (_ for _ in ()).throw(ConnectionException(f"Failed to connect to Modbus device at {host}:{port}")),
-    )
-    with pytest.raises(ConnectionException):
-        await helpers.fetch_modbus_value(register=10, register_type=1, host="127.0.0.1", port=502)
+async def test_fetch_modbus_value_list_signed(hass, temporary_unit):
+    unit, context, _ = temporary_unit
+    unit.read_input_registers.side_effect = [[0], [32767], [32768], [65535]]
+    assert await helpers.fetch_modbus_value(hass, [1, 2, 3, 4], 1, "127.0.0.1", 502) == [0, 32767, -32768, -1]
+    assert unit.read_input_registers.await_args_list == [call(address=n, count=1) for n in (1, 2, 3, 4)]
+    context.__aexit__.assert_awaited_once_with(None, None, None)
 
 
 @pytest.mark.asyncio
-async def test_fetch_modbus_value_connect_fail(monkeypatch):
-    host, port = "127.0.0.1", 502
-    dummy_client = DummyModbusClient(connect_success=False)
-    monkeypatch.setattr(
-        helpers,
-        "create_modbus_client",
-        lambda host, port, device_version=None: (_ for _ in ()).throw(ConnectionException(f"Failed to connect to Modbus device at {host}:{port}")),
-    )
-    with pytest.raises(ConnectionException) as excinfo:
-        await helpers.fetch_modbus_value(register=10, register_type=1, host=host, port=port)
-
-    assert f"Failed to connect to Modbus device at {host}:{port}" in str(excinfo.value)
+@pytest.mark.parametrize("response", [None, [], [1, 2], "invalid", [-1], [65536], ["1"]])
+async def test_fetch_modbus_value_invalid_response(hass, temporary_unit, response):
+    unit, context, _ = temporary_unit
+    unit.read_input_registers.return_value = response
+    with pytest.raises(ModbusError, match="Invalid response from Modbus for register 5") as excinfo:
+        await helpers.fetch_modbus_value(hass, 5, 1, "127.0.0.1", 502)
+    assert context.__aexit__.await_args.args[:2] == (ModbusError, excinfo.value)
 
 
 @pytest.mark.asyncio
-async def test_fetch_modbus_value_holding_registers(monkeypatch):
-    dummy = DummyModbusClient([456])
-    monkeypatch.setattr(
-        helpers,
-        "create_modbus_client",
-        lambda host, port, device_version=None: DummyModbusCM(dummy),
-    )
-    result = await helpers.fetch_modbus_value(register=20, register_type=0, host="127.0.0.1", port=502)
-    assert result == 456
+@pytest.mark.parametrize("error", [ModbusConnectionError("connection failed"), ModbusError("read failed")])
+async def test_fetch_modbus_value_read_exception(hass, temporary_unit, error):
+    unit, context, _ = temporary_unit
+    unit.read_input_registers.side_effect = error
+    with pytest.raises(type(error), match=str(error)) as excinfo:
+        await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 502)
+    assert excinfo.value is error
+    assert context.__aexit__.await_args.args[:2] == (type(error), error)
 
 
 @pytest.mark.asyncio
-async def test_fetch_modbus_value_error_response_is_error(monkeypatch):
-    # simuliert data.isError() == True
-    dummy_client = DummyModbusClient([1])
+async def test_fetch_modbus_value_acquire_exception(hass, temporary_unit):
+    unit, context, _ = temporary_unit
+    context.__aenter__.side_effect = ModbusConnectionError("connection failed")
+    with pytest.raises(ModbusConnectionError, match="connection failed"):
+        await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 502)
+    unit.read_input_registers.assert_not_awaited()
+    context.__aexit__.assert_not_awaited()
 
-    async def fake_read_input(address, count):
-        return DummyModbusResponse([1], error=True)
 
-    dummy_client.read_input_registers = fake_read_input
-    monkeypatch.setattr(
-        helpers,
-        "create_modbus_client",
-        lambda host, port, device_version=None: DummyModbusCM(dummy_client),
-    )
-    with pytest.raises(ModbusException) as excinfo:
-        await helpers.fetch_modbus_value(register=5, register_type=1, host="127.0.0.1", port=502)
-    assert "Invalid response from Modbus for register 5" in str(excinfo.value)
+@pytest.mark.asyncio
+async def test_fetch_modbus_value_keeps_shared_connection(hass, monkeypatch):
+    unit = MagicMock()
+    unit.read_input_registers = AsyncMock(return_value=[65535])
+    shared = MagicMock()
+    shared.for_unit.return_value = unit
+    shared.close = AsyncMock()
+    factory = MagicMock(return_value=shared)
+    monkeypatch.setattr(connection, "ModbusConnection", factory)
+    entry = MagicMock(entry_id="test-entry")
+    params = ModbusTcpParams(host="127.0.0.1", port=502)
+    connection.async_get_unit(hass, entry, params, unit_id=1)
+
+    assert await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 502, device_version=2) == -1
+    factory.assert_called_once_with(params)
+    shared.close.assert_not_awaited()
+    await entry.async_on_unload.call_args.args[0]()
+    shared.close.assert_awaited_once_with()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [None, ModbusConnectionError("connection failed")])
+async def test_fetch_modbus_value_releases_temporary_connection(hass, monkeypatch, error):
+    unit = MagicMock()
+    unit.read_input_registers = AsyncMock(return_value=[1], side_effect=error)
+    shared = MagicMock()
+    shared.for_unit.return_value = unit
+    shared.close = AsyncMock()
+    monkeypatch.setattr(connection, "ModbusConnection", MagicMock(return_value=shared))
+
+    if error is None:
+        assert await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 502) == 1
+    else:
+        with pytest.raises(ModbusConnectionError, match="connection failed"):
+            await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 502)
+    shared.close.assert_awaited_once_with()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mock_modbus", [{"10": [65535]}], indirect=True)
+async def test_mock_modbus_temporary_unit(hass, mock_modbus):
+    assert await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 502) == -1
+    mock_modbus.read_input_registers.assert_awaited_once_with(address=10, count=1)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mock_modbus,error", [({"fail_connect": True}, ModbusConnectionError), ({"fail_read": True}, ModbusError)], indirect=["mock_modbus"])
+async def test_mock_modbus_errors(hass, mock_modbus, error):
+    with pytest.raises(error):
+        await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 502)
 
 
 # # # Tests for get_mac # # #
@@ -281,47 +309,23 @@ def test_generate_unique_id_special_chars():
 
 @pytest.mark.asyncio
 async def test_write_modbus_value_success():
-    dummy_modbus = DummyModbusClient(write_response=DummyModbusResponse([123], error=False))
-    result = await helpers.write_modbus_value(dummy_modbus, address=10, value=123)
-
-    assert result is True
-
-
-@pytest.mark.asyncio
-async def test_write_modbus_value_error_response():
-    dummy_modbus = DummyModbusClient(write_response=DummyModbusResponse([123], error=True))
-    result = await helpers.write_modbus_value(dummy_modbus, address=10, value=123)
-
-    assert result is False
+    unit = MagicMock()
+    unit.write_register = AsyncMock(return_value=None)
+    assert await helpers.write_modbus_value(unit, address=10, value=123) is True
+    unit.write_register.assert_awaited_once_with(10, 123)
+    unit.connect.assert_not_called()
+    unit.close.assert_not_called()
 
 
 @pytest.mark.asyncio
-async def test_write_modbus_value_connection_exception():
-    dummy_modbus = DummyModbusClient(
-        write_response=DummyModbusResponse([123], error=False),
-        raise_on_connect=True,
-    )
-    result = await helpers.write_modbus_value(dummy_modbus, address=10, value=123)
-
-    assert result is False
-
-
-@pytest.mark.asyncio
-async def test_write_modbus_value_modbus_exception(monkeypatch):
-    host, port = "127.0.0.1", 502
-    dummy = DummyModbusClient(raise_on_write=True, host=host, port=port)
-    result = await helpers.write_modbus_value(dummy, address=10, value=123)
-
-    assert result is False
-
-
-@pytest.mark.asyncio
-async def test_write_modbus_value_generic_exception(monkeypatch):
-    host, port = "127.0.0.1", 502
-    dummy = DummyModbusClient(raise_generic_on_write=True)
-    result = await helpers.write_modbus_value(dummy, address=10, value=123)
-
-    assert result is False
+@pytest.mark.parametrize("error", [ModbusConnectionError("connection failed"), ModbusError("write failed"), RuntimeError("unexpected")])
+async def test_write_modbus_value_exception(error):
+    unit = MagicMock()
+    unit.write_register = AsyncMock(side_effect=error)
+    assert await helpers.write_modbus_value(unit, address=10, value=-1) is False
+    unit.write_register.assert_awaited_once_with(10, 65535)
+    unit.connect.assert_not_called()
+    unit.close.assert_not_called()
 
 
 # # # Tests for process_coordinator_data # # #
@@ -502,27 +506,3 @@ async def test_async_setup_solvis_entities_sensor(monkeypatch):
     assert sensor.state_class == "measurement"
     assert sensor.entity_category == EntityCategory.DIAGNOSTIC
     assert sensor.suggested_display_precision == 1
-
-
-# # # Tests for create_modbus_client # # #
-
-
-def test_create_modbus_client_device_version_2(monkeypatch):
-    captured = {}
-
-    class DummyClient:
-        def __init__(self, **kwargs):
-            captured.update(kwargs)
-
-    monkeypatch.setattr(helpers, "AsyncModbusTcpClient", DummyClient)
-    client = helpers.create_modbus_client("127.0.0.1", 502, device_version=2)
-
-    assert isinstance(client, DummyClient)
-    assert captured == {
-        "host": "127.0.0.1",
-        "port": 502,
-        "timeout": 6.0,
-        "retries": 3,
-        "reconnect_delay": 1.0,
-        "reconnect_delay_max": 5.0,
-    }

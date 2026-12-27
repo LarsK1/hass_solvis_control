@@ -6,19 +6,35 @@ Version: v2.1.0
 import asyncio
 from unittest.mock import MagicMock
 
-from pymodbus.exceptions import ConnectionException, ModbusException
+from modbus_connection import (
+    IllegalDataAddressError,
+    IllegalDataValueError,
+    ModbusConnectionError,
+    ModbusProtocolError,
+    ModbusTimeoutError,
+    ModbusUnit,
+)
 import pytest
 
 from custom_components.solvis_control.const import DEVICE_VERSION, DOMAIN
-from homeassistant.exceptions import ConfigEntryNotReady
+from custom_components.solvis_control.coordinator import SolvisModbusCoordinator
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from tests.dummies import (
     DummyEntity,
     DummyEntityRegistry,
-    DummyModbusResponse,
     DummyRegister,
 )
+
+
+@pytest.fixture
+def dummy_coordinator(monkeypatch, dummy_config_entry, dummy_entity_registry):
+    unit = MagicMock(spec_set=ModbusUnit)
+    unit.read_input_registers.return_value = [123]
+    unit.read_holding_registers.return_value = [123]
+    dummy_config_entry.runtime_data["modbus"] = unit
+    monkeypatch.setattr(er, "async_get", lambda hass: dummy_entity_registry)
+    return SolvisModbusCoordinator(MagicMock(), dummy_config_entry)
 
 
 @pytest.fixture
@@ -27,7 +43,7 @@ def patch_registers(monkeypatch):
         name="dummy_sensor",
         address=100,
         conf_option=0,  # 0: always process
-        supported_version=1,  # fits to device version
+        supported_version=0,  # supported by both device versions
         poll_rate=0,  # DEFAULT_POLL_GROUP
         poll_time=0,  # it's polling time!
         reg=1,  # read input register
@@ -45,6 +61,43 @@ async def test_async_update_data_success(dummy_coordinator, patch_registers):
 
     assert "dummy_sensor" in data
     assert data["dummy_sensor"] == 123
+    assert dummy_coordinator.modbus is dummy_coordinator.config_entry.runtime_data["modbus"]
+    dummy_coordinator.modbus.read_input_registers.assert_awaited_once_with(address=100, count=1)
+    dummy_coordinator.modbus.read_holding_registers.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("raw", "byte_swap", "multiplier", "absolute", "expected"),
+    [
+        (0, 0, 1, False, 0),
+        (32767, 0, 1, False, 32767),
+        (32768, 0, 1, False, -32768),
+        (65535, 0, 0.1, False, -0.1),
+        (255, 1, 1, False, -256),
+        (65408, 1, 1, False, -32513),
+        (65535, 0, 0.1, True, 0.1),
+    ],
+)
+async def test_signed_conversion(dummy_coordinator, patch_registers, raw, byte_swap, multiplier, absolute, expected):
+    patch_registers.byte_swap = byte_swap
+    patch_registers.multiplier = multiplier
+    patch_registers.absolute_value = absolute
+    dummy_coordinator.modbus.read_input_registers.return_value = [raw]
+
+    data = await dummy_coordinator._async_update_data()
+
+    assert data[patch_registers.name] == expected
+
+
+@pytest.mark.asyncio
+async def test_holding_register_read(dummy_coordinator, patch_registers):
+    patch_registers.register = 2
+    dummy_coordinator.modbus.read_holding_registers.return_value = [42]
+
+    assert (await dummy_coordinator._async_update_data())[patch_registers.name] == 42
+    dummy_coordinator.modbus.read_holding_registers.assert_awaited_once_with(address=100, count=1)
+    dummy_coordinator.modbus.read_input_registers.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -85,20 +138,15 @@ async def test_async_update_data_invalid_response(dummy_coordinator, monkeypatch
     )
     monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [dummy_register])
 
-    async def invalid_read(address, count):
-        class DummyResponse:
-            registers = []
-
-        return DummyResponse()
-
-    dummy_coordinator.modbus.read_input_registers = invalid_read
+    dummy_coordinator.modbus.read_input_registers.return_value = []
 
     with pytest.raises(UpdateFailed):
         await dummy_coordinator._async_update_data()
 
 
 @pytest.mark.asyncio
-async def test_async_update_data_modbus_exception(dummy_coordinator, monkeypatch):
+@pytest.mark.parametrize("error", [ModbusConnectionError("connection lost"), ModbusTimeoutError("timeout"), IllegalDataValueError()])
+async def test_async_update_data_modbus_exception(dummy_coordinator, monkeypatch, error):
     dummy_register = DummyRegister(
         name="error_sensor",
         address=400,
@@ -113,13 +161,109 @@ async def test_async_update_data_modbus_exception(dummy_coordinator, monkeypatch
     )
     monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [dummy_register])
 
-    async def raise_exception(address, count):
-        raise ModbusException("Test modbus error")
+    dummy_coordinator.modbus.read_input_registers.side_effect = error
 
-    dummy_coordinator.modbus.read_input_registers = raise_exception
-
-    with pytest.raises(UpdateFailed):
+    with pytest.raises(UpdateFailed) as exc_info:
         await dummy_coordinator._async_update_data()
+    assert exc_info.value.__cause__ is error
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("version,retries", [(1, 1), (2, 3)])
+@pytest.mark.parametrize("error_type", [ModbusTimeoutError, ModbusConnectionError])
+@pytest.mark.parametrize("register_type", [1, 2])
+async def test_read_retries_transport_errors(dummy_coordinator, patch_registers, version, retries, error_type, register_type, monkeypatch):
+    dummy_coordinator.supported_version = version
+    dummy_coordinator.config_entry.data[DEVICE_VERSION] = version
+    patch_registers.register = register_type
+    read = dummy_coordinator.modbus.read_input_registers if register_type == 1 else dummy_coordinator.modbus.read_holding_registers
+    read.side_effect = [error_type("temporary failure") for _ in range(retries)] + [[456]]
+
+    async def no_sleep(seconds):
+        pass
+
+    monkeypatch.setattr(asyncio, "sleep", no_sleep)
+    assert (await dummy_coordinator._async_update_data())[patch_registers.name] == 456
+    assert read.await_count == retries + 1
+    dummy_coordinator.modbus.disconnect.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("version,retries", [(1, 1), (2, 3)])
+@pytest.mark.parametrize("error_type", [ModbusTimeoutError, ModbusConnectionError])
+async def test_read_retries_exhausted(dummy_coordinator, patch_registers, version, retries, error_type):
+    dummy_coordinator.supported_version = version
+    dummy_coordinator.config_entry.data[DEVICE_VERSION] = version
+    error = error_type("permanent failure")
+    dummy_coordinator.modbus.read_input_registers.side_effect = error
+
+    with pytest.raises(UpdateFailed) as exc_info:
+        await dummy_coordinator._async_update_data()
+    assert exc_info.value.__cause__ is error
+    assert dummy_coordinator.modbus.read_input_registers.await_count == retries + 1
+    dummy_coordinator.modbus.disconnect.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("version", [1, 2])
+@pytest.mark.parametrize("register_type", [1, 2])
+@pytest.mark.parametrize("error", [IllegalDataValueError(), IllegalDataAddressError(), ModbusProtocolError("bad frame")])
+async def test_read_does_not_retry_device_errors(dummy_coordinator, patch_registers, version, register_type, error):
+    dummy_coordinator.supported_version = version
+    dummy_coordinator.config_entry.data[DEVICE_VERSION] = version
+    patch_registers.register = register_type
+    read = dummy_coordinator.modbus.read_input_registers if register_type == 1 else dummy_coordinator.modbus.read_holding_registers
+    read.side_effect = error
+
+    if isinstance(error, IllegalDataAddressError):
+        assert (await dummy_coordinator._async_update_data())[patch_registers.name] == -300
+    else:
+        with pytest.raises(UpdateFailed) as exc_info:
+            await dummy_coordinator._async_update_data()
+        assert exc_info.value.__cause__ is error
+    read.assert_awaited_once_with(address=100, count=1)
+
+
+@pytest.mark.asyncio
+async def test_sc2_retry_followed_by_illegal_address_does_not_retry_again(dummy_coordinator, patch_registers, monkeypatch):
+    dummy_coordinator.supported_version = 2
+    dummy_coordinator.config_entry.data[DEVICE_VERSION] = 2
+    events = []
+
+    async def read(address, count):
+        events.append("read")
+        if events.count("read") == 1:
+            raise ModbusTimeoutError("timeout")
+        raise IllegalDataAddressError()
+
+    async def sleep(seconds):
+        events.append(("sleep", seconds))
+
+    dummy_coordinator.modbus.read_input_registers.side_effect = read
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    assert (await dummy_coordinator._async_update_data())[patch_registers.name] == -300
+    assert events == [("sleep", 0.1), ("sleep", 0.1), "read", "read"]
+
+
+@pytest.mark.asyncio
+async def test_sc2_retry_sleeps_once_after_success(dummy_coordinator, patch_registers, monkeypatch):
+    dummy_coordinator.supported_version = 2
+    dummy_coordinator.config_entry.data[DEVICE_VERSION] = 2
+    events = []
+
+    async def read(address, count):
+        events.append("read")
+        if events.count("read") == 1:
+            raise ModbusConnectionError("connection lost")
+        return [123]
+
+    async def sleep(seconds):
+        events.append(("sleep", seconds))
+
+    dummy_coordinator.modbus.read_input_registers.side_effect = read
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    assert (await dummy_coordinator._async_update_data())[patch_registers.name] == 123
+    assert events == [("sleep", 0.1), ("sleep", 0.1), "read", "read", ("sleep", 0.3)]
 
 
 @pytest.mark.asyncio
@@ -183,11 +327,12 @@ async def test_skip_disabled_entity(dummy_coordinator, monkeypatch):
     monkeypatch.setattr(er, "async_get", lambda hass: dummy_registry)
     data = await dummy_coordinator._async_update_data()
 
-    assert entity_id not in data
+    assert dummy_register.name not in data
+    dummy_coordinator.modbus.read_input_registers.assert_not_awaited()
 
 
 @pytest.mark.asyncio
-async def test_exception_response(dummy_coordinator, monkeypatch):
+async def test_invalid_non_list_response(dummy_coordinator, monkeypatch):
     dummy_register = DummyRegister(
         name="exception_sensor",
         address=600,
@@ -203,14 +348,7 @@ async def test_exception_response(dummy_coordinator, monkeypatch):
 
     monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [dummy_register])
 
-    class DummyExceptionResponse:
-        def isError(self):
-            return True
-
-    async def exception_response(address, count):
-        return DummyExceptionResponse()
-
-    dummy_coordinator.modbus.read_input_registers = exception_response
+    dummy_coordinator.modbus.read_input_registers.return_value = None
 
     with pytest.raises(UpdateFailed):
         await dummy_coordinator._async_update_data()
@@ -247,16 +385,10 @@ async def test_illegal_address_response_is_skipped(dummy_coordinator, monkeypatc
         [missing_register, healthy_register],
     )
 
-    class IllegalAddressResponse:
-        exception_code = 2
-
-        def isError(self):
-            return True
-
     async def read_input_registers(address, count):
         if address == 33299:
-            return IllegalAddressResponse()
-        return DummyModbusResponse([456])
+            raise IllegalDataAddressError()
+        return [456]
 
     dummy_coordinator.modbus.read_input_registers = read_input_registers
 
@@ -302,7 +434,7 @@ async def test_known_missing_register_is_skipped_for_sc3_325_firmware(dummy_coor
 
     async def read_input_registers(address, count):
         calls.append(address)
-        return DummyModbusResponse([789])
+        return [789]
 
     dummy_coordinator.modbus.read_input_registers = read_input_registers
 
@@ -314,7 +446,8 @@ async def test_known_missing_register_is_skipped_for_sc3_325_firmware(dummy_coor
 
 
 @pytest.mark.asyncio
-async def test_data_conversion_error(dummy_coordinator, monkeypatch):
+@pytest.mark.parametrize("value", [-1, 65536, None])
+async def test_data_conversion_error(dummy_coordinator, monkeypatch, value):
     dummy_register = DummyRegister(
         name="conversion_error_sensor",
         address=700,
@@ -329,99 +462,37 @@ async def test_data_conversion_error(dummy_coordinator, monkeypatch):
     )
     monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [dummy_register])
 
-    def raise_value_error(registers, data_type, word_order):
-        raise ValueError("Conversion error")
-
-    dummy_coordinator.modbus.convert_from_registers = raise_value_error
+    dummy_coordinator.modbus.read_input_registers.return_value = [value]
 
     with pytest.raises(UpdateFailed):
         await dummy_coordinator._async_update_data()
 
 
 @pytest.mark.asyncio
-async def test_sc2_reconnect_success(monkeypatch, dummy_coordinator):
-    # SC2 reconnect: close + connect(True) + kein Fehler
+async def test_sc2_shared_connection_not_disconnected(monkeypatch, dummy_coordinator):
     dummy_coordinator.supported_version = 2
+    dummy_coordinator.config_entry.data[DEVICE_VERSION] = 2
     monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [])
-    sleeps = []
 
-    async def fake_sleep(sec):
-        sleeps.append(sec)
-
-    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
-
-    data = await dummy_coordinator._async_update_data()
-
-    assert dummy_coordinator.modbus.called_close is True
-    assert sleeps == [0.1, 0.1]
-    assert data == {}
+    assert await dummy_coordinator._async_update_data() == {}
+    dummy_coordinator.modbus.disconnect.assert_not_awaited()
 
 
 @pytest.mark.asyncio
-async def test_sc2_reconnect_false_raises_runtime(monkeypatch, dummy_coordinator):
-    # SC2 reconnect: connect() -> False → RuntimeError
-    dummy_coordinator.supported_version = 2
-    monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [])
-
-    async def connect_false():
-        return False
-
-    dummy_coordinator.modbus.connect = connect_false
-
-    with pytest.raises(RuntimeError):
-        await dummy_coordinator._async_update_data()
-
-
-@pytest.mark.asyncio
-async def test_sc2_reconnect_exception_raises_configentry(monkeypatch, dummy_coordinator):
-    # SC2 reconnect: ConnectionException → ConfigEntryNotReady
-    dummy_coordinator.supported_version = 2
-    monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [])
-
-    async def connect_fail():
-        raise ConnectionException("fail")
-
-    dummy_coordinator.modbus.connect = connect_fail
-
-    with pytest.raises(ConfigEntryNotReady):
-        await dummy_coordinator._async_update_data()
-
-
-@pytest.mark.asyncio
-async def test_initial_reconnect_failed_raises_updatefailed(monkeypatch, dummy_coordinator):
-    # Initial ensure_connected → False → UpdateFailed
-    dummy_coordinator.supported_version = 1
-    monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [])
-
+async def test_shared_unit_reads_when_not_connected(monkeypatch, dummy_coordinator, patch_registers):
     dummy_coordinator.modbus.connected = False
-    dummy_coordinator.modbus.raise_on_connect = True
-
-    with pytest.raises(UpdateFailed):
-        await dummy_coordinator._async_update_data()
-
-
-@pytest.mark.asyncio
-async def test_skip_read_on_lost_connection(monkeypatch, dummy_coordinator, patch_registers):
-    # Inside loop: 2. ensure_connected → False → überspringen, kein Fehler
-    dummy_coordinator.supported_version = 1
-    calls = 0
-
-    async def fake_ensure(client):
-        nonlocal calls
-        calls += 1
-        return calls == 1  # 1. call ok, 2. call False
-
-    monkeypatch.setattr("custom_components.solvis_control.coordinator.ensure_connected", fake_ensure)
-    monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [patch_registers])
 
     data = await dummy_coordinator._async_update_data()
-    assert patch_registers.name not in data
+    assert data[patch_registers.name] == 123
+    dummy_coordinator.modbus.read_input_registers.assert_awaited_once_with(address=100, count=1)
+    dummy_coordinator.modbus.disconnect.assert_not_awaited()
 
 
 @pytest.mark.asyncio
 async def test_sc2_sleep_after_read(monkeypatch, dummy_coordinator, patch_registers):
     # SC2: nach read Sleep(0.3)
     dummy_coordinator.supported_version = 2
+    dummy_coordinator.config_entry.data[DEVICE_VERSION] = 2
     monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [patch_registers])
     sleeps = []
 
@@ -434,6 +505,31 @@ async def test_sc2_sleep_after_read(monkeypatch, dummy_coordinator, patch_regist
 
     assert sleeps == [0.1, 0.1, 0.3]
     assert patch_registers.name in data
+    dummy_coordinator.modbus.disconnect.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_sc2_pause_only_after_successful_reads(monkeypatch, dummy_coordinator):
+    dummy_coordinator.supported_version = 2
+    dummy_coordinator.config_entry.data[DEVICE_VERSION] = 2
+    registers = [DummyRegister(f"sensor_{i}", i, 0, 0, poll_rate=2) for i in range(3)]
+    monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", registers)
+    events = []
+
+    async def read(address, count):
+        events.append(("read", address))
+        if address == 1:
+            raise IllegalDataAddressError()
+        return [address]
+
+    async def sleep(seconds):
+        events.append(("sleep", seconds))
+
+    dummy_coordinator.modbus.read_input_registers.side_effect = read
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+
+    assert await dummy_coordinator._async_update_data() == {"sensor_0": 0, "sensor_1": -300, "sensor_2": 2}
+    assert events == [("sleep", 0.1), ("sleep", 0.1), ("read", 0), ("sleep", 0.3), ("read", 1), ("read", 2), ("sleep", 0.3)]
 
 
 @pytest.mark.asyncio
@@ -454,7 +550,7 @@ async def test_async_update_data_calculates_warm_water_power(dummy_coordinator, 
             33041: [100],  # 10.0 l/min
             33549: [27],   # rounded device value
         }
-        return DummyModbusResponse(values[address])
+        return values[address]
 
     dummy_coordinator.modbus.read_input_registers = read_registers
     dummy_coordinator.modbus.read_holding_registers = read_registers
@@ -475,7 +571,7 @@ async def test_async_update_data_uses_previous_values_for_warm_water_power(dummy
     }
 
     async def read_registers(address, count):
-        return DummyModbusResponse([27])
+        return [27]
 
     dummy_coordinator.modbus.read_holding_registers = read_registers
 
@@ -490,7 +586,7 @@ async def test_async_update_data_keeps_register_warm_water_power_without_inputs(
     monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [warm_water_power])
 
     async def read_registers(address, count):
-        return DummyModbusResponse([27])
+        return [27]
 
     dummy_coordinator.modbus.read_holding_registers = read_registers
 
@@ -522,7 +618,7 @@ async def test_async_update_data_does_not_emit_warm_water_power_on_sc2(dummy_coo
             33041: [60],   # raw SC2 S18 value (processed in entity layer)
             33549: [27],
         }
-        return DummyModbusResponse(values[address])
+        return values[address]
 
     dummy_coordinator.modbus.read_input_registers = read_registers
     dummy_coordinator.modbus.read_holding_registers = read_registers
