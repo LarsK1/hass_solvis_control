@@ -1,14 +1,18 @@
-"""
-Tests for Solvis Update Entity
+"""Tests for Solvis Update Entity
 
 Version: v2.0.0
 """
 
-import pytest
 from unittest.mock import MagicMock, patch
 
+import pytest
+
+from custom_components.solvis_control.const import (
+    LATEST_SW_VERSION_SC2,
+    LATEST_SW_VERSION_SC3,
+)
 from custom_components.solvis_control.update import SolvisUpdateEntity
-from custom_components.solvis_control.const import DOMAIN, LATEST_SW_VERSION_SC2, LATEST_SW_VERSION_SC3
+from homeassistant.helpers.device_registry import DeviceInfo
 
 
 @pytest.fixture
@@ -67,6 +71,20 @@ def test_hardware_update_initialization(mock_solvis_update_entity_hardware):
     entity = mock_solvis_update_entity_hardware
     assert entity.title == "Network Board Firmware"
     assert entity.unique_id == "32771_1_version_nbg"
+
+
+@pytest.mark.parametrize("fixture_name", ["mock_solvis_update_entity_firmware", "mock_solvis_update_entity_hardware"])
+def test_update_device_info_uses_attributes(request, monkeypatch, fixture_name):
+    entity = request.getfixturevalue(fixture_name)
+
+    def reject_mapping_access(self, key):
+        raise AssertionError("DeviceInfo mapping access is deprecated")
+
+    monkeypatch.setattr(DeviceInfo, "__getitem__", reject_mapping_access)
+    with patch("custom_components.solvis_control.update.dr.async_get") as mock_async_get:
+        entity._update_value(12345, {})
+
+    mock_async_get.return_value.async_get_device.assert_called_once_with({("solvis", "test_address")})
 
 
 @pytest.mark.asyncio

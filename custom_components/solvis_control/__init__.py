@@ -1,31 +1,26 @@
-"""
-Module to integrate solvis heaters to.
+"""Module to integrate solvis heaters to.
 
 Version: v2.1.3
 """
 
 """Solvis integration."""
 
+import json
 import logging
-import os, json
+import os
 
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
-from homeassistant.config_entries import ConfigEntryNotReady
-from homeassistant.exceptions import HomeAssistantError
 import voluptuous as vol
 
-from .utils.helpers import create_modbus_client
-from .coordinator import SolvisModbusCoordinator
-from .diagnostics import scan_modbus_range
+from homeassistant.config_entries import ConfigEntry, ConfigEntryNotReady
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.exceptions import HomeAssistantError
 
 from .const import (
+    CONF_HKR1_NAME,
+    CONF_HKR2_NAME,
+    CONF_HKR3_NAME,
     CONF_HOST,
-    CONF_PORT,
-    DATA_COORDINATOR,
-    DOMAIN,
-    DEVICE_VERSION,
     CONF_OPTION_1,
     CONF_OPTION_2,
     CONF_OPTION_3,
@@ -39,13 +34,17 @@ from .const import (
     CONF_OPTION_11,
     CONF_OPTION_12,
     CONF_OPTION_13,
-    POLL_RATE_SLOW,
+    CONF_PORT,
+    DATA_COORDINATOR,
+    DEVICE_VERSION,
+    DOMAIN,
     POLL_RATE_DEFAULT,
     POLL_RATE_HIGH,
-    CONF_HKR1_NAME,
-    CONF_HKR2_NAME,
-    CONF_HKR3_NAME,
+    POLL_RATE_SLOW,
 )
+from .coordinator import SolvisModbusCoordinator
+from .diagnostics import scan_modbus_range
+from .utils.helpers import create_modbus_client
 
 PLATFORMS: [Platform] = [
     Platform.SENSOR,

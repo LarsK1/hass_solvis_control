@@ -1,35 +1,24 @@
-"""
-Tests for Solvis Control Init
+"""Tests for Solvis Control Init
 
 Version: v2.1.0
 """
 
-import pytest
 import asyncio
-
-import homeassistant.helpers.event as event
-import custom_components.solvis_control as solvis_init
-
 from unittest.mock import AsyncMock, MagicMock
-from custom_components.solvis_control.coordinator import SolvisModbusCoordinator
-from custom_components.solvis_control.const import DATA_COORDINATOR
-from homeassistant.exceptions import HomeAssistantError
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigEntryNotReady
+
+import pytest
+
+import custom_components.solvis_control as solvis_init
 from custom_components.solvis_control import (
     SERVICE_SCAN_MODBUS_RANGE,
+    async_migrate_entry,
     async_setup_entry,
     async_unload_entry,
-    async_migrate_entry,
     options_update_listener,
 )
 from custom_components.solvis_control.const import (
-    DOMAIN,
-    CONF_NAME,
     CONF_HOST,
-    CONF_PORT,
-    POLL_RATE_DEFAULT,
-    POLL_RATE_HIGH,
-    POLL_RATE_SLOW,
+    CONF_NAME,
     CONF_OPTION_1,
     CONF_OPTION_2,
     CONF_OPTION_3,
@@ -43,13 +32,22 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_11,
     CONF_OPTION_12,
     CONF_OPTION_13,
+    CONF_PORT,
+    DATA_COORDINATOR,
     DEVICE_VERSION,
-    SolvisDeviceVersion,
-    STORAGE_TYPE_CONFIG,
-    CONF_HKR1_NAME,
-    CONF_HKR2_NAME,
-    CONF_HKR3_NAME,
+    DOMAIN,
+    POLL_RATE_DEFAULT,
+    POLL_RATE_HIGH,
+    POLL_RATE_SLOW,
 )
+from custom_components.solvis_control.coordinator import SolvisModbusCoordinator
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigEntryNotReady,
+    ConfigEntryState,
+)
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import event
 
 
 def dummy_update_entry(entry, **kwargs):
@@ -604,15 +602,10 @@ async def test_migrate_only_one_present(hass, extended_config_entry, monkeypatch
     for option, default in DEFAULTS.items():
         if present_option in {CONF_OPTION_9, CONF_OPTION_10, CONF_OPTION_11, CONF_OPTION_12}:
             expected = default
+        elif (present_option == CONF_OPTION_6 and option in {CONF_OPTION_9, CONF_OPTION_11}) or (present_option == CONF_OPTION_7 and option in {CONF_OPTION_10, CONF_OPTION_12}) or option == present_option:
+            expected = custom_value
         else:
-            if present_option == CONF_OPTION_6 and option in {CONF_OPTION_9, CONF_OPTION_11}:
-                expected = custom_value
-            elif present_option == CONF_OPTION_7 and option in {CONF_OPTION_10, CONF_OPTION_12}:
-                expected = custom_value
-            elif option == present_option:
-                expected = custom_value
-            else:
-                expected = default
+            expected = default
         assert captured_data.get(option) == expected, f"For option {option}: expected {expected}, got {captured_data.get(option)}"
 
 

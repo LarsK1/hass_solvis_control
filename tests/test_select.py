@@ -1,19 +1,23 @@
-"""
-Tests for Solvis Select Entity
+"""Tests for Solvis Select Entity
 
 Version: v2.1.0
 """
 
-import pytest
 import logging
-from pytest import LogCaptureFixture
-from unittest.mock import AsyncMock, patch, MagicMock
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from custom_components.solvis_control.select import SolvisSelect, async_setup_entry, _LOGGER
-from custom_components.solvis_control.const import CONF_HOST, CONF_NAME, DATA_COORDINATOR, DOMAIN, DEVICE_VERSION, POLL_RATE_DEFAULT, POLL_RATE_SLOW, ModbusFieldConfig
+from unittest.mock import AsyncMock, MagicMock, patch
+
 from pymodbus.exceptions import ConnectionException
-from homeassistant.helpers import entity_registry as er
+import pytest
+from pytest import LogCaptureFixture
+
+from custom_components.solvis_control.const import (
+    CONF_HOST,
+    DATA_COORDINATOR,
+    DEVICE_VERSION,
+    DOMAIN,
+    ModbusFieldConfig,
+)
+from custom_components.solvis_control.select import async_setup_entry
 
 # # # Tests for initialization # # #
 

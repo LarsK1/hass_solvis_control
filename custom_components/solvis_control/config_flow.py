@@ -1,34 +1,29 @@
-"""
-ConfigFlow for Solvis Control
+"""ConfigFlow for Solvis Control
 
 Version: v2.1.3
 """
 
 import logging
 
-import pymodbus.client as ModbusClient
 from pymodbus import ModbusException
 from pymodbus.exceptions import ConnectionException
-
 import voluptuous as vol
 from voluptuous.schema_builder import Schema
 
 from homeassistant import config_entries
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import AbortFlow, FlowResult, section
-from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers import selector
-from homeassistant.helpers.typing import ConfigType
+from homeassistant.core import callback
+from homeassistant.data_entry_flow import AbortFlow, FlowResult
+from homeassistant.helpers import config_validation as cv, selector
 from homeassistant.helpers.device_registry import format_mac
+from homeassistant.helpers.typing import ConfigType
 
-from .utils.helpers import fetch_modbus_value, get_mac
 from .const import (
     CONF_BURNER_POWER_THERMAL_MAX,
+    CONF_HKR1_NAME,
+    CONF_HKR2_NAME,
+    CONF_HKR3_NAME,
     CONF_HOST,
     CONF_NAME,
-    CONF_PORT,
-    MAC,
-    DOMAIN,
     CONF_OPTION_1,
     CONF_OPTION_2,
     CONF_OPTION_3,
@@ -42,17 +37,18 @@ from .const import (
     CONF_OPTION_11,
     CONF_OPTION_12,
     CONF_OPTION_13,
-    DEVICE_VERSION,
-    POLL_RATE_DEFAULT,
-    POLL_RATE_SLOW,
-    POLL_RATE_HIGH,
-    SolvisDeviceVersion,
-    STORAGE_TYPE_CONFIG,
-    CONF_HKR1_NAME,
-    CONF_HKR2_NAME,
-    CONF_HKR3_NAME,
+    CONF_PORT,
     DATA_COORDINATOR,
+    DEVICE_VERSION,
+    DOMAIN,
+    MAC,
+    POLL_RATE_DEFAULT,
+    POLL_RATE_HIGH,
+    POLL_RATE_SLOW,
+    STORAGE_TYPE_CONFIG,
+    SolvisDeviceVersion,
 )
+from .utils.helpers import fetch_modbus_value, get_mac
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -355,7 +351,7 @@ class SolvisConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             try:
                 amount_hkr = await fetch_modbus_value(2, 1, self.data[CONF_HOST], self.data[CONF_PORT], device_version=int(self.data.get(DEVICE_VERSION, 0)))
                 _LOGGER.debug(f"[config_flow > async_step_features] Register 2 read from Modbus: {amount_hkr}")
-            except Exception as exc:
+            except Exception:
                 _LOGGER.warning("[config_flow > async_step_features] Got no value for register 2: setting default 1.")
                 amount_hkr = 1
 
@@ -491,7 +487,7 @@ class SolvisOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input: ConfigType | None = None) -> FlowResult:
         """Handle the initial step."""
         errors = {}
-        _LOGGER.debug(f"Options flow values step init: {str(self.data)}")
+        _LOGGER.debug(f"Options flow values step init: {self.data!s}")
 
         if user_input is not None:
             self.data.update(user_input)
@@ -557,7 +553,7 @@ class SolvisOptionsFlow(config_entries.OptionsFlow):
     async def async_step_device(self, user_input: ConfigType | None = None) -> FlowResult:
         """Handle the device step."""
         errors = {}
-        _LOGGER.debug(f"Options flow values step device: {str(self.data)}")
+        _LOGGER.debug(f"Options flow values step device: {self.data!s}")
         if user_input is not None:
             try:
                 self.data.update(user_input)
@@ -576,7 +572,7 @@ class SolvisOptionsFlow(config_entries.OptionsFlow):
 
     async def async_step_features(self, user_input: ConfigType | None = None) -> FlowResult:
         """Handle the feature step."""
-        _LOGGER.debug(f"Options flow values step features: {str(self.data)}")
+        _LOGGER.debug(f"Options flow values step features: {self.data!s}")
 
         if user_input is not None:
             self.data.update(user_input)

@@ -1,18 +1,20 @@
-"""
-Tests for Solvis Control diagnostics
+"""Tests for Solvis Control diagnostics
 
 Version: v2.1.0
 """
 
-import pytest
-import pymodbus.client as ModbusClient
-import custom_components.solvis_control.diagnostics as diagnostics
-
-from pymodbus.exceptions import ModbusException, ConnectionException
-from custom_components.solvis_control.diagnostics import scan_modbus_registers, async_get_config_entry_diagnostics
-from custom_components.solvis_control.const import REGISTERS
 from contextlib import asynccontextmanager
 from unittest.mock import create_autospec
+
+import pymodbus.client as ModbusClient
+from pymodbus.exceptions import ConnectionException, ModbusException
+import pytest
+
+from custom_components.solvis_control import diagnostics
+from custom_components.solvis_control.diagnostics import (
+    async_get_config_entry_diagnostics,
+    scan_modbus_registers,
+)
 
 
 @pytest.mark.asyncio

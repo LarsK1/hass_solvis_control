@@ -1,33 +1,22 @@
-"""
-Helper file for various config modules
+"""Helper file for various config modules
 
 Version: v2.1.3
 """
 
+from decimal import Decimal
 import logging
 import re
-import socket
 
-from decimal import Decimal
-from homeassistant.core import HomeAssistant
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.helpers.entity import DeviceInfo
-from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.entity_registry import async_resolve_entity_id
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from scapy.all import ARP, Ether, srp
-from pymodbus.exceptions import ConnectionException, ModbusException
 from pymodbus.client import AsyncModbusTcpClient
+from pymodbus.exceptions import ConnectionException, ModbusException
+from scapy.all import ARP, Ether, srp
 
 from custom_components.solvis_control.const import (
-    CONF_NAME,
-    PORT,
+    CONF_HKR1_NAME,
+    CONF_HKR2_NAME,
+    CONF_HKR3_NAME,
     CONF_HOST,
-    CONF_PORT,
-    DOMAIN,
-    MANUFACTURER,
-    DATA_COORDINATOR,
-    DEVICE_VERSION,
+    CONF_NAME,
     CONF_OPTION_1,
     CONF_OPTION_2,
     CONF_OPTION_3,
@@ -41,14 +30,18 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_11,
     CONF_OPTION_12,
     CONF_OPTION_13,
-    POLL_RATE_SLOW,
-    POLL_RATE_DEFAULT,
-    POLL_RATE_HIGH,
+    DATA_COORDINATOR,
+    DEVICE_VERSION,
+    DOMAIN,
+    MANUFACTURER,
     REGISTERS,
-    CONF_HKR1_NAME,
-    CONF_HKR2_NAME,
-    CONF_HKR3_NAME,
 )
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_registry import async_resolve_entity_id
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -93,8 +86,7 @@ async def fetch_modbus_value(
     datatype="INT16",
     order="big",
 ) -> int | list[int] | None:
-    """
-    Fetch one or multiple values from the Modbus device.
+    """Fetch one or multiple values from the Modbus device.
     If 'register' is an int, returns a single value.
     If 'register' is a list of ints, returns a list of values.
     """
@@ -247,8 +239,7 @@ async def write_modbus_value(modbus, address: int, value: int) -> bool:
 
 
 def process_coordinator_data(coordinator_data: dict, response_key: str):
-    """
-    Process data from the coordinator for a given response key.
+    """Process data from the coordinator for a given response key.
 
     Returns a tuple (available, value, extra_state_attributes):
     - available: Boolean indicating if data is valid.
@@ -290,8 +281,7 @@ def process_coordinator_data(coordinator_data: dict, response_key: str):
 
 
 def should_skip_register(entry_data: dict, register) -> bool:
-    """
-    Determine whether a register should be skipped based on the config-options and the supported version.
+    """Determine whether a register should be skipped based on the config-options and the supported version.
     Returns True, if the register should be skipped, else False.
     """
     # check config-options
@@ -303,7 +293,6 @@ def should_skip_register(entry_data: dict, register) -> bool:
     else:  # single value
         if register.conf_option == 0:
             _LOGGER.debug(f"[{register.name} | {register.address}] conf_option {register.conf_option} allows processing. Continuing...")
-            pass
         elif not entry_data.get(conf_options_map.get(register.conf_option)):
             _LOGGER.debug(f"[{register.name} | {register.address}] Skipping register because conf_option {register.conf_option} is not enabled.")
             return True
@@ -411,8 +400,7 @@ async def async_setup_solvis_entities(
 
 
 async def ensure_connected(client) -> bool:
-    """
-    Ensure the Modbus client is connected.
+    """Ensure the Modbus client is connected.
     If not, attempt one reconnect and return success state.
     """
     if not client.connected:

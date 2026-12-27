@@ -1,23 +1,13 @@
-"""
-Dummies for Testing
+"""Dummies for Testing
 
 Version: v2.1.0
 """
 
-import pytest
-import asyncio
-from unittest.mock import MagicMock
-from homeassistant.helpers import entity_registry as er
-from custom_components.solvis_control.coordinator import SolvisModbusCoordinator
-from pymodbus.exceptions import ConnectionException, ModbusException, ConnectionException
+from pymodbus.exceptions import ConnectionException, ModbusException
+
 from custom_components.solvis_control.const import (
-    DOMAIN,
-    CONF_NAME,
     CONF_HOST,
-    CONF_PORT,
-    POLL_RATE_DEFAULT,
-    POLL_RATE_HIGH,
-    POLL_RATE_SLOW,
+    CONF_NAME,
     CONF_OPTION_1,
     CONF_OPTION_2,
     CONF_OPTION_3,
@@ -26,8 +16,11 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_6,
     CONF_OPTION_7,
     CONF_OPTION_8,
+    CONF_PORT,
     DEVICE_VERSION,
-    SolvisDeviceVersion,
+    POLL_RATE_DEFAULT,
+    POLL_RATE_HIGH,
+    POLL_RATE_SLOW,
 )
 
 
@@ -142,7 +135,7 @@ class DummyModbusClient:
     async def write_register(self, address, value, device_id=1):
         if self.raise_generic_on_write:
             raise Exception("Generic error")
-        elif self.raise_on_write:
+        if self.raise_on_write:
             raise ModbusException("Test modbus error")
         return self.write_response if self.write_response is not None else DummyModbusResponse(self.registers)
 

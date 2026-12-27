@@ -1,27 +1,22 @@
-"""
-Solvis Modbus Data Coordinator
+"""Solvis Modbus Data Coordinator
 
 Version: v2.1.3
 """
 
-import logging
-import struct
-from datetime import timedelta
 import asyncio
+from datetime import timedelta
+import logging
 import re
+import struct
 
-import pymodbus
-from pymodbus.client import AsyncModbusTcpClient
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
-from homeassistant.helpers import entity_registry as er
-from homeassistant.exceptions import ConfigEntryNotReady
 from pymodbus.exceptions import ConnectionException, ModbusException, ModbusIOException
-from .utils.helpers import conf_options_map_coordinator, should_skip_register, ensure_connected
+
+from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
 from .const import (
     CONF_HOST,
-    CONF_PORT,
-    DOMAIN,
-    DEVICE_VERSION,
     CONF_OPTION_1,
     CONF_OPTION_2,
     CONF_OPTION_3,
@@ -34,12 +29,15 @@ from .const import (
     CONF_OPTION_10,
     CONF_OPTION_11,
     CONF_OPTION_12,
-    CONF_OPTION_13,
-    POLL_RATE_SLOW,
+    CONF_PORT,
+    DEVICE_VERSION,
+    DOMAIN,
     POLL_RATE_DEFAULT,
     POLL_RATE_HIGH,
+    POLL_RATE_SLOW,
     REGISTERS,
 )
+from .utils.helpers import ensure_connected, should_skip_register
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -160,16 +158,16 @@ class SolvisModbusCoordinator(DataUpdateCoordinator):
                     register.poll_time -= self.poll_rate_high  # formerly: self.poll_rate_default
                     _LOGGER.debug(f"[{register.name} | {register.address}] Skipping entity due to slow poll rate. Remaining time: {register.poll_time}s")
                     continue
-                else:  # register.poll_time <= 0:
-                    register.poll_time = self.poll_rate_slow
+                # register.poll_time <= 0:
+                register.poll_time = self.poll_rate_slow
 
             elif register.poll_rate == 0:  # DEFAULT_POLL_GROUP
                 if register.poll_time > 0:
                     register.poll_time -= self.poll_rate_high
                     _LOGGER.debug(f"[{register.name} | {register.address}] Skipping entity due to standard poll rate. Remaining time: {register.poll_time}s")
                     continue
-                else:  # if register.poll_time <= 0:
-                    register.poll_time = self.poll_rate_default
+                # if register.poll_time <= 0:
+                register.poll_time = self.poll_rate_default
 
             entity_id = f"{DOMAIN}.{register.name}"
             entity_registry = er.async_get(self.hass)
@@ -207,7 +205,7 @@ class SolvisModbusCoordinator(DataUpdateCoordinator):
                 raise UpdateFailed(f"[{register.name} | {register.address}] Exception during read") from err
 
             # check for error response
-            if not result or hasattr(result, "isError") and result.isError():
+            if not result or (hasattr(result, "isError") and result.isError()):
                 if getattr(result, "exception_code", None) == 2:
                     _LOGGER.warning(f"[{register.name} | {register.address}] Register unavailable on device, skipping read: {result}")
                     parsed_data[register.name] = -300

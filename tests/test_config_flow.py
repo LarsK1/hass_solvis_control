@@ -1,34 +1,28 @@
-"""
-Tests for Solvis Control Config Flow
+"""Tests for Solvis Control Config Flow
 
 Version: v2.1.0
 """
 
-import pytest
-import asyncio
 import logging
+from unittest.mock import AsyncMock, Mock, patch
+
+from pymodbus.exceptions import ConnectionException, ModbusException
+import pytest
 import voluptuous as vol
 
-from voluptuous.error import Invalid
-from unittest.mock import Mock, AsyncMock, patch
-from pymodbus.client import AsyncModbusTcpClient
-from pymodbus.exceptions import ConnectionException, ModbusException
-from homeassistant import config_entries
-from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import AbortFlow, FlowResultType
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from custom_components.solvis_control.config_flow import SolvisConfigFlow, SolvisOptionsFlow, SolvisRoomTempSelect
-from custom_components.solvis_control.config_flow import get_solvis_devices_options, get_solvis_roomtempsensors, get_solvis_hkr_names
+from custom_components.solvis_control.config_flow import (
+    SolvisConfigFlow,
+    SolvisOptionsFlow,
+    get_solvis_devices_options,
+    get_solvis_hkr_names,
+    get_solvis_roomtempsensors,
+)
 from custom_components.solvis_control.const import (
-    CONF_BURNER_POWER_THERMAL_MAX,
-    DOMAIN,
-    CONF_NAME,
+    CONF_HKR1_NAME,
+    CONF_HKR2_NAME,
+    CONF_HKR3_NAME,
     CONF_HOST,
-    CONF_PORT,
-    MAC,
-    POLL_RATE_DEFAULT,
-    POLL_RATE_HIGH,
-    POLL_RATE_SLOW,
+    CONF_NAME,
     CONF_OPTION_1,
     CONF_OPTION_2,
     CONF_OPTION_3,
@@ -42,14 +36,19 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_11,
     CONF_OPTION_12,
     CONF_OPTION_13,
-    DEVICE_VERSION,
-    SolvisDeviceVersion,
-    STORAGE_TYPE_CONFIG,
-    CONF_HKR1_NAME,
-    CONF_HKR2_NAME,
-    CONF_HKR3_NAME,
+    CONF_PORT,
     DATA_COORDINATOR,
+    DEVICE_VERSION,
+    DOMAIN,
+    MAC,
+    POLL_RATE_DEFAULT,
+    POLL_RATE_HIGH,
+    POLL_RATE_SLOW,
+    STORAGE_TYPE_CONFIG,
+    SolvisDeviceVersion,
 )
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.data_entry_flow import AbortFlow, FlowResultType
 
 _LOGGER = logging.getLogger("tests.test_config_flow")
 

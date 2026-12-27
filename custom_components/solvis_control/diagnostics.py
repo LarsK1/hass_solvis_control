@@ -1,5 +1,4 @@
-"""
-Diagnostics support for Solvis Device.
+"""Diagnostics support for Solvis Device.
 
 Version: v2.1.3
 """
@@ -7,13 +6,13 @@ Version: v2.1.3
 import asyncio
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
-from pymodbus.exceptions import ModbusException, ConnectionException
+import pymodbus.client as ModbusClient
+from pymodbus.exceptions import ConnectionException, ModbusException
+
 from custom_components.solvis_control.const import REGISTERS
 from custom_components.solvis_control.utils.helpers import create_modbus_client
-
-import pymodbus.client as ModbusClient
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
 
 AsyncModbusTcpClient = ModbusClient.AsyncModbusTcpClient
 

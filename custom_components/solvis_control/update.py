@@ -1,22 +1,21 @@
-"""
-Solvis Update Entity.
+"""Solvis Update Entity.
 
 Version: v2.0.0
 """
 
 import logging
 
-from homeassistant.components.update import UpdateEntity, UpdateDeviceClass
+from homeassistant.components.update import UpdateDeviceClass, UpdateEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN, LATEST_SW_VERSION_SC2, LATEST_SW_VERSION_SC3, SolvisDeviceVersion
+from .const import LATEST_SW_VERSION_SC2, LATEST_SW_VERSION_SC3, SolvisDeviceVersion
 from .coordinator import SolvisModbusCoordinator
-from .utils.helpers import async_setup_solvis_entities
 from .entity import SolvisEntity
+from .utils.helpers import async_setup_solvis_entities
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -83,7 +82,7 @@ class SolvisUpdateEntity(SolvisEntity, UpdateEntity):
         self._attr_installed_version = installed_version
 
         device_registry = dr.async_get(self.hass)
-        device = device_registry.async_get_device(self.device_info["identifiers"])
+        device = device_registry.async_get_device(self.device_info.identifiers)
 
         if device is not None:
             if self.modbus_address == 32770:  # VERSIONSC

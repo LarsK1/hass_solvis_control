@@ -1,17 +1,28 @@
-"""
-Tests for Solvis Sensor Entity
+"""Tests for Solvis Sensor Entity
 
 Version: v2.1.0
 """
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
-from custom_components.solvis_control.sensor import SolvisSensor, async_setup_entry, _LOGGER, SolvisDerivativeSensor
-from custom_components.solvis_control.const import CONF_BURNER_POWER_THERMAL_MAX, CONF_HOST, CONF_NAME, DATA_COORDINATOR, DOMAIN, DEVICE_VERSION, ModbusFieldConfig, CONF_OPTION_13, STORAGE_TYPE_CONFIG
+
+from custom_components.solvis_control.const import (
+    CONF_BURNER_POWER_THERMAL_MAX,
+    CONF_HOST,
+    CONF_OPTION_13,
+    DATA_COORDINATOR,
+    DOMAIN,
+    STORAGE_TYPE_CONFIG,
+    ModbusFieldConfig,
+)
 from custom_components.solvis_control.coordinator import SolvisModbusCoordinator
+from custom_components.solvis_control.sensor import (
+    SolvisDerivativeSensor,
+    async_setup_entry,
+)
 from homeassistant.components.sensor import SensorStateClass
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers import issue_registry as ir
 
 
 def test_sensor_initialization(mock_solvis_sensor):

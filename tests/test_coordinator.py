@@ -1,39 +1,23 @@
-"""
-Tests for Solvis Modbus Coordinator
+"""Tests for Solvis Modbus Coordinator
 
 Version: v2.1.0
 """
 
 import asyncio
-import struct
-import pytest
 from unittest.mock import MagicMock
+
+from pymodbus.exceptions import ConnectionException, ModbusException
+import pytest
+
+from custom_components.solvis_control.const import DEVICE_VERSION, DOMAIN
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import UpdateFailed
-from homeassistant.exceptions import ConfigEntryNotReady
-from custom_components.solvis_control.coordinator import SolvisModbusCoordinator
-from pymodbus.exceptions import ConnectionException, ModbusException, ModbusIOException
-from pymodbus.pdu import ExceptionResponse
-from tests.dummies import DummyConfigEntry, DummyEntity, DummyEntityRegistry, DummyRegister
-from tests.dummies import DummyModbusClient, DummyModbusResponse, DummyResponseObj
-from custom_components.solvis_control.const import (
-    DOMAIN,
-    CONF_NAME,
-    CONF_HOST,
-    CONF_PORT,
-    POLL_RATE_DEFAULT,
-    POLL_RATE_HIGH,
-    POLL_RATE_SLOW,
-    CONF_OPTION_1,
-    CONF_OPTION_2,
-    CONF_OPTION_3,
-    CONF_OPTION_4,
-    CONF_OPTION_5,
-    CONF_OPTION_6,
-    CONF_OPTION_7,
-    CONF_OPTION_8,
-    DEVICE_VERSION,
-    SolvisDeviceVersion,
+from tests.dummies import (
+    DummyEntity,
+    DummyEntityRegistry,
+    DummyModbusResponse,
+    DummyRegister,
 )
 
 

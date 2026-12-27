@@ -1,40 +1,33 @@
-"""
-Tests for Solvis Control Helpers
+"""Tests for Solvis Control Helpers
 
 Version: v2.1.0
 """
 
 import asyncio
-import pytest
-from decimal import Decimal
-from homeassistant.helpers.entity import DeviceInfo
-from homeassistant.config_entries import ConfigEntry
-from custom_components.solvis_control.utils import helpers
+
 from pymodbus.exceptions import ConnectionException, ModbusException
-from tests.dummies import DummyConfigEntry, DummyEntity, DummyEntityRegistry, DummyRegister, dummy_srp, dummy_srp_empty
-from tests.dummies import DummyModbusClient, DummyModbusResponse, DummyResponseObj
-from custom_components.solvis_control.sensor import SolvisSensor
-from homeassistant.const import EntityCategory
+import pytest
+
 from custom_components.solvis_control.const import (
-    CONF_NAME,
-    PORT,
-    CONF_HOST,
-    CONF_PORT,
-    DOMAIN,
-    MANUFACTURER,
-    DATA_COORDINATOR,
-    DEVICE_VERSION,
     CONF_OPTION_1,
     CONF_OPTION_2,
-    CONF_OPTION_3,
-    CONF_OPTION_4,
-    CONF_OPTION_5,
-    CONF_OPTION_6,
-    CONF_OPTION_7,
-    CONF_OPTION_8,
-    POLL_RATE_SLOW,
-    POLL_RATE_DEFAULT,
-    POLL_RATE_HIGH,
+    DATA_COORDINATOR,
+    DEVICE_VERSION,
+    DOMAIN,
+    MANUFACTURER,
+)
+from custom_components.solvis_control.sensor import SolvisSensor
+from custom_components.solvis_control.utils import helpers
+from homeassistant.const import EntityCategory
+from homeassistant.helpers.entity import DeviceInfo
+from tests.dummies import (
+    DummyConfigEntry,
+    DummyEntity,
+    DummyEntityRegistry,
+    DummyModbusClient,
+    DummyModbusResponse,
+    DummyRegister,
+    DummyResponseObj,
 )
 
 
@@ -146,7 +139,7 @@ async def test_fetch_modbus_value_invalid_response(monkeypatch):
         await helpers.fetch_modbus_value(register=10, register_type=1, host="127.0.0.1", port=502)
 
 
-@pytest.mark.asyncio  #
+@pytest.mark.asyncio
 async def test_fetch_modbus_value_connection_exception(monkeypatch):
     host, port = "127.0.0.1", 502
     dummy_client = DummyModbusClient(registers=[123], raise_on_connect=True)

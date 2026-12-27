@@ -1,5 +1,4 @@
-"""
-Solvis Number Entity.
+"""Solvis Number Entity.
 
 Version: v2.1.3
 """
@@ -13,8 +12,8 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .coordinator import SolvisModbusCoordinator
-from .utils.helpers import write_modbus_value, async_setup_solvis_entities
 from .entity import SolvisEntity
+from .utils.helpers import async_setup_solvis_entities, write_modbus_value
 
 _LOGGER = logging.getLogger(__name__)
 

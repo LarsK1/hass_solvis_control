@@ -1,11 +1,12 @@
-"""
-Tests for Solvis Entity
+"""Tests for Solvis Entity
 
 Version: v2.1.0
 """
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
+
 from custom_components.solvis_control.entity import SolvisEntity
 from custom_components.solvis_control.utils.helpers import generate_unique_id
 

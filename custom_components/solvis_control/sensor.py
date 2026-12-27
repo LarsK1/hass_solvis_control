@@ -1,5 +1,4 @@
-"""
-Solvis Sensor Entity.
+"""Solvis Sensor Entity.
 
 Version: v2.1.3
 """
@@ -11,15 +10,22 @@ from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN, CONF_BURNER_POWER_THERMAL_MAX, CONF_NAME, CONF_HOST, DATA_COORDINATOR, DERIVATIVE_SENSORS, STORAGE_TYPE_CONFIG, CONF_OPTION_13
+from .const import (
+    CONF_BURNER_POWER_THERMAL_MAX,
+    CONF_HOST,
+    CONF_NAME,
+    CONF_OPTION_13,
+    DATA_COORDINATOR,
+    DERIVATIVE_SENSORS,
+    DOMAIN,
+    STORAGE_TYPE_CONFIG,
+)
 from .coordinator import SolvisModbusCoordinator
-from .utils.helpers import async_setup_solvis_entities, generate_device_info
 from .entity import SolvisEntity
+from .utils.helpers import async_setup_solvis_entities, generate_device_info
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -99,7 +105,7 @@ class SolvisDerivativeSensor(SolvisEntity, SensorEntity):
         _LOGGER.debug(f"volumes from config: {volumes}")
 
         if not volumes or len(volumes) != 3:
-            _LOGGER.debug(f"invalid volumes: return 0")
+            _LOGGER.debug("invalid volumes: return 0")
             return 0.0
 
         v1, v2, v3 = volumes
@@ -135,10 +141,9 @@ class SolvisDerivativeSensor(SolvisEntity, SensorEntity):
             self._attr_native_value = None
             self._attr_extra_state_attributes = {}
             return
-        else:
-            self._attr_native_value = round(combined, self.suggested_display_precision)
-            raw_attrs = {key: self.coordinator.data.get(key) for key in self.source_keys}
-            self._attr_extra_state_attributes = {"raw_values": raw_attrs}
+        self._attr_native_value = round(combined, self.suggested_display_precision)
+        raw_attrs = {key: self.coordinator.data.get(key) for key in self.source_keys}
+        self._attr_extra_state_attributes = {"raw_values": raw_attrs}
 
         self.async_write_ha_state()
 

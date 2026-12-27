@@ -1,16 +1,17 @@
-"""
-Solvis Base Entity.
+"""Solvis Base Entity.
 
 Version v2.1.0
 """
 
 import logging
+
 from homeassistant.core import callback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from .utils.helpers import generate_unique_id, process_coordinator_data
-from homeassistant.helpers.translation import async_get_translations
-from .const import DOMAIN
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.translation import async_get_translations
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from .const import DOMAIN
+from .utils.helpers import generate_unique_id, process_coordinator_data
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -153,4 +154,3 @@ class SolvisEntity(CoordinatorEntity):
 
     def _reset_value(self):
         """Optional: Reset value if data is not available."""
-        pass

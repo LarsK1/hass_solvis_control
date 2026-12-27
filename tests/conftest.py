@@ -1,35 +1,19 @@
-"""
-Fixtures for Testing
+"""Fixtures for Testing
 
 Version: v2.1.0
 """
 
-import pytest
+from datetime import timedelta
 import logging
+from unittest.mock import AsyncMock, MagicMock, PropertyMock
 
-from tests.dummies import DummyConfigEntry, DummyEntity, DummyEntityRegistry, DummyRegister
-from tests.dummies import DummyModbusClient, DummyModbusResponse, DummyResponseObj
-from homeassistant.util import dt as dt_util
-from unittest.mock import AsyncMock, patch, MagicMock, PropertyMock
 from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.exceptions import ConnectionException, ModbusException
-from custom_components.solvis_control.coordinator import SolvisModbusCoordinator
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.config_entries import ConfigEntry
-from datetime import timedelta
-from custom_components.solvis_control.select import SolvisSelect
-from custom_components.solvis_control.sensor import SolvisSensor
+import pytest
+
 from custom_components.solvis_control.const import (
-    CONF_NAME,
-    PORT,
     CONF_HOST,
-    CONF_PORT,
-    DOMAIN,
-    MANUFACTURER,
-    DATA_COORDINATOR,
-    DEVICE_VERSION,
+    CONF_NAME,
     CONF_OPTION_1,
     CONF_OPTION_2,
     CONF_OPTION_3,
@@ -38,9 +22,24 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_6,
     CONF_OPTION_7,
     CONF_OPTION_8,
-    POLL_RATE_SLOW,
+    CONF_PORT,
+    DEVICE_VERSION,
+    DOMAIN,
     POLL_RATE_DEFAULT,
     POLL_RATE_HIGH,
+    POLL_RATE_SLOW,
+)
+from custom_components.solvis_control.coordinator import SolvisModbusCoordinator
+from custom_components.solvis_control.select import SolvisSelect
+from custom_components.solvis_control.sensor import SolvisSensor
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.device_registry import DeviceInfo
+from tests.dummies import (
+    DummyConfigEntry,
+    DummyEntity,
+    DummyEntityRegistry,
+    DummyModbusClient,
 )
 
 
@@ -102,7 +101,7 @@ def mock_modbus(mocker, request):
         mock_modbus_client.convert_from_registers.side_effect = lambda registers, data_type, word_order: registers[0]
 
         def set_mock_behavior(fail_connect=False, fail_read=False, custom_registers=None):
-            _LOGGER.debug(f"[mock_modbus_factory] Setting mock behavior: fail_connect={fail_connect}, fail_read={fail_read}, custom_registers={custom_registers if custom_registers else 'None/Empty'}")
+            _LOGGER.debug(f"[mock_modbus_factory] Setting mock behavior: fail_connect={fail_connect}, fail_read={fail_read}, custom_registers={custom_registers or 'None/Empty'}")
 
             if fail_connect:
 

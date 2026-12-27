@@ -1,5 +1,4 @@
-"""
-Solvis Select Entity.
+"""Solvis Select Entity.
 
 Version: v2.1.3
 """
@@ -9,12 +8,12 @@ import logging
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .coordinator import SolvisModbusCoordinator
-from .utils.helpers import write_modbus_value, async_setup_solvis_entities
 from .entity import SolvisEntity
+from .utils.helpers import async_setup_solvis_entities, write_modbus_value
 
 _LOGGER = logging.getLogger(__name__)
 
