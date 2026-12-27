@@ -1,7 +1,7 @@
 """
 Helper file for various config modules
 
-Version: v2.1.0
+Version: v2.1.3
 """
 
 import logging
@@ -40,10 +40,14 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_10,
     CONF_OPTION_11,
     CONF_OPTION_12,
+    CONF_OPTION_13,
     POLL_RATE_SLOW,
     POLL_RATE_DEFAULT,
     POLL_RATE_HIGH,
     REGISTERS,
+    CONF_HKR1_NAME,
+    CONF_HKR2_NAME,
+    CONF_HKR3_NAME,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -142,6 +146,7 @@ conf_options_map = {
     10: CONF_OPTION_10,
     11: CONF_OPTION_11,
     12: CONF_OPTION_12,
+    13: CONF_OPTION_13,
 }
 
 
@@ -158,6 +163,7 @@ conf_options_map_coordinator = {
     10: "option_hkr2_write_temperature_sensor",
     11: "option_hkr3_room_temperature_sensor",
     12: "option_hkr3_write_temperature_sensor",
+    13: "storage_type",
 }
 
 
@@ -209,7 +215,7 @@ def generate_unique_id(modbus_address: int, supported_version: int, name: str) -
     return f"{modbus_address}_{supported_version}"  # if name consists of special chars only
 
 
-async def write_modbus_value(modbus, address: int, value: int, response_key: str = None) -> bool:
+async def write_modbus_value(modbus, address: int, value: int) -> bool:
     """Write a value to a Modbus register."""
 
     _LOGGER.debug(f"[write_modbus_value] Using Modbus client: {modbus}")
@@ -221,7 +227,7 @@ async def write_modbus_value(modbus, address: int, value: int, response_key: str
     _LOGGER.debug("[write_modbus_value] Connected to Modbus device")
 
     try:
-        response = await modbus.write_register(address, value, slave=1)
+        response = await modbus.write_register(address, value, device_id=1)
         if response.isError():
             _LOGGER.error(f"[write_modbus_value] Modbus error response for register {address}: {response}")
             return False
@@ -337,6 +343,11 @@ async def async_setup_solvis_entities(
         return
 
     device_info = generate_device_info(entry, host, name)
+
+    hkr1_name = entry.data.get(CONF_HKR1_NAME)
+    hkr2_name = entry.data.get(CONF_HKR2_NAME)
+    hkr3_name = entry.data.get(CONF_HKR3_NAME)
+
     entities = []
     active_entity_ids = set()
 
@@ -357,6 +368,9 @@ async def async_setup_solvis_entities(
             "data_processing": register.data_processing,
             "poll_rate": register.poll_rate,
             "supported_version": register.supported_version,
+            "hkr1_name": hkr1_name,
+            "hkr2_name": hkr2_name,
+            "hkr3_name": hkr3_name,
         }
 
         if entity_cls.__name__ == "SolvisSelect":

@@ -1,7 +1,7 @@
 """
 ConfigFlow for Solvis Control
 
-Version: v2.1.0
+Version: v2.1.3
 """
 
 import logging
@@ -14,10 +14,8 @@ import voluptuous as vol
 from voluptuous.schema_builder import Schema
 
 from homeassistant import config_entries
-from homeassistant.core import callback
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult, section
-
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import selector
 from homeassistant.helpers.typing import ConfigType
@@ -25,6 +23,7 @@ from homeassistant.helpers.device_registry import format_mac
 
 from .utils.helpers import fetch_modbus_value, get_mac
 from .const import (
+    CONF_BURNER_POWER_THERMAL_MAX,
     CONF_HOST,
     CONF_NAME,
     CONF_PORT,
@@ -42,11 +41,17 @@ from .const import (
     CONF_OPTION_10,
     CONF_OPTION_11,
     CONF_OPTION_12,
+    CONF_OPTION_13,
     DEVICE_VERSION,
     POLL_RATE_DEFAULT,
     POLL_RATE_SLOW,
     POLL_RATE_HIGH,
     SolvisDeviceVersion,
+    STORAGE_TYPE_CONFIG,
+    CONF_HKR1_NAME,
+    CONF_HKR2_NAME,
+    CONF_HKR3_NAME,
+    DATA_COORDINATOR,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -83,6 +88,16 @@ SolvisRoomTempSelect = selector.SelectSelector(
             ),
         ],
         mode=selector.SelectSelectorMode.DROPDOWN,
+    )
+)
+
+
+BurnerPowerThermalMaxSelector = selector.NumberSelector(
+    selector.NumberSelectorConfig(
+        min=0.1,
+        step=0.1,
+        unit_of_measurement="kW",
+        mode=selector.NumberSelectorMode.BOX,
     )
 )
 
@@ -154,20 +169,83 @@ def get_solvis_modules(data: ConfigType) -> Schema:
 
 def get_solvis_roomtempsensors(data: ConfigType) -> Schema:
     schema_fields = {
-        vol.Required("hkr1_room_temp_sensor", default="1"): SolvisRoomTempSelect,
+        vol.Required(
+            "hkr1_room_temp_sensor",
+            default="1",
+        ): SolvisRoomTempSelect,
     }
     if data.get(CONF_OPTION_1, False):
-        schema_fields[vol.Required("hkr2_room_temp_sensor", default="1")] = SolvisRoomTempSelect
+        schema_fields[
+            vol.Required(
+                "hkr2_room_temp_sensor",
+                default="1",
+            )
+        ] = SolvisRoomTempSelect
+    if data.get(CONF_OPTION_2, False):
+        schema_fields[
+            vol.Required(
+                "hkr3_room_temp_sensor",
+                default="1",
+            )
+        ] = SolvisRoomTempSelect
+    return vol.Schema(schema_fields)
+
+
+def get_solvis_roomtempsensors_options(data: ConfigType) -> Schema:
+    schema_fields = {
+        vol.Required(
+            "hkr1_room_temp_sensor",
+            default="2" if data.get(CONF_OPTION_7) else ("1" if data.get(CONF_OPTION_6) else "0"),
+        ): SolvisRoomTempSelect,
+    }
+    if data.get(CONF_OPTION_1, False):
+        schema_fields[
+            vol.Required(
+                "hkr2_room_temp_sensor",
+                default="2" if data.get(CONF_OPTION_10) else ("1" if data.get(CONF_OPTION_9) else "0"),
+            )
+        ] = SolvisRoomTempSelect
+    if data.get(CONF_OPTION_2, False):
+        schema_fields[
+            vol.Required(
+                "hkr3_room_temp_sensor",
+                default="2" if data.get(CONF_OPTION_12) else ("1" if data.get(CONF_OPTION_11) else "0"),
+            )
+        ] = SolvisRoomTempSelect
+    return vol.Schema(schema_fields)
+
+
+def get_solvis_hkr_names(data: dict) -> vol.Schema:
+    schema_fields: dict[vol.Optional, type] = {
+        vol.Optional(CONF_HKR1_NAME, default=data.get(CONF_HKR1_NAME, "")): str,
+    }
+
+    if data.get(CONF_OPTION_1, False):
+        schema_fields[vol.Optional(CONF_HKR2_NAME, default=data.get(CONF_HKR2_NAME, ""))] = str
 
     if data.get(CONF_OPTION_2, False):
-        schema_fields[vol.Required("hkr3_room_temp_sensor", default="1")] = SolvisRoomTempSelect
+        schema_fields[vol.Optional(CONF_HKR3_NAME, default=data.get(CONF_HKR3_NAME, ""))] = str
+
+    return vol.Schema(schema_fields)
+
+
+def get_storage_type_schema(data: ConfigType) -> Schema:
+    schema_fields = {
+        vol.Required(CONF_OPTION_13, default=data.get(CONF_OPTION_13)): vol.In(list(STORAGE_TYPE_CONFIG.keys())),
+    }
+
+    burner_power_max = data.get(CONF_BURNER_POWER_THERMAL_MAX)
+    if burner_power_max is None:
+        schema_fields[vol.Optional(CONF_BURNER_POWER_THERMAL_MAX)] = BurnerPowerThermalMaxSelector
+    else:
+        schema_fields[vol.Optional(CONF_BURNER_POWER_THERMAL_MAX, default=burner_power_max)] = BurnerPowerThermalMaxSelector
 
     return vol.Schema(schema_fields)
 
 
 class SolvisConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 2
-    MINOR_VERSION = 4
+    MINOR_VERSION = 6
 
     def __init__(self) -> None:
         """Init the ConfigFlow."""
@@ -185,7 +263,6 @@ class SolvisConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 if self.data[MAC] == "":
                     _LOGGER.debug(f"calling get_mac for {user_input[CONF_HOST]}")
                     mac_address = get_mac(user_input[CONF_HOST])
-                    _LOGGER.debug(f"get_mac returned: {mac_address}")
 
                     if not mac_address:
                         errors["base"] = "mac_error"
@@ -198,12 +275,10 @@ class SolvisConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     self.data[MAC] = format_mac(mac_address)
                     await self.async_set_unique_id(format_mac(mac_address))
                     self._abort_if_unique_id_configured()
-                    _LOGGER.info(f"Solvis Device MAC: {mac_address}")
                 else:
                     self.data[MAC] = format_mac(self.data[MAC])
                     await self.async_set_unique_id(self.data[MAC])
                     self._abort_if_unique_id_configured()
-                    _LOGGER.info(f"Solvis Device MAC: {self.data[MAC]}")
 
                 versionsc_raw, versionnbg_raw = await fetch_modbus_value([32770, 32771], 1, user_input[CONF_HOST], user_input[CONF_PORT])
 
@@ -308,13 +383,13 @@ class SolvisConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:  # user input something
 
             hkr1 = user_input["hkr1_room_temp_sensor"]
-            _LOGGER.debug(f"[roomtempsensors] hrk1: {hkr1}")
+            _LOGGER.debug(f"[roomtempsensors] hkr1: {hkr1}")
             self.data[CONF_OPTION_6] = hkr1 == "1"
             self.data[CONF_OPTION_7] = hkr1 == "2"
 
             if "hkr2_room_temp_sensor" in user_input:
                 hkr2 = user_input["hkr2_room_temp_sensor"]
-                _LOGGER.debug(f"[roomtempsensors] hrk2: {hkr2}")
+                _LOGGER.debug(f"[roomtempsensors] hkr2: {hkr2}")
                 self.data[CONF_OPTION_9] = hkr2 == "1"
                 self.data[CONF_OPTION_10] = hkr2 == "2"
             else:
@@ -323,19 +398,45 @@ class SolvisConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
             if "hkr3_room_temp_sensor" in user_input:
                 hkr3 = user_input["hkr3_room_temp_sensor"]
-                _LOGGER.debug(f"[roomtempsensors] hrk3: {hkr3}")
+                _LOGGER.debug(f"[roomtempsensors] hkr3: {hkr3}")
                 self.data[CONF_OPTION_11] = hkr3 == "1"
                 self.data[CONF_OPTION_12] = hkr3 == "2"
             else:
                 self.data[CONF_OPTION_11] = False
                 self.data[CONF_OPTION_12] = False
 
-            return self.async_create_entry(title=self.data[CONF_NAME], data=self.data)  # end flow & create entry
+            return await self.async_step_storage_type()
 
         return self.async_show_form(  # show form at first method call: user_input = None
             step_id="roomtempsensors",
             data_schema=get_solvis_roomtempsensors(self.data),
             errors=errors,
+        )
+
+    async def async_step_storage_type(self, user_input: ConfigType | None = None) -> FlowResult:
+        if user_input is None:
+            return self.async_show_form(
+                step_id="storage_type",
+                data_schema=get_storage_type_schema(self.data),
+            )
+
+        self.data.update(user_input)
+
+        return await self.async_step_hkr_names()
+
+    async def async_step_hkr_names(self, user_input: ConfigType | None = None) -> FlowResult:
+        if user_input is not None:
+            for key, val in list(user_input.items()):
+                if val is None or val == "":
+                    continue
+                self.data[key] = val
+
+            return self.async_create_entry(title=self.data[CONF_NAME], data=self.data)
+
+        return self.async_show_form(
+            step_id="hkr_names",
+            data_schema=get_solvis_hkr_names(self.data),
+            errors={},
         )
 
     @staticmethod
@@ -349,13 +450,40 @@ class SolvisConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 class SolvisOptionsFlow(config_entries.OptionsFlow):
     VERSION = 2
-    MINOR_VERSION = 3
+    MINOR_VERSION = 6
 
     def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
         """Init the ConfigFlow."""
         self.entry_id = config_entry.entry_id
-        # self.config_entry = config_entry
+        self.original_host = config_entry.data.get(CONF_HOST)
+        self.original_port = config_entry.data.get(CONF_PORT)
         self.data = {**config_entry.data, **config_entry.options}
+
+    async def _fetch_versions_from_existing_connection(self) -> tuple[int, int]:
+        """Fetch version registers using the existing coordinator connection."""
+        coordinator = self.hass.data.get(DOMAIN, {}).get(self.entry_id, {}).get(DATA_COORDINATOR)
+        if coordinator is None:
+            raise ConnectionException("Missing coordinator for existing Modbus connection")
+
+        client = getattr(coordinator, "modbus", None)
+        if client is None:
+            raise ConnectionException("Missing Modbus client in coordinator")
+
+        versions = []
+        for reg in [32770, 32771]:
+            data = await client.read_input_registers(address=reg, count=1)
+            if not data or not hasattr(data, "registers") or data.isError():
+                raise ModbusException(
+                    f"Invalid response from Modbus for register {reg} at {self.original_host}:{self.original_port} (existing connection)"
+                )
+            value = client.convert_from_registers(
+                data.registers,
+                data_type=client.DATATYPE.INT16,
+                word_order="big",
+            )
+            versions.append(value)
+
+        return versions[0], versions[1]
 
     async def async_step_init(self, user_input: ConfigType | None = None) -> FlowResult:
         """Handle the initial step."""
@@ -364,9 +492,20 @@ class SolvisOptionsFlow(config_entries.OptionsFlow):
 
         if user_input is not None:
             self.data.update(user_input)
-
             try:
-                versionsc_raw, versionnbg_raw = await fetch_modbus_value([32770, 32771], 1, user_input[CONF_HOST], user_input[CONF_PORT])
+                same_connection_target = (
+                    user_input[CONF_HOST] == self.original_host
+                    and user_input[CONF_PORT] == self.original_port
+                )
+                coordinator_available = DATA_COORDINATOR in self.hass.data.get(DOMAIN, {}).get(self.entry_id, {})
+
+                if (
+                    same_connection_target
+                    and coordinator_available
+                ):
+                    versionsc_raw, versionnbg_raw = await self._fetch_versions_from_existing_connection()
+                else:
+                    versionsc_raw, versionnbg_raw = await fetch_modbus_value([32770, 32771], 1, user_input[CONF_HOST], user_input[CONF_PORT])
 
             except ConnectionException as exc:
                 _LOGGER.error(f"ConnectionException: {exc}")
@@ -374,7 +513,7 @@ class SolvisOptionsFlow(config_entries.OptionsFlow):
                 errors["device"] = str(exc)
                 return self.async_show_form(
                     step_id="init",
-                    data_schema=get_host_schema_config(self.data),
+                    data_schema=get_host_schema_options(self.data),
                     errors=errors,
                 )
 
@@ -384,7 +523,7 @@ class SolvisOptionsFlow(config_entries.OptionsFlow):
                 errors["device"] = str(exc)
                 return self.async_show_form(
                     step_id="init",
-                    data_schema=get_host_schema_config(self.data),
+                    data_schema=get_host_schema_options(self.data),
                     errors=errors,
                 )
 
@@ -393,7 +532,7 @@ class SolvisOptionsFlow(config_entries.OptionsFlow):
                 errors["device"] = str(exc)
                 return self.async_show_form(
                     step_id="init",
-                    data_schema=get_host_schema_config(self.data),
+                    data_schema=get_host_schema_options(self.data),
                     errors=errors,
                 )
 
@@ -472,12 +611,27 @@ class SolvisOptionsFlow(config_entries.OptionsFlow):
                 self.data[CONF_OPTION_11] = False
                 self.data[CONF_OPTION_12] = False
 
-            self.hass.config_entries.async_update_entry(self.config_entry, options=self.data)
-
-            return self.async_create_entry(title=self.data[CONF_NAME], data=self.data)
+            return await self.async_step_storage_type()
 
         return self.async_show_form(  # show form at first method call: user_input = None
             step_id="roomtempsensors",
-            data_schema=get_solvis_roomtempsensors(self.data),
+            data_schema=get_solvis_roomtempsensors_options(self.data),
             errors=errors,
         )
+
+    async def async_step_storage_type(self, user_input: ConfigType | None = None) -> FlowResult:
+        if user_input is None:
+            return self.async_show_form(
+                step_id="storage_type",
+                data_schema=get_storage_type_schema(self.data),
+            )
+        self.data.update(user_input)
+
+        # Persist the new values to entry.data as well: setup reads entry.data and the update
+        # listener (which merges options into data) is not registered while setup is failing/retrying.
+        entry = self.hass.config_entries.async_get_entry(self.entry_id)
+        if entry is not None and entry.state is not config_entries.ConfigEntryState.LOADED:
+            self.hass.config_entries.async_update_entry(entry, data={**entry.data, **self.data})
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
+
+        return self.async_create_entry(title=self.data[CONF_NAME], data=self.data)

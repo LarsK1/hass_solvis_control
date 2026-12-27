@@ -1,6 +1,6 @@
-<center><img src="https://github.com/user-attachments/assets/3f31cb9c-665e-4365-8b4c-ff79f1c703c4" width="500" ></center>
+<center><img src="https://github.com/user-attachments/assets/4dffdeb2-2a74-4418-a6af-2057e2df82b5" width="500" ></center>
 
-# Solvis Heating Integration for Home Assistant
+# Solvis Control Integration for Home Assistant
 
 [![Version](https://img.shields.io/github/v/release/LarsK1/hass_solvis_control?label=version)](https://github.com/LarsK1/hass_solvis_control/releases/latest)
 [![HACS](https://img.shields.io/badge/HACS-Default-orange.svg)](https://hacs.xyz/)
@@ -158,7 +158,9 @@ Once the integration is installed and Modbus access is enabled, add the device i
    - Keep the **port** unchanged.
 4. Select your **Solvis Control version** and set the **low, standard and high polling intervals**.
 5. Use the checkboxes to select which **assemblies and system components** (second and/or third heating circuit, heat pump, solar collector, heat meter, PV2Heat) are connected to the heating system.
-6. In the final step of the configuration, for each available heating circuit (as defined in the previous step), you can configure the presence and behavior of the **room temperature sensor**. Select 'disabled' if no sensor is installed, 'read' to only read the value (default), or 'write' if the value should be writable.
+6. Next, for each available heating circuit (as defined in the previous step), you can configure the presence and behavior of the **room temperature sensor**. Select 'disabled' if no sensor is installed, 'read' to only read the value (default), or 'write' if the value should be writable.
+7. Choose your model of the **stratified storage**.
+8. In the final step you can set **individual names for every existing heating circuit**.
 
 After setup, the integration polls an initial set of parameters and completes the installation with a **success message**.
 
@@ -170,12 +172,17 @@ After setup, the integration polls an initial set of parameters and completes th
 >    - The **low polling interval** defaults to 300 seconds, must be greater than 10 seconds, and must be a multiple of the standard interval. It is used for rarely changing values (e.g., firmware version).
 > - For an overview of which values are retrieved at which interval, please refer to [the polling groups list](https://github.com/LarsK1/hass_solvis_control/blob/main/polling-groups.md)
 > - The SC2 Processor and Modbus implementation seems to be rather slow in processing requests. As a result, the web interface responds rather sluggish with the integration running. If that poses a problem, increasing the polling intervals might reduce the issue.
+> - The selected stratified storage model and configuration determine the amount of energy stored and reported by the integration. Two types of stratified storage tanks are available: SolvisBen (single size) and SolvisMax (available in 457, 757, and 957 sizes). Both models can be deployed in solo mode (without a heat generator), with a heat pump, or in hybrid mode (gas/oil burner and heat pump). The SolvisMax 957 offers three sensor-position configurations — 82/34/796, 212/34/663, and 301/34/574 — where the first number indicates the domestic hot water volume (OK-S4), the second the heating buffer volume (S4-S9), and the third the solar buffer volume (S4-UK).
 
 
 # Features
 This integration enables data polling and control of up to three heating circuits, solar panels, and heat pumps connected to [Solvis Heating Devices](https://www.solvis.de/) via the Solvis Modbus interface.
 
 For a detailed list of supported entities, check [the supported entities list](https://github.com/LarsK1/hass_solvis_control/blob/main/supported-entities.md).
+
+### Modbus scan action
+
+Home Assistant also exposes a `solvis_control.scan_modbus_range` action/service for manually scanning wider Modbus ranges when you want to discover additional registers. The action can scan input registers, holding registers, or both, and returns the raw UInt16 value together with signed, scaled, hexadecimal, and binary representations for every readable register it finds.
 
 > **Notes:**
 > - For more information on the Solvis Modbus interface, refer to:
@@ -192,8 +199,9 @@ The following platforms are currently used. Please see [the supported entities l
 - select
 - switch
 - binary_sensor
+- update
 
-# Library of automations
+# Library of automations and applications
 The following library is provided as is, and only based on community work. 
 <details>
    <summary>Automation to automatically heat up the hot water at 6 am</summary>
@@ -214,6 +222,208 @@ mode: single
 ```
 </details>
 
+<details>
+   <summary>Dashboard with heating scheme</summary>
+   
+<br>
+
+**Thanks @gnomwechsel for sharing!**
+
+Example:
+
+<img width="400" alt="Solvis Heating Example" src="https://github.com/user-attachments/assets/1a9182d8-7d3f-46af-93df-26eb3ffc0dcf" />
+
+
+Image for the picture-elements card (HQ 4000 x 2661 png):
+
+<img width="400" alt="Solvis Heating" src="https://github.com/user-attachments/assets/ebed6a83-c790-4d22-ab85-306b1716ac96" />
+
+
+YAML-Code:
+```
+cards:
+  - type: picture-elements
+    elements:
+      - type: state-label
+        entity: sensor.solvis_heizung_leistung_warmepumpe
+        prefix: "out "
+        style:
+          left: 84%
+          top: 85.5%
+          font-size: 60%
+          color: white
+          margin: left
+      - type: state-label
+        entity: sensor.solvis_heizung_warmwasserpuffer
+        style:
+          left: 34%
+          top: 44.7%
+          font-size: 60%
+          color: white
+      - type: state-label
+        entity: sensor.solvis_heizung_heizungspuffertemperatur_oben
+        style:
+          left: 34%
+          top: 68%
+          font-size: 60%
+          color: white
+      - type: state-label
+        entity: sensor.solvis_heizung_heizungspuffertemperatur_unten
+        style:
+          left: 35%
+          top: 78%
+          font-size: 60%
+          color: white
+      - type: state-label
+        style:
+          left: 35%
+          top: 95%
+          font-size: 60%
+          color: white
+        entity: sensor.solvis_heizung_speicherreferenztemperatur
+      - type: state-label
+        entity: sensor.solvis_heizung_warmwassertemperatur
+        style:
+          left: 19.5%
+          top: 76%
+          font-size: 60%
+          color: white
+      - type: state-label
+        style:
+          left: 14.5%
+          top: 91%
+          font-size: 60%
+          color: white
+        entity: sensor.solvis_heizung_kaltwassertemperatur
+      - type: state-label
+        style:
+          left: 20.5%
+          top: 85%
+          font-size: 60%
+          color: white
+        entity: sensor.solvis_heizung_durchfluss_warmwasser_3
+      - type: state-label
+        style:
+          left: 18%
+          top: 48.5%
+          font-size: 60%
+          color: white
+        entity: sensor.solvis_heizung_hkr1_vorlauftemperatur
+      - type: state-label
+        entity: sensor.solvis_heizung_s8_temperatur_solarkollektor
+        style:
+          left: 77%
+          top: 29%
+          font-size: 60%
+          color: white
+      - type: state-label
+        style:
+          left: 76.2%
+          top: 52.8%
+          font-size: 60%
+          color: white
+        entity: sensor.solvis_heizung_solarkreislauftemperatur_2
+      - type: state-label
+        style:
+          left: 66%
+          top: 52%
+          font-size: 60%
+          color: white
+        entity: sensor.solvis_heizung_solarwarmetauschertemperatur_out
+      - type: state-label
+        style:
+          left: 66%
+          top: 65%
+          font-size: 60%
+          color: white
+        entity: sensor.solvis_heizung_solarwarmetauschertemperatur_in
+      - type: state-label
+        style:
+          left: 58%
+          top: 59%
+          font-size: 60%
+          color: white
+        entity: sensor.solvis_heizung_durchflussmenge_solar
+      - type: state-label
+        style:
+          left: 88%
+          top: 9%
+          font-size: 60%
+          color: white
+        entity: sensor.solvis_heizung_aussentemperatur
+      - type: state-label
+        entity: sensor.energy_tibber_pulse_jj_home_energie
+        style:
+          left: 58%
+          top: 21%
+          font-size: 60%
+          color: white
+      - type: state-label
+        style:
+          left: 90%
+          top: 36%
+          font-size: 60%
+          color: white
+        entity: sensor.solvis_heizung_leistung_solarthermie
+      - type: state-label
+        title: Gasbrenner Leistung
+        entity: sensor.p_gasbrenner
+        style:
+          left: 46%
+          top: 90%
+          font-size: 60%
+          color: white
+        prefix: "Gas "
+      - type: state-label
+        title: PV2Heat Leistung
+        entity: sensor.pv2heat_0
+        style:
+          left: 45.5%
+          top: 39.5%
+          font-size: 60%
+          color: white
+        prefix: "PV2Heat "
+      - type: state-label
+        title: WP Ladepumpe Leistung
+        entity: sensor.solvis_heizung_wp_ladepumpe
+        style:
+          left: 70%
+          top: 78%
+          font-size: 60%
+          color: white
+      - type: state-label
+        entity: sensor.solvis_heizung_elektrische_warmepumpenleistung
+        prefix: "in "
+        style:
+          left: 83%
+          top: 89%
+          font-size: 60%
+          color: white
+    image: /api/image/serve/26a9d95b5ce92e19cf5bd2a289fc9a0b/512x512
+    card_mod:
+      style: |
+        :host {
+          display: block;
+          width: 100%;
+          height: calc(100vh - 115px);
+          overflow: hidden;
+        }
+        ha-card {
+          background: none !important;
+          box-shadow: none !important;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+        }
+        img {
+          width: auto !important;
+          height: 100% !important;
+        }
+```
+
+</details>
+
+
 # Troubleshooting
 
 If you experience issues with the integration, check the following common problems and solutions.
@@ -224,15 +434,13 @@ If you experience issues with the integration, check the following common proble
 
    To check if the Modbus connection is active on an SC3 device:  
    1. Switch to **Installateur** mode.  
-   2. Navigate to **Sonstiges** → **Status Modbus**.  
+   2. Navigate to **Sonstiges** → **Modbus** → **Status Modbus**.  
    3. The connection should appear under **TCP server**.
 
    <div align="center">
       <img src="https://github.com/user-attachments/assets/ef0e0b1a-02e1-4504-94e7-15cffef53443" width="400">  
       <img src="https://github.com/user-attachments/assets/c4ba1115-0b57-4bae-8ec8-5f87a4d68353" width="400">
    </div>
-
-> **Note:** The integration only establishes a Modbus connection briefly to poll data. Therefore, the Home Assistant IP is not permanently visible in the connection overview but appears only for short periods.
 
 </details>
 
@@ -248,6 +456,7 @@ If you experience issues with the integration, check the following common proble
    - Verify that the correct IP address and port number are set in the integration.  
    - Test the network connection (e.g., using `ping`).  
    - Check firewall or router settings for potential blocks.
+   - Restart the Solvis device by turning it off using the main switch. Wait at least 30 seconds before turning it back on.
 
 </details>
 

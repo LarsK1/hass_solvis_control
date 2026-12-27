@@ -2,6 +2,7 @@
 <project version="4">
   <component name="Black">
     <option name="cmdArguments" value="--color --line-length 200 -t py311 -tpy312 -t py313 --preview" />
+    <option name="enabledOnReformat" value="true" />
     <option name="enabledOnSave" value="true" />
     <option name="sdkName" value="Python 3.12 (hass_solvis_control)" />
   </component>

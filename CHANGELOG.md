@@ -1,5 +1,54 @@
 # Changelog
 
+## [2.1.3](https://github.com/LarsK1/hass_solvis_control/compare/v2.1.2...v2.1.3) (2025-11-01)
+
+
+### Bug Fixes
+
+* change platform for hkr*_flow_type from select to sensor ([#341](https://github.com/LarsK1/hass_solvis_control/issues/341)) ([bddaa89](https://github.com/LarsK1/hass_solvis_control/commit/bddaa8967e891bedc175f5a016a8cdbdec984bf5))
+
+## [2.1.2](https://github.com/LarsK1/hass_solvis_control/compare/v2.1.1...v2.1.2) (2025-09-27)
+
+
+### Bug Fixes
+
+* change keyword argument from client to device_id in pymodbus write_register (pymodbus &gt;= 4.0) ([72dae17](https://github.com/LarsK1/hass_solvis_control/commit/72dae170a1693f94c68ea97f475c9d85691c691d))
+* change keyword argument from client to device_id in pymodbus write_register (pymodbus &gt;= 4.0) ([4d9c92b](https://github.com/LarsK1/hass_solvis_control/commit/4d9c92b4384ebe4e391a3af8f54d51bc4f059932))
+* modify tests due to keyword argument change ([9c9f444](https://github.com/LarsK1/hass_solvis_control/commit/9c9f444b47eaeb4b5d71abcf20e89c1fb1a269c5))
+
+## [2.1.1](https://github.com/LarsK1/hass_solvis_control/compare/v2.1.0...v2.1.1) (2025-09-08)
+
+
+### Features
+
+* add config option for custom hkr* naming ([5a0bff2](https://github.com/LarsK1/hass_solvis_control/commit/5a0bff28576411e3cfa20a0b89e4d926067ce7f0)), closes [#39](https://github.com/LarsK1/hass_solvis_control/issues/39)
+* add new derived non-Modbus sensor "stored_energy_12" ([#307](https://github.com/LarsK1/hass_solvis_control/issues/307)) ([de2bd01](https://github.com/LarsK1/hass_solvis_control/commit/de2bd0119d297ca17464ed1a57d596f69ae7d01e))
+* Migrate version sensors to Update platform ([#321](https://github.com/LarsK1/hass_solvis_control/issues/321)) ([dbab57d](https://github.com/LarsK1/hass_solvis_control/commit/dbab57d7d8b735f07ea667d61882d21f33527a40))
+
+
+### Bug Fixes
+
+* show heatpump_energy_thermal only if heatpump is configured ([d25be75](https://github.com/LarsK1/hass_solvis_control/commit/d25be758ff0ab377d416dd85de936d927591ac6a))
+* show heatpump_energy_thermal only if heatpump is configured ([0ed5308](https://github.com/LarsK1/hass_solvis_control/commit/0ed53085d2af62d1b201eb3e4e371269f630038d))
+
+## [2.1.0](https://github.com/LarsK1/hass_solvis_control/compare/v2.0.2...v2.1.0) (2025-05-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* Release 2.1.0
+
+### Bug Fixes
+
+* **modbus:** improve connection handling and error management ([09903b1](https://github.com/LarsK1/hass_solvis_control/commit/09903b1e6b40820fb454f981b44ca0968a918d20)), closes [#264](https://github.com/LarsK1/hass_solvis_control/issues/264)
+* **modbus:** improve connection handling and error management ([32c3d7d](https://github.com/LarsK1/hass_solvis_control/commit/32c3d7dc29190c47e0bce62ce1d2b213ab13d633))
+* Release 2.1.0 ([4af2fa0](https://github.com/LarsK1/hass_solvis_control/commit/4af2fa00fd9e05251abb756dd4d482acac7bceb7))
+
+
+### Miscellaneous Chores
+
+* release 2.1.0 ([b5404de](https://github.com/LarsK1/hass_solvis_control/commit/b5404def3bf655be9adeaa79953268b0b795f0f5))
+
 ## [2.0.2](https://github.com/LarsK1/hass_solvis_control/compare/v2.0.1...v2.0.2) (2025-05-08)
 
 

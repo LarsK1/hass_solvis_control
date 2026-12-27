@@ -233,6 +233,103 @@ async def test_exception_response(dummy_coordinator, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_illegal_address_response_is_skipped(dummy_coordinator, monkeypatch):
+    missing_register = DummyRegister(
+        name="analog_out_o6",
+        address=33299,
+        conf_option=0,
+        supported_version=1,
+        poll_rate=0,
+        poll_time=0,
+        reg=1,
+        multiplier=1.0,
+        absolute_value=False,
+        byte_swap=0,
+    )
+    healthy_register = DummyRegister(
+        name="healthy_sensor",
+        address=601,
+        conf_option=0,
+        supported_version=1,
+        poll_rate=0,
+        poll_time=0,
+        reg=1,
+        multiplier=1.0,
+        absolute_value=False,
+        byte_swap=0,
+    )
+    monkeypatch.setattr(
+        "custom_components.solvis_control.coordinator.REGISTERS",
+        [missing_register, healthy_register],
+    )
+
+    class IllegalAddressResponse:
+        exception_code = 2
+
+        def isError(self):
+            return True
+
+    async def read_input_registers(address, count):
+        if address == 33299:
+            return IllegalAddressResponse()
+        return DummyModbusResponse([456])
+
+    dummy_coordinator.modbus.read_input_registers = read_input_registers
+
+    data = await dummy_coordinator._async_update_data()
+
+    assert data["analog_out_o6"] == -300
+    assert data["healthy_sensor"] == 456
+
+
+@pytest.mark.asyncio
+async def test_known_missing_register_is_skipped_for_sc3_325_firmware(dummy_coordinator, monkeypatch):
+    missing_register = DummyRegister(
+        name="analog_out_o6",
+        address=33299,
+        conf_option=0,
+        supported_version=1,
+        poll_rate=0,
+        poll_time=0,
+        reg=1,
+        multiplier=1.0,
+        absolute_value=False,
+        byte_swap=0,
+    )
+    healthy_register = DummyRegister(
+        name="healthy_sensor",
+        address=602,
+        conf_option=0,
+        supported_version=1,
+        poll_rate=0,
+        poll_time=0,
+        reg=1,
+        multiplier=1.0,
+        absolute_value=False,
+        byte_swap=0,
+    )
+    monkeypatch.setattr(
+        "custom_components.solvis_control.coordinator.REGISTERS",
+        [missing_register, healthy_register],
+    )
+    dummy_coordinator.config_entry.data["VERSIONSC"] = "3.25.17"
+
+    calls = []
+
+    async def read_input_registers(address, count):
+        calls.append(address)
+        return DummyModbusResponse([789])
+
+    dummy_coordinator.modbus.read_input_registers = read_input_registers
+
+    data = await dummy_coordinator._async_update_data()
+
+    assert data["analog_out_o6"] == -300
+    assert data["healthy_sensor"] == 789
+    assert calls == [602]
+
+
+@pytest.mark.asyncio
 async def test_data_conversion_error(dummy_coordinator, monkeypatch):
     dummy_register = DummyRegister(
         name="conversion_error_sensor",
@@ -353,3 +450,99 @@ async def test_sc2_sleep_after_read(monkeypatch, dummy_coordinator, patch_regist
 
     assert sleeps == [0.1, 0.1, 0.3]
     assert patch_registers.name in data
+
+
+@pytest.mark.asyncio
+async def test_async_update_data_calculates_warm_water_power(dummy_coordinator, monkeypatch):
+    warm_water_temp = DummyRegister("warm_water_temp_s2", 33025, 0, 1, poll_rate=0, poll_time=0, reg=1, multiplier=0.1)
+    cold_water_temp = DummyRegister("cold_water_temp_s15", 33038, 0, 1, poll_rate=0, poll_time=0, reg=1, multiplier=0.1)
+    warm_water_volume_flow = DummyRegister("warm_water_volume_flow_s18", 33041, 0, 1, poll_rate=0, poll_time=0, reg=1, multiplier=0.1)
+    warm_water_power = DummyRegister("warm_water_power", 33549, 0, 1, poll_rate=2, poll_time=0, reg=2, multiplier=1.0)
+    monkeypatch.setattr(
+        "custom_components.solvis_control.coordinator.REGISTERS",
+        [warm_water_temp, cold_water_temp, warm_water_volume_flow, warm_water_power],
+    )
+
+    async def read_registers(address, count):
+        values = {
+            33025: [500],  # 50.0 °C
+            33038: [120],  # 12.0 °C
+            33041: [100],  # 10.0 l/min
+            33549: [27],   # rounded device value
+        }
+        return DummyModbusResponse(values[address])
+
+    dummy_coordinator.modbus.read_input_registers = read_registers
+    dummy_coordinator.modbus.read_holding_registers = read_registers
+
+    data = await dummy_coordinator._async_update_data()
+
+    assert data["warm_water_power"] == pytest.approx(26.51)
+
+
+@pytest.mark.asyncio
+async def test_async_update_data_uses_previous_values_for_warm_water_power(dummy_coordinator, monkeypatch):
+    warm_water_power = DummyRegister("warm_water_power", 33549, 0, 1, poll_rate=2, poll_time=0, reg=2, multiplier=1.0)
+    monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [warm_water_power])
+    dummy_coordinator.data = {
+        "warm_water_temp_s2": 50.0,
+        "cold_water_temp_s15": 12.0,
+        "warm_water_volume_flow_s18": 10.0,
+    }
+
+    async def read_registers(address, count):
+        return DummyModbusResponse([27])
+
+    dummy_coordinator.modbus.read_holding_registers = read_registers
+
+    data = await dummy_coordinator._async_update_data()
+
+    assert data["warm_water_power"] == pytest.approx(26.51)
+
+
+@pytest.mark.asyncio
+async def test_async_update_data_keeps_register_warm_water_power_without_inputs(dummy_coordinator, monkeypatch):
+    warm_water_power = DummyRegister("warm_water_power", 33549, 0, 1, poll_rate=2, poll_time=0, reg=2, multiplier=1.0)
+    monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [warm_water_power])
+
+    async def read_registers(address, count):
+        return DummyModbusResponse([27])
+
+    dummy_coordinator.modbus.read_holding_registers = read_registers
+
+    data = await dummy_coordinator._async_update_data()
+
+    assert data["warm_water_power"] == 27
+
+
+@pytest.mark.asyncio
+async def test_async_update_data_does_not_emit_warm_water_power_on_sc2(dummy_coordinator, monkeypatch):
+    # SC2 devices skip the warm_water_power register (SC3-only), so the coordinator should not add it via derivation.
+    dummy_coordinator.config_entry.data[DEVICE_VERSION] = 2
+    dummy_coordinator.supported_version = 2
+
+    warm_water_temp = DummyRegister("warm_water_temp_s2", 33025, 0, 0, poll_rate=0, poll_time=0, reg=1, multiplier=0.1)
+    cold_water_temp = DummyRegister("cold_water_temp_s15", 33038, 0, 0, poll_rate=0, poll_time=0, reg=1, multiplier=0.1)
+    warm_water_volume_flow = DummyRegister("warm_water_volume_flow_s18", 33041, 0, 2, poll_rate=0, poll_time=0, reg=1, multiplier=1.0)
+    warm_water_power = DummyRegister("warm_water_power", 33549, 0, 1, poll_rate=2, poll_time=0, reg=2, multiplier=1.0)
+
+    monkeypatch.setattr(
+        "custom_components.solvis_control.coordinator.REGISTERS",
+        [warm_water_temp, cold_water_temp, warm_water_volume_flow, warm_water_power],
+    )
+
+    async def read_registers(address, count):
+        values = {
+            33025: [500],  # 50.0 °C
+            33038: [120],  # 12.0 °C
+            33041: [60],   # raw SC2 S18 value (processed in entity layer)
+            33549: [27],
+        }
+        return DummyModbusResponse(values[address])
+
+    dummy_coordinator.modbus.read_input_registers = read_registers
+    dummy_coordinator.modbus.read_holding_registers = read_registers
+
+    data = await dummy_coordinator._async_update_data()
+
+    assert "warm_water_power" not in data

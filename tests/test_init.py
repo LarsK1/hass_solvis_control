@@ -8,12 +8,15 @@ import pytest
 import asyncio
 
 import homeassistant.helpers.event as event
+import custom_components.solvis_control as solvis_init
 
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 from custom_components.solvis_control.coordinator import SolvisModbusCoordinator
 from custom_components.solvis_control.const import DATA_COORDINATOR
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigEntryNotReady
 from custom_components.solvis_control import (
+    SERVICE_SCAN_MODBUS_RANGE,
     async_setup_entry,
     async_unload_entry,
     async_migrate_entry,
@@ -39,8 +42,13 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_10,
     CONF_OPTION_11,
     CONF_OPTION_12,
+    CONF_OPTION_13,
     DEVICE_VERSION,
     SolvisDeviceVersion,
+    STORAGE_TYPE_CONFIG,
+    CONF_HKR1_NAME,
+    CONF_HKR2_NAME,
+    CONF_HKR3_NAME,
 )
 
 
@@ -74,6 +82,7 @@ def extended_config_entry(mock_config_entry) -> ConfigEntry:
         }
     )
 
+    mock_config_entry.data[CONF_OPTION_13] = "SolvisBen Solo"
     mock_config_entry.version = 1
     mock_config_entry.minor_version = 2
     mock_config_entry.options = {}
@@ -108,6 +117,31 @@ async def test_async_setup_entry(hass, extended_config_entry, monkeypatch):
     assert result is True
     assert DOMAIN in hass.data
     assert extended_config_entry.entry_id in hass.data[DOMAIN]
+
+
+@pytest.mark.asyncio
+async def test_setup_entry_merges_options_into_data(hass, extended_config_entry, monkeypatch):
+    """Options saved while the update listener was not registered are merged into data before connecting."""
+    extended_config_entry.options = {CONF_HOST: "192.168.1.54", CONF_PORT: 502}
+
+    monkeypatch.setattr("custom_components.solvis_control.async_migrate_entry", fake_migrate)
+    monkeypatch.setattr(hass.config_entries, "async_update_entry", dummy_update_entry)
+
+    used_hosts = []
+    fake_client = AsyncMock()
+    fake_client.connect.return_value = False
+
+    def fake_create_client(host, port, device_version):
+        used_hosts.append(host)
+        return fake_client
+
+    monkeypatch.setattr("custom_components.solvis_control.create_modbus_client", fake_create_client)
+
+    with pytest.raises(ConfigEntryNotReady):
+        await async_setup_entry(hass, extended_config_entry)
+
+    assert extended_config_entry.data[CONF_HOST] == "192.168.1.54"
+    assert used_hosts == ["192.168.1.54"]
 
 
 @pytest.mark.asyncio
@@ -247,6 +281,69 @@ async def test_unload_entry_close_exception_removes_entry(hass, extended_config_
     assert extended_config_entry.entry_id not in hass.data[DOMAIN]
 
 
+@pytest.mark.asyncio
+async def test_scan_modbus_range_service_registered_and_removed(hass, extended_config_entry, monkeypatch):
+    """Test the wide range scan service is registered and removed with the entry lifecycle."""
+
+    async def dummy_forward(*args, **kwargs):
+        return True
+
+    monkeypatch.setattr(hass.config_entries, "async_forward_entry_setups", dummy_forward)
+    monkeypatch.setattr(hass.config_entries, "async_update_entry", dummy_update_entry)
+
+    fake_client = AsyncMock()
+    fake_client.connect.return_value = True
+    fake_client.close = lambda: None
+    monkeypatch.setattr(
+        "custom_components.solvis_control.create_modbus_client",
+        lambda host, port, device_version: fake_client,
+    )
+
+    async def dummy_first_refresh(self):
+        return
+
+    monkeypatch.setattr(SolvisModbusCoordinator, "async_config_entry_first_refresh", dummy_first_refresh)
+    monkeypatch.setattr(
+        solvis_init,
+        "scan_modbus_range",
+        AsyncMock(return_value={"results": [{"register": 10}], "errors": []}),
+    )
+    monkeypatch.setattr(solvis_init, "_resolve_scan_entry", lambda hass, entry_id: extended_config_entry)
+
+    assert await async_setup_entry(hass, extended_config_entry) is True
+    assert hass.services.has_service(DOMAIN, SERVICE_SCAN_MODBUS_RANGE)
+
+    response = await hass.services.async_call(
+        DOMAIN,
+        SERVICE_SCAN_MODBUS_RANGE,
+        {"start_address": 10, "end_address": 12},
+        blocking=True,
+        return_response=True,
+    )
+
+    assert response["config_entry_id"] == extended_config_entry.entry_id
+    assert response["results"] == [{"register": 10}]
+
+    async def dummy_unload(*args, **kwargs):
+        return True
+
+    monkeypatch.setattr(hass.config_entries, "async_unload_platforms", dummy_unload)
+    assert await async_unload_entry(hass, extended_config_entry) is True
+    assert not hass.services.has_service(DOMAIN, SERVICE_SCAN_MODBUS_RANGE)
+
+
+def test_resolve_scan_entry_requires_config_entry_id_for_multiple_entries():
+    """Test resolving the scan target fails clearly when multiple entries exist."""
+
+    hass = MagicMock()
+    entry_one = MagicMock(spec=ConfigEntry)
+    entry_two = MagicMock(spec=ConfigEntry)
+    hass.config_entries.async_entries.return_value = [entry_one, entry_two]
+
+    with pytest.raises(HomeAssistantError):
+        solvis_init._resolve_scan_entry(hass, None)
+
+
 # # # Tests for async_migrate_entry # # #
 
 
@@ -289,7 +386,7 @@ async def test_migrate_branch_1(hass, extended_config_entry, monkeypatch):
 
     assert result is True
     assert extended_config_entry.version == 2
-    assert extended_config_entry.minor_version == 4
+    assert extended_config_entry.minor_version == 6
     assert extended_config_entry.data.get(DEVICE_VERSION) == "SC3"
     for key in [CONF_OPTION_1, CONF_OPTION_2, CONF_OPTION_3, CONF_OPTION_4]:
         assert key in extended_config_entry.data
@@ -309,7 +406,7 @@ async def test_migrate_branch_2(hass, extended_config_entry, monkeypatch):
 
     assert result is True
     assert extended_config_entry.version == 2
-    assert extended_config_entry.minor_version == 4
+    assert extended_config_entry.minor_version == 6
     assert extended_config_entry.data.get(POLL_RATE_DEFAULT) == 30
     assert extended_config_entry.data.get(POLL_RATE_SLOW) == 300
 
@@ -325,7 +422,7 @@ async def test_migrate_branch_3(hass, extended_config_entry, monkeypatch):
 
     assert result is True
     assert extended_config_entry.version == 2
-    assert extended_config_entry.minor_version == 4
+    assert extended_config_entry.minor_version == 6
 
 
 @pytest.mark.asyncio
@@ -339,7 +436,7 @@ async def test_migrate_branch_4(hass, extended_config_entry, monkeypatch):
     result = await async_migrate_entry(hass, extended_config_entry)
 
     assert result is True
-    assert extended_config_entry.minor_version == 4
+    assert extended_config_entry.minor_version == 6
     assert CONF_OPTION_5 in extended_config_entry.data
 
 
@@ -356,7 +453,7 @@ async def test_migrate_branch_5(hass, extended_config_entry, monkeypatch):
     result = await async_migrate_entry(hass, extended_config_entry)
 
     assert result is True
-    assert extended_config_entry.minor_version == 4
+    assert extended_config_entry.minor_version == 6
     for key in [CONF_OPTION_6, CONF_OPTION_7]:
         assert key in extended_config_entry.data
     assert extended_config_entry.data.get(POLL_RATE_HIGH) == 10
@@ -373,7 +470,7 @@ async def test_migrate_branch_6(hass, extended_config_entry, monkeypatch):
     result = await async_migrate_entry(hass, extended_config_entry)
 
     assert result is True
-    assert extended_config_entry.minor_version == 4
+    assert extended_config_entry.minor_version == 6
     assert CONF_OPTION_8 in extended_config_entry.data
 
 
@@ -391,7 +488,7 @@ async def test_migrate_all_missing_to_defaults(hass, extended_config_entry, monk
 
     assert result is True
     assert extended_config_entry.version == 2
-    assert extended_config_entry.minor_version == 4
+    assert extended_config_entry.minor_version == 6
 
     assert extended_config_entry.data.get(CONF_OPTION_1) is False
     assert extended_config_entry.data.get(CONF_OPTION_2) is False
@@ -405,6 +502,7 @@ async def test_migrate_all_missing_to_defaults(hass, extended_config_entry, monk
     assert extended_config_entry.data.get(CONF_OPTION_10) is False
     assert extended_config_entry.data.get(CONF_OPTION_11) is False
     assert extended_config_entry.data.get(CONF_OPTION_12) is False
+    assert extended_config_entry.data.get(CONF_OPTION_13) is None
     assert extended_config_entry.data.get(DEVICE_VERSION) == "SC3"
 
 
@@ -424,6 +522,7 @@ async def test_migrate_all_missing_to_defaults(hass, extended_config_entry, monk
         (CONF_OPTION_10, False),
         (CONF_OPTION_11, False),
         (CONF_OPTION_12, False),
+        (CONF_OPTION_13, None),
     ],
 )
 async def test_migrate_one_missing(hass, extended_config_entry, monkeypatch, option, expected):
@@ -451,6 +550,7 @@ DEFAULTS = {
     CONF_OPTION_10: False,
     CONF_OPTION_11: False,
     CONF_OPTION_12: False,
+    CONF_OPTION_13: None,
 }
 
 
@@ -470,6 +570,7 @@ DEFAULTS = {
         CONF_OPTION_10,
         CONF_OPTION_11,
         CONF_OPTION_12,
+        CONF_OPTION_13,
     ],
 )
 async def test_migrate_only_one_present(hass, extended_config_entry, monkeypatch, present_option):

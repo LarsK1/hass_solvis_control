@@ -78,15 +78,6 @@
       }
     },
     "select": {
-      "hkr1_flow_type": {
-        "default": "mdi:chart-line"
-      },
-      "hkr2_flow_type": {
-        "default": "mdi:chart-line"
-      },
-      "hkr3_flow_type": {
-        "default": "mdi:chart-line"
-      },
       "hkr1_operating_mode": {
         "default": "mdi:auto-mode"
       },
@@ -98,6 +89,15 @@
       }
     },
     "sensor": {
+      "hkr1_flow_type": {
+        "default": "mdi:chart-line"
+      },
+      "hkr2_flow_type": {
+        "default": "mdi:chart-line"
+      },
+      "hkr3_flow_type": {
+        "default": "mdi:chart-line"
+      },
       "heatpump_hybrid_warm_water_bivalence_temp": {
         "default": "mdi:thermometer"
       },
@@ -161,7 +161,7 @@
       "hkr2_flow_water_temp_s13": {
         "default": "mdi:thermometer-low"
       },
-      "hkr3_flow_water_temp_s14": {
+      "temp_s14": {
         "default": "mdi:thermometer-low"
       },
       "warm_water_temp_s2": {
@@ -277,6 +277,9 @@
       },
       "analog_out_o6": {
         "default": "mdi:numeric-6"
+      },
+      "stored_energy_12": {
+        "default": "mdi:lightning-bolt"
       }
     },
     "binary_sensor": {

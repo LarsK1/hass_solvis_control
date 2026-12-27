@@ -16,10 +16,11 @@ from pymodbus.exceptions import ConnectionException, ModbusException
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from custom_components.solvis_control.config_flow import SolvisConfigFlow, SolvisOptionsFlow, SolvisRoomTempSelect
-from custom_components.solvis_control.config_flow import get_solvis_devices_options, get_solvis_roomtempsensors
+from custom_components.solvis_control.config_flow import get_solvis_devices_options, get_solvis_roomtempsensors, get_solvis_hkr_names
 from custom_components.solvis_control.const import (
+    CONF_BURNER_POWER_THERMAL_MAX,
     DOMAIN,
     CONF_NAME,
     CONF_HOST,
@@ -40,8 +41,14 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_10,
     CONF_OPTION_11,
     CONF_OPTION_12,
+    CONF_OPTION_13,
     DEVICE_VERSION,
     SolvisDeviceVersion,
+    STORAGE_TYPE_CONFIG,
+    CONF_HKR1_NAME,
+    CONF_HKR2_NAME,
+    CONF_HKR3_NAME,
+    DATA_COORDINATOR,
 )
 
 _LOGGER = logging.getLogger("tests.test_config_flow")
@@ -72,6 +79,10 @@ async def create_test_config_entry(hass) -> ConfigEntry:
         CONF_OPTION_12: False,
         "VERSIONSC": "1.23.45",
         "VERSIONNBG": "5.67.89",
+        CONF_OPTION_13: list(STORAGE_TYPE_CONFIG.keys())[0],
+        CONF_HKR1_NAME: None,
+        CONF_HKR2_NAME: None,
+        CONF_HKR3_NAME: None,
     }
 
     config_entry = ConfigEntry(
@@ -85,7 +96,7 @@ async def create_test_config_entry(hass) -> ConfigEntry:
         unique_id="00:11:22:33:44:55",
         options={},
         discovery_keys={},
-        subentries_data=None,
+        subentries_data={},
     )
 
     await hass.config_entries.async_add(config_entry)
@@ -104,7 +115,6 @@ async def test_debug_modbus_patch(mock_modbus):
 @pytest.mark.parametrize("mock_get_mac", [{"mac": "00:11:22:33:44:55"}], indirect=True)
 @pytest.mark.parametrize("mock_modbus", [{"32770": [12345], "32771": [56789]}], indirect=True)
 async def test_config_flow_full(hass, mock_get_mac, mock_modbus) -> None:
-
     # start config flow
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
 
@@ -152,6 +162,7 @@ async def test_config_flow_full(hass, mock_get_mac, mock_modbus) -> None:
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "roomtempsensors"
 
+    # user input step roomtempsensors
     roomtemp_input = {
         "hkr1_room_temp_sensor": "1",
         "hkr2_room_temp_sensor": "1",
@@ -160,14 +171,38 @@ async def test_config_flow_full(hass, mock_get_mac, mock_modbus) -> None:
     result = await hass.config_entries.flow.async_configure(result["flow_id"], roomtemp_input)
 
     # check
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "storage_type"
+
+    # user input step storage_type
+    storage_input = {CONF_OPTION_13: list(STORAGE_TYPE_CONFIG.keys())[0]}
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], storage_input)
+
+    # check
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "hkr_names"
+
+    # user input step hkr_names
+    hkr_names_input = {
+        CONF_HKR1_NAME: "hakaerr1",
+        CONF_HKR2_NAME: "hakaerr2",
+        CONF_HKR3_NAME: "hakaerr3",
+    }
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], hkr_names_input)
+
+    # check last step
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert result["title"] == "Solvis Heizung Test"
 
-    # check
+    # final check
     expected_data = {
         **user_input,
         **device_input,
         **feature_input,
+        **storage_input,
+        **hkr_names_input,
         "mac": "00:11:22:33:44:55",
         "VERSIONSC": "1.23.45",
         "VERSIONNBG": "5.67.89",
@@ -184,7 +219,6 @@ async def test_config_flow_full(hass, mock_get_mac, mock_modbus) -> None:
 @pytest.mark.asyncio
 @pytest.mark.parametrize("mock_get_mac", [{"mac": None}], indirect=True)
 async def test_config_flow_step_user_no_mac_address(hass, mock_get_mac, mock_modbus):
-
     # start config flow
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
 
@@ -202,7 +236,6 @@ async def test_config_flow_step_user_no_mac_address(hass, mock_get_mac, mock_mod
 
 @pytest.mark.asyncio
 async def test_config_flow_step_user_input_mac_address(hass, mock_get_mac, mock_modbus):
-
     # start config flow
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
 
@@ -219,7 +252,6 @@ async def test_config_flow_step_user_input_mac_address(hass, mock_get_mac, mock_
 @pytest.mark.parametrize("mock_get_mac", [{"mac": "00:11:22:33:44:55"}], indirect=True)
 @pytest.mark.parametrize("mock_modbus", [{"32770": [12345], "32771": [56789]}], indirect=True)
 async def test_async_step_user_unexpected_exception(hass, mock_get_mac, mock_modbus, caplog):
-
     mock_get_mac.side_effect = RuntimeError("Unbekannter Fehler")
 
     # start config flow
@@ -241,7 +273,6 @@ async def test_async_step_user_unexpected_exception(hass, mock_get_mac, mock_mod
 @pytest.mark.parametrize("mock_get_mac", [{"mac": "00:11:22:33:44:55"}], indirect=True)
 @pytest.mark.parametrize("mock_modbus", [{"fail_read": True}], indirect=True)
 async def test_config_flow_step_user_modbus_exception(hass, mock_modbus, mock_get_mac):
-
     # start config flow
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
 
@@ -260,7 +291,6 @@ async def test_config_flow_step_user_modbus_exception(hass, mock_modbus, mock_ge
 
 @pytest.mark.asyncio
 async def test_config_flow_step_user_connectionexception(monkeypatch, hass, mock_get_mac):
-
     async def fake_fetch(*args, **kwargs):
         raise ConnectionException("Test connection error")
 
@@ -283,7 +313,6 @@ async def test_config_flow_step_user_connectionexception(monkeypatch, hass, mock
 @pytest.mark.parametrize("mock_get_mac", [{"mac": "00:11:22:33:44:55"}], indirect=True)
 @pytest.mark.parametrize("mock_modbus", [{"32770": [12345], "32771": [56789]}], indirect=True)
 async def test_config_flow_step_device_invalid_poll_rate_high(hass, mock_modbus, mock_get_mac):
-
     # start config flow
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
 
@@ -305,7 +334,6 @@ async def test_config_flow_step_device_invalid_poll_rate_high(hass, mock_modbus,
 @pytest.mark.parametrize("mock_get_mac", [{"mac": "00:11:22:33:44:55"}], indirect=True)
 @pytest.mark.parametrize("mock_modbus", [{"32770": [12345], "32771": [56789]}], indirect=True)
 async def test_config_flow_step_device_invalid_poll_rate_slow(hass, mock_modbus, mock_get_mac):
-
     # start config flow
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
 
@@ -335,7 +363,6 @@ async def test_config_flow_step_device_invalid_poll_rate_slow(hass, mock_modbus,
     indirect=["mock_modbus"],
 )
 async def test_config_flow_step_features_hkr_presets(hass, mock_modbus, mock_get_mac, expected_options):
-
     # start config flow
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
 
@@ -362,7 +389,6 @@ async def test_config_flow_step_features_hkr_presets(hass, mock_modbus, mock_get
 
 @pytest.mark.asyncio
 async def test_config_flow_step_features_exception(monkeypatch, hass, mock_get_mac, caplog):
-
     async def fake_fetch(*args, **kwargs):
         raise Exception("Err")
 
@@ -394,7 +420,6 @@ async def test_config_flow_step_features_exception(monkeypatch, hass, mock_get_m
 
 @pytest.mark.asyncio
 async def test_get_solvis_devices_options_defaults():
-
     schema = get_solvis_devices_options({})
     validated_data = schema({})
 
@@ -515,6 +540,14 @@ async def test_options_flow_full(hass, mock_get_mac, mock_modbus, conf_option_1,
 
     # Step "roomtempsensors"
     result = await hass.config_entries.options.async_configure(flow_id, roomtemp_input)
+
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "storage_type"
+
+    # step storage_input
+    storage_input = {CONF_OPTION_13: list(STORAGE_TYPE_CONFIG.keys())[0]}
+    result = await hass.config_entries.options.async_configure(flow_id, storage_input)
+
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert result["title"] == "Solvis"
 
@@ -528,6 +561,10 @@ async def test_options_flow_full(hass, mock_get_mac, mock_modbus, conf_option_1,
         "VERSIONNBG": "5.67.89",
         CONF_NAME: "Solvis",
         **expected_roomtemp_options,
+        CONF_OPTION_13: list(STORAGE_TYPE_CONFIG.keys())[0],
+        CONF_HKR1_NAME: None,
+        CONF_HKR2_NAME: None,
+        CONF_HKR3_NAME: None,
     }
     assert result["data"] == expected_data
 
@@ -536,74 +573,110 @@ async def test_options_flow_full(hass, mock_get_mac, mock_modbus, conf_option_1,
 @pytest.mark.parametrize("mock_get_mac", [{"mac": "00:11:22:33:44:55"}], indirect=True)
 @pytest.mark.parametrize("mock_modbus", [{"fail_read": True}], indirect=True)
 async def test_options_flow_step_init_modbus_exception(hass, mock_get_mac, mock_modbus) -> None:
-
-    config_entry = await create_test_config_entry(hass)
-
-    # >>> start options flow <<<
-    result = await hass.config_entries.options.async_init(config_entry.entry_id)
-
-    flow_id = result.get("flow_id")
-
-    # user input step init
-    user_input = {CONF_HOST: "10.0.0.131", CONF_PORT: 502}
-    result = await hass.config_entries.options.async_configure(flow_id, user_input)
+    config_entry = Mock(spec=ConfigEntry)
+    config_entry.entry_id = "test_entry_id"
+    config_entry.data = {
+        CONF_NAME: "Solvis",
+        CONF_HOST: "10.0.0.131",
+        CONF_PORT: 502,
+        DEVICE_VERSION: str(SolvisDeviceVersion.SC3),
+        POLL_RATE_HIGH: 10,
+        POLL_RATE_DEFAULT: 30,
+        POLL_RATE_SLOW: 300,
+    }
+    config_entry.options = {}
+    flow = SolvisOptionsFlow(config_entry)
+    flow.hass = Mock()
+    flow.hass.data = {
+        DOMAIN: {
+            config_entry.entry_id: {
+                DATA_COORDINATOR: Mock(modbus=mock_modbus),
+            }
+        }
+    }
+    mock_modbus.read_input_registers.side_effect = ModbusException("Read failed")
+    result = await flow.async_step_init({CONF_HOST: "10.0.0.131", CONF_PORT: 502})
 
     # check
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "init"
-    assert "base" in result["errors"]
     assert result["errors"]["base"] == "modbus_error"
-    assert "device" in result["errors"]
     assert "Read failed" in result["errors"]["device"]
 
 
 @pytest.mark.asyncio
-async def test_options_flow_step_init_connectionexception(monkeypatch, hass, mock_get_mac):
+async def test_options_flow_step_init_uses_existing_connection(monkeypatch, hass, mock_get_mac, mock_modbus):
+    fake_fetch = AsyncMock(side_effect=ConnectionException("Test connection error"))
+    monkeypatch.setattr("custom_components.solvis_control.config_flow.fetch_modbus_value", fake_fetch)
 
-    async def fake_fetch(*args, **kwargs):
-        raise ConnectionException("Test connection error")
+    config_entry = Mock(spec=ConfigEntry)
+    config_entry.entry_id = "test_entry_id"
+    config_entry.data = {
+        CONF_NAME: "Solvis",
+        CONF_HOST: "10.0.0.131",
+        CONF_PORT: 502,
+        DEVICE_VERSION: str(SolvisDeviceVersion.SC3),
+        POLL_RATE_HIGH: 10,
+        POLL_RATE_DEFAULT: 30,
+        POLL_RATE_SLOW: 300,
+    }
+    config_entry.options = {}
+    flow = SolvisOptionsFlow(config_entry)
+    flow.hass = Mock()
+    flow.hass.data = {
+        DOMAIN: {
+            config_entry.entry_id: {
+                DATA_COORDINATOR: Mock(modbus=mock_modbus),
+            }
+        }
+    }
+    response = Mock()
+    response.isError.return_value = False
+    response.registers = [12345]
+    mock_modbus.read_input_registers = AsyncMock(return_value=response)
+    mock_modbus.convert_from_registers.side_effect = [12345, 56789]
+    result = await flow.async_step_init({CONF_HOST: "10.0.0.131", CONF_PORT: 502})
 
-    monkeypatch.setattr(
-        "custom_components.solvis_control.config_flow.fetch_modbus_value",
-        fake_fetch,
-    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "device"
+    fake_fetch.assert_not_called()
 
-    entry = await create_test_config_entry(hass)
-    init = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(
-        init["flow_id"],
-        {CONF_HOST: "1.2.3.4", CONF_PORT: 502},
-    )
-
+    # Changing the connection target should fall back to fetch_modbus_value and surface ConnectionException
+    result = await flow.async_step_init({CONF_HOST: "1.2.3.4", CONF_PORT: 502})
+    assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "init"
     assert result["errors"]["base"] == "cannot_connect"
-    assert result["errors"]["device"] == "Modbus Error: [Connection] Test connection error"
+    assert "Test connection error" in result["errors"]["device"]
+    fake_fetch.assert_called_once()
 
 
 @pytest.mark.asyncio
 async def test_options_flow_step_init_generic_exception(hass, mock_get_mac, mock_modbus):
-
-    async def failing_read_registers(*args, **kwargs):
+    async def fake_fetch(*args, **kwargs):
         raise ValueError("Test generic error")
 
-    mock_modbus.read_input_registers.side_effect = failing_read_registers
-    mock_modbus.read_holding_registers.side_effect = failing_read_registers
-
-    config_entry = await create_test_config_entry(hass)
-
-    # >>> start options flow <<<
-    result = await hass.config_entries.options.async_init(config_entry.entry_id)
-    flow_id = result["flow_id"]
-
-    user_input = {CONF_HOST: "10.0.0.131", CONF_PORT: 502}
-    result = await hass.config_entries.options.async_configure(flow_id, user_input)
+    config_entry = Mock(spec=ConfigEntry)
+    config_entry.entry_id = "test_entry_id"
+    config_entry.data = {
+        CONF_NAME: "Solvis",
+        CONF_HOST: "10.0.0.131",
+        CONF_PORT: 502,
+        DEVICE_VERSION: str(SolvisDeviceVersion.SC3),
+        POLL_RATE_HIGH: 10,
+        POLL_RATE_DEFAULT: 30,
+        POLL_RATE_SLOW: 300,
+    }
+    config_entry.options = {}
+    flow = SolvisOptionsFlow(config_entry)
+    flow.hass = Mock()
+    flow.hass.data = {}
+    with patch("custom_components.solvis_control.config_flow.fetch_modbus_value", side_effect=fake_fetch):
+        result = await flow.async_step_init({CONF_HOST: "10.0.0.131", CONF_PORT: 502})
 
     # check
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "init"
-    assert "base" in result["errors"]
     assert result["errors"]["base"] == "unknown"
-    assert "device" in result["errors"]
     assert "Test generic error" in result["errors"]["device"]
 
 
@@ -611,7 +684,6 @@ async def test_options_flow_step_init_generic_exception(hass, mock_get_mac, mock
 @pytest.mark.parametrize("mock_get_mac", [{"mac": "00:11:22:33:44:55"}], indirect=True)
 @pytest.mark.parametrize("mock_modbus", [{"32770": [12345], "32771": [56789]}], indirect=True)
 async def test_options_flow_step_device_invalid_poll_rate(hass, mock_get_mac, mock_modbus) -> None:
-
     config_entry = await create_test_config_entry(hass)
 
     # >>> start options flow <<<
@@ -663,3 +735,71 @@ async def test_config_flow_step_roomtempsensors(user_input, expected_options):
     result = await flow.async_step_roomtempsensors(user_input)
     for option, expected in expected_options.items():
         assert flow.data.get(option) == expected
+
+
+@pytest.mark.parametrize(
+    "data, expected_keys",
+    [
+        ({}, {CONF_HKR1_NAME}),
+        ({CONF_OPTION_1: True}, {CONF_HKR1_NAME, CONF_HKR2_NAME}),
+        ({CONF_OPTION_2: True}, {CONF_HKR1_NAME, CONF_HKR3_NAME}),
+        ({CONF_OPTION_1: True, CONF_OPTION_2: True}, {CONF_HKR1_NAME, CONF_HKR2_NAME, CONF_HKR3_NAME}),
+    ],
+)
+def test_get_solvis_hkr_names_schema(data, expected_keys):
+    schema: vol.Schema = get_solvis_hkr_names(data)
+    validated = schema({})
+    assert set(validated.keys()) == expected_keys
+
+
+@pytest.mark.asyncio
+async def test_async_step_hkr_names_ignores_empty_values(hass):
+    flow = SolvisConfigFlow()
+    flow.hass = hass
+    flow.data = {
+        CONF_NAME: "TestDevice",
+        CONF_OPTION_1: True,
+        CONF_OPTION_2: True,
+    }
+
+    flow.async_create_entry = Mock(return_value={"type": "create_entry"})
+
+    user_input = {
+        CONF_HKR1_NAME: "",
+        CONF_HKR2_NAME: None,
+        CONF_HKR3_NAME: "Wohnzimmer",
+    }
+
+    await flow.async_step_hkr_names(user_input)
+
+    assert CONF_HKR1_NAME not in flow.data
+    assert CONF_HKR2_NAME not in flow.data
+    assert flow.data[CONF_HKR3_NAME] == "Wohnzimmer"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("state, expect_persist", [(ConfigEntryState.SETUP_RETRY, True), (ConfigEntryState.LOADED, False)])
+async def test_options_flow_storage_type_persists_data_when_not_loaded(state, expect_persist):
+    """New options must be written to entry.data (and reloaded) when the update listener is not active."""
+    config_entry = Mock(spec=ConfigEntry)
+    config_entry.entry_id = "test_entry_id"
+    config_entry.data = {CONF_NAME: "Solvis", CONF_HOST: "192.168.2.53", CONF_PORT: 502}
+    config_entry.options = {}
+    config_entry.state = state
+
+    flow = SolvisOptionsFlow(config_entry)
+    flow.hass = Mock()
+    flow.hass.config_entries.async_get_entry.return_value = config_entry
+    flow.data[CONF_HOST] = "192.168.1.54"
+    flow.async_create_entry = Mock(return_value={"type": "create_entry"})
+
+    await flow.async_step_storage_type({})
+
+    if expect_persist:
+        flow.hass.config_entries.async_update_entry.assert_called_once()
+        assert flow.hass.config_entries.async_update_entry.call_args.kwargs["data"][CONF_HOST] == "192.168.1.54"
+        flow.hass.config_entries.async_schedule_reload.assert_called_once_with("test_entry_id")
+    else:
+        flow.hass.config_entries.async_update_entry.assert_not_called()
+        flow.hass.config_entries.async_schedule_reload.assert_not_called()
+    flow.async_create_entry.assert_called_once()
