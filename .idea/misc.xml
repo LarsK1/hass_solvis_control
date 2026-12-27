@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="Black">
+    <option name="cmdArguments" value="--color --line-length 200 -t py311 -tpy312 -t py313 --preview" />
+    <option name="enabledOnSave" value="true" />
+    <option name="sdkName" value="Python 3.12 (hass_solvis_control)" />
+  </component>
+  <component name="ProjectRootManager" version="2" project-jdk-name="Python 3.12 (hass_solvis_control)" project-jdk-type="Python SDK" />
+</project>
