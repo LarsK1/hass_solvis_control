@@ -15,7 +15,7 @@ from voluptuous.schema_builder import Schema
 
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import FlowResult, section
+from homeassistant.data_entry_flow import AbortFlow, FlowResult, section
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import selector
 from homeassistant.helpers.typing import ConfigType
@@ -301,6 +301,9 @@ class SolvisConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     data_schema=get_host_schema_config(self.data),
                     errors=errors,
                 )
+
+            except AbortFlow:
+                raise
 
             except Exception as exc:
                 _LOGGER.error(f"Unexpected error in config flow: {exc}", exc_info=True)

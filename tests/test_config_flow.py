@@ -15,7 +15,7 @@ from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.exceptions import ConnectionException, ModbusException
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import AbortFlow, FlowResultType
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from custom_components.solvis_control.config_flow import SolvisConfigFlow, SolvisOptionsFlow, SolvisRoomTempSelect
 from custom_components.solvis_control.config_flow import get_solvis_devices_options, get_solvis_roomtempsensors, get_solvis_hkr_names
@@ -246,6 +246,28 @@ async def test_config_flow_step_user_input_mac_address(hass, mock_get_mac, mock_
     # check
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "device"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("manual_mac", ["", "00:11:22:33:44:55"])
+@pytest.mark.parametrize("reason", ["already_configured", "already_in_progress"])
+async def test_config_flow_preserves_unique_id_abort(monkeypatch, manual_mac, reason):
+    flow = SolvisConfigFlow()
+    monkeypatch.setattr("custom_components.solvis_control.config_flow.get_mac", lambda host: "00:11:22:33:44:55")
+    monkeypatch.setattr(flow, "async_set_unique_id", AsyncMock())
+    fetch = AsyncMock()
+    monkeypatch.setattr("custom_components.solvis_control.config_flow.fetch_modbus_value", fetch)
+
+    if reason == "already_in_progress":
+        flow.async_set_unique_id.side_effect = AbortFlow(reason)
+    else:
+        monkeypatch.setattr(flow, "_abort_if_unique_id_configured", Mock(side_effect=AbortFlow(reason)))
+
+    with pytest.raises(AbortFlow) as exc:
+        await flow.async_step_user({CONF_NAME: "Solvis", CONF_HOST: "10.0.0.131", CONF_PORT: 502, MAC: manual_mac})
+
+    assert exc.value.reason == reason
+    fetch.assert_not_awaited()
 
 
 @pytest.mark.asyncio

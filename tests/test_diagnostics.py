@@ -12,6 +12,25 @@ from pymodbus.exceptions import ModbusException, ConnectionException
 from custom_components.solvis_control.diagnostics import scan_modbus_registers, async_get_config_entry_diagnostics
 from custom_components.solvis_control.const import REGISTERS
 from contextlib import asynccontextmanager
+from unittest.mock import create_autospec
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("register_type", [diagnostics.REGISTER_TYPE_INPUT, diagnostics.REGISTER_TYPE_HOLDING])
+async def test_read_registers_uses_current_pymodbus_signature(register_type):
+    client = create_autospec(ModbusClient.AsyncModbusTcpClient, instance=True)
+    method = client.read_input_registers if register_type == diagnostics.REGISTER_TYPE_INPUT else client.read_holding_registers
+    expected = object()
+
+    async def response():
+        return expected
+
+    method.return_value = response()
+
+    result = await diagnostics._read_registers(client, register_type, 123, 2, 7)
+
+    assert result is expected
+    method.assert_called_once_with(address=123, count=2, device_id=7)
 
 
 class DummyResponse:
@@ -33,10 +52,10 @@ class DummyClient:
     async def connect(self):
         return True
 
-    async def read_input_registers(self, address, count, slave=1):
+    async def read_input_registers(self, address, *, count, device_id=1):
         return DummyResponse(False, [address + 10 + offset for offset in range(count)])
 
-    async def read_holding_registers(self, address, count, slave=1):
+    async def read_holding_registers(self, address, *, count, device_id=1):
         return DummyResponse(False, [address + 20 + offset for offset in range(count)])
 
     def convert_from_registers(self, registers, data_type, word_order):
@@ -47,7 +66,7 @@ class DummyClient:
 
 
 class ErrorClient(DummyClient):
-    async def read_input_registers(self, address, count, slave=1):
+    async def read_input_registers(self, address, *, count, device_id=1):
         return DummyResponse(True, [])
 
 
@@ -62,7 +81,7 @@ class ExceptionClient:
 
 
 class ErrorReadClient(DummyClient):
-    async def read_input_registers(self, address, count, slave=1):
+    async def read_input_registers(self, address, *, count, device_id=1):
         raise ConnectionException("Test Modbus failure")
 
 
@@ -71,8 +90,8 @@ class BatchFallbackClient(DummyClient):
         super().__init__(host, port)
         self.calls = []
 
-    async def read_input_registers(self, address, count, slave=1):
-        self.calls.append((address, count, slave))
+    async def read_input_registers(self, address, *, count, device_id=1):
+        self.calls.append((address, count, device_id))
         if count > 1:
             return DummyResponse(True, [])
 

@@ -51,6 +51,7 @@ Less common configurations include, for example, SolvisMax district heating, sep
 
 If you encounter such cases, we appreciate feedback including a description of the issue and details about your system configuration, so we can take it into account in future versions.
 
+<!-- ha-marketplace:exclude-start -->
 # Installation
 ## Using Marketplace (recommended)
 The easiest way to install this component is using the HA Marketplace by **clicking the badge below**, which adds this repository as a custom repository to your Home Assistant instance:
@@ -75,6 +76,7 @@ The easiest way to install this component is using the HA Marketplace by **click
       
 </details>
 
+<!-- ha-marketplace:exclude-end -->
 # Prerequisites
 ## Configuring the Solvis SC3 Device
 To use this integration, the Solvis device must have Modbus enabled. 

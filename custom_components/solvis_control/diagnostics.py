@@ -44,9 +44,9 @@ async def _read_registers(
 ):
     """Read input or holding registers from the Modbus client."""
     if register_type == REGISTER_TYPE_INPUT:
-        return await client.read_input_registers(address=address, count=count, slave=slave_id)
+        return await client.read_input_registers(address=address, count=count, device_id=slave_id)
 
-    return await client.read_holding_registers(address=address, count=count, slave=slave_id)
+    return await client.read_holding_registers(address=address, count=count, device_id=slave_id)
 
 
 def _append_scan_results(

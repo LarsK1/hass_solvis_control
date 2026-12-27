@@ -66,13 +66,14 @@ def test_generate_device_info():
     name = "TestDevice"
     info = helpers.generate_device_info(entry, host, name)
 
-    assert isinstance(info, dict)
-    assert (DOMAIN, host) in info["identifiers"]
-    assert info["name"] == name
-    assert info["manufacturer"] == MANUFACTURER
-    assert info["model"] == "Solvis Control 3"
-    assert info["sw_version"] == "1.0.1"
-    assert info["hw_version"] == "1.0"
+    assert info == DeviceInfo(
+        identifiers={(DOMAIN, host)},
+        name=name,
+        manufacturer=MANUFACTURER,
+        model="Solvis Control 3",
+        sw_version="1.0.1",
+        hw_version="1.0",
+    )
 
 
 def test_generate_device_info_invalid_version():
@@ -86,7 +87,34 @@ def test_generate_device_info_invalid_version():
     name = "TestDevice"
     info = helpers.generate_device_info(entry, host, name)
 
-    assert info["model"] == "Solvis Control (unbekannt)"
+    assert info == DeviceInfo(
+        identifiers={(DOMAIN, host)},
+        name=name,
+        manufacturer=MANUFACTURER,
+        model="Solvis Control (unbekannt)",
+        sw_version="1.0.1",
+        hw_version="1.0",
+    )
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [
+        ({DEVICE_VERSION: "2"}, {}),
+        ({DEVICE_VERSION: "2", "VERSIONSC": "2.0"}, {"sw_version": "2.0"}),
+        ({DEVICE_VERSION: "2", "VERSIONNBG": "3.0"}, {"hw_version": "3.0"}),
+    ],
+)
+def test_generate_device_info_optional_versions(data, expected):
+    info = helpers.generate_device_info(DummyConfigEntry(data), "192.168.1.100", "TestDevice")
+
+    assert info == DeviceInfo(
+        identifiers={(DOMAIN, "192.168.1.100")},
+        name="TestDevice",
+        manufacturer=MANUFACTURER,
+        model="Solvis Control 2",
+        **expected,
+    )
 
 
 # # # Tests for fetch_modbus_value # # #
