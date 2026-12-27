@@ -1,8 +1,0 @@
-pytest
-pytest-asyncio
-pytest-homeassistant-custom-component
-pytest-mock
-homeassistant
-pymodbus
-voluptuous
-scapy
