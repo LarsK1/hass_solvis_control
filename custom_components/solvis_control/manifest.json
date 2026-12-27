@@ -9,5 +9,7 @@
 	"iot_class": "local_polling",
 	"issue_tracker": "https://github.com/LarsK1/hass_solvis_control/issues",
     "requirements": ["pymodbus>=3.8.0", "scapy>=2.6.1"],
-    "version": "2.1.3"
+    "version": "3.0.0",
+    "categories": ["climate.heat_pumps_air_conditioning", "water.water_treatment"],
+    "connectivity": ["modbus"]
   }

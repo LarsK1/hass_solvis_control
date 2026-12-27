@@ -52,11 +52,10 @@ Less common configurations include, for example, SolvisMax district heating, sep
 If you encounter such cases, we appreciate feedback including a description of the issue and details about your system configuration, so we can take it into account in future versions.
 
 # Installation
-## Using HACS (recommended)
-The easiest way to install this component is using the [Home Assistant Community Store](http://hacs.xyz) by **clicking the badge below**, which adds this repository as a custom repository to your Home Assistant instance:
+## Using Marketplace (recommended)
+The easiest way to install this component is using the HA Marketplace by **clicking the badge below**, which adds this repository as a custom repository to your Home Assistant instance:
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?category=Integration&owner=LarsK1&repository=hass_solvis_control)
-
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=solvis_control)
    2. Click the **Download** button in the lower right corner.
    3. Select the recommended **version**.
    4. **Restart** Home Assistant.
