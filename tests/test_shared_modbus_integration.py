@@ -4,12 +4,15 @@ import asyncio
 import struct
 from unittest.mock import MagicMock
 
-import pytest
 from modbus_connection import ModbusTcpParams
+import pytest
+
+from custom_components.solvis_control.utils.helpers import (
+    fetch_modbus_value,
+    write_modbus_value,
+)
 from homeassistant.components.modbus import async_get_unit
 from homeassistant.components.modbus.connection import async_get_connection_info
-
-from custom_components.solvis_control.utils.helpers import fetch_modbus_value, write_modbus_value
 
 
 @pytest.mark.asyncio

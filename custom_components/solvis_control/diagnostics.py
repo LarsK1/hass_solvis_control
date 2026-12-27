@@ -6,7 +6,12 @@ Version: v2.1.3
 import asyncio
 from typing import Any
 
-from modbus_connection import ModbusError, ModbusExceptionError, ModbusTcpParams, ModbusUnit
+from modbus_connection import (
+    ModbusError,
+    ModbusExceptionError,
+    ModbusTcpParams,
+    ModbusUnit,
+)
 
 from custom_components.solvis_control.const import REGISTERS
 from homeassistant.components.modbus.connection import async_get_temporary_unit

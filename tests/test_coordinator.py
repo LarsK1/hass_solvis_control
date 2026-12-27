@@ -20,11 +20,7 @@ from custom_components.solvis_control.const import DEVICE_VERSION, DOMAIN
 from custom_components.solvis_control.coordinator import SolvisModbusCoordinator
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import UpdateFailed
-from tests.dummies import (
-    DummyEntity,
-    DummyEntityRegistry,
-    DummyRegister,
-)
+from tests.dummies import DummyEntity, DummyEntityRegistry, DummyRegister
 
 
 @pytest.fixture

@@ -5,3 +5,5 @@ solvis_modbus
 /.wsl-cache-linux/
 /.wsl-python/
 /.wsl-tools/
+/.venv-wsl/
+.venv-junie/

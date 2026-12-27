@@ -7,7 +7,13 @@ from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, call, create_autospec
 
-from modbus_connection import IllegalDataAddressError, ModbusConnectionError, ModbusError, ModbusTcpParams, ModbusUnit
+from modbus_connection import (
+    IllegalDataAddressError,
+    ModbusConnectionError,
+    ModbusError,
+    ModbusTcpParams,
+    ModbusUnit,
+)
 import pytest
 
 from custom_components.solvis_control import diagnostics
