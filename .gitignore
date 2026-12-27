@@ -1,3 +1,7 @@
 __pycache__
 .venv
 solvis_modbus
+/.wsl-cache/
+/.wsl-cache-linux/
+/.wsl-python/
+/.wsl-tools/
