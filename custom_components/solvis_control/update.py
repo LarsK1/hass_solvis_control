@@ -82,7 +82,15 @@ class SolvisUpdateEntity(SolvisEntity, UpdateEntity):
         self._attr_installed_version = installed_version
 
         device_registry = dr.async_get(self.hass)
-        device = device_registry.async_get_device(self.device_info.identifiers)
+        identifier = next(iter(self.device_info.identifiers), None)
+        device = (
+            device_registry.async_get_device_by_identifier(
+                identifier,
+                self.coordinator.config_entry.entry_id,
+            )
+            if identifier is not None
+            else None
+        )
 
         if device is not None:
             if self.modbus_address == 32770:  # VERSIONSC
