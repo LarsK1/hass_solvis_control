@@ -61,7 +61,7 @@ class SolvisDerivativeSensor(SolvisEntity, SensorEntity):
             poll_rate=False,
         )
 
-        self._attr_unique_id = f"{host}_{name}"
+        self._attr_unique_id = f"{config_entry.entry_id}_{name}"
         self.source_keys = source_keys
 
         self._attr_native_unit_of_measurement = unit
@@ -154,15 +154,23 @@ class SolvisDerivativeSensor(SolvisEntity, SensorEntity):
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     """Set up Solvis sensor entities."""
+    storage_type = entry.data.get(CONF_OPTION_13)
+    active_derivative_ids = set()
+    if storage_type is not None:
+        for key, cfg in DERIVATIVE_SENSORS.items():
+            required_config_key = cfg.get("required_config_key")
+            if required_config_key and entry.data.get(required_config_key) is None:
+                continue
+            active_derivative_ids.add(f"{entry.entry_id}_{key}")
+
     await async_setup_solvis_entities(
         hass,
         entry,
         async_add_entities,
         entity_cls=SolvisSensor,
         input_type=0,  # sensor
+        additional_active_entity_ids=active_derivative_ids,
     )
-
-    storage_type = entry.data.get(CONF_OPTION_13)
 
     if storage_type is None:
         # create persistent notification

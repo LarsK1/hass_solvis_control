@@ -46,6 +46,7 @@ from .const import (
 )
 from .coordinator import SolvisModbusCoordinator
 from .diagnostics import scan_modbus_range
+from .utils.helpers import migrate_entity_registry
 
 PLATFORMS: [Platform] = [
     Platform.SENSOR,
@@ -160,6 +161,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     if conf_host is None or conf_port is None:
         return False
+
+    migrate_entity_registry(hass, entry)
 
     # Create data structure
     hass.data.setdefault(DOMAIN, {})

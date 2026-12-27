@@ -43,7 +43,12 @@ class SolvisEntity(CoordinatorEntity):
         self.device_info = device_info
         self._attr_has_entity_name = True
         self.supported_version = supported_version
-        self._attr_unique_id = generate_unique_id(modbus_address, supported_version, name)
+        unique_id = generate_unique_id(modbus_address, supported_version, name)
+        config_entry = getattr(coordinator, "config_entry", None)
+        config_entry_id = getattr(config_entry, "entry_id", None)
+        if isinstance(config_entry_id, str) and config_entry_id:
+            unique_id = f"{config_entry_id}_{unique_id}"
+        self._attr_unique_id = unique_id
         self._attr_translation_key = name
         self.data_processing = data_processing
         self.poll_rate = poll_rate

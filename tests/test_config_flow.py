@@ -270,6 +270,38 @@ async def test_config_flow_preserves_unique_id_abort(monkeypatch, manual_mac, re
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("mock_modbus", [{"32770": [12345], "32771": [23456]}], indirect=True)
+async def test_config_flow_allows_different_device_macs(hass, mock_modbus):
+    """Different Solvis MAC addresses can be configured as separate entries."""
+    config_flow = hass.config_entries.flow
+    first_flow = await config_flow.async_init(DOMAIN, context={"source": "user"})
+    first_result = await config_flow.async_configure(
+        first_flow["flow_id"],
+        {
+            CONF_NAME: "Solvis One",
+            CONF_HOST: "192.0.2.1",
+            CONF_PORT: 502,
+            MAC: "00:11:22:33:44:55",
+        },
+    )
+    second_flow = await config_flow.async_init(DOMAIN, context={"source": "user"})
+    second_result = await config_flow.async_configure(
+        second_flow["flow_id"],
+        {
+            CONF_NAME: "Solvis Two",
+            CONF_HOST: "192.0.2.2",
+            CONF_PORT: 502,
+            MAC: "00:11:22:33:44:66",
+        },
+    )
+
+    assert first_result["type"] == FlowResultType.FORM
+    assert first_result["step_id"] == "device"
+    assert second_result["type"] == FlowResultType.FORM
+    assert second_result["step_id"] == "device"
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("mock_get_mac", [{"mac": "00:11:22:33:44:55"}], indirect=True)
 @pytest.mark.parametrize("mock_modbus", [{"32770": [12345], "32771": [56789]}], indirect=True)
 async def test_async_step_user_unexpected_exception(hass, mock_get_mac, mock_modbus, caplog):
@@ -719,7 +751,6 @@ async def test_options_flow_step_device_invalid_poll_rate(hass, mock_get_mac, mo
         POLL_RATE_DEFAULT: 10,
         POLL_RATE_SLOW: 30,
     }
-    expected_schema = get_solvis_devices_options(config_entry.data)
     result = await hass.config_entries.options.async_configure(flow_id, device_input)
 
     # check
@@ -749,7 +780,7 @@ async def test_options_flow_step_device_invalid_poll_rate(hass, mock_get_mac, mo
 async def test_config_flow_step_roomtempsensors(user_input, expected_options):
     flow = SolvisConfigFlow()
     flow.data = {CONF_NAME: "TestDevice"}
-    result = await flow.async_step_roomtempsensors(user_input)
+    await flow.async_step_roomtempsensors(user_input)
     for option, expected in expected_options.items():
         assert flow.data.get(option) == expected
 

@@ -16,12 +16,16 @@ from custom_components.solvis_control.const import (
     DEVICE_VERSION,
     DOMAIN,
     MANUFACTURER,
+    REGISTERS,
 )
 from custom_components.solvis_control.sensor import SolvisSensor
 from custom_components.solvis_control.utils import helpers
 from homeassistant.components.modbus import connection
+from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntry
 from homeassistant.const import EntityCategory
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.entity_registry import RegistryEntryDisabler
 from tests.dummies import (
     DummyConfigEntry,
     DummyEntity,
@@ -281,12 +285,134 @@ def test_remove_old_entities(monkeypatch):
 
     monkeypatch.setattr(helpers, "er", type("DummyER", (), {"async_get": lambda hass: registry}))
 
-    monkeypatch.setattr(helpers, "async_resolve_entity_id", lambda reg, unique_id: next((entity.entity_id for entity in reg.entities.values() if entity.unique_id == unique_id), None))
-
     asyncio.run(helpers.remove_old_entities(hass=None, config_entry_id="dummy_entry", active_entity_ids={"unique_1"}))
 
     assert "entity.one" in registry.entities
     assert "entity.two" not in registry.entities
+
+
+def test_remove_old_entities_only_removes_current_platform(monkeypatch):
+    sensor = MagicMock(
+        unique_id="old_sensor",
+        entity_id="sensor.old_sensor",
+        config_entry_id="current_entry",
+        domain="sensor",
+    )
+    switch = MagicMock(
+        unique_id="valid_switch",
+        entity_id="switch.valid_switch",
+        config_entry_id="current_entry",
+        domain="switch",
+    )
+    other_entry = MagicMock(
+        unique_id="other_sensor",
+        entity_id="sensor.other_sensor",
+        config_entry_id="other_entry",
+        domain="sensor",
+    )
+    registry = DummyEntityRegistry(
+        {
+            sensor.entity_id: sensor,
+            switch.entity_id: switch,
+            other_entry.entity_id: other_entry,
+        }
+    )
+    registry.async_remove = MagicMock(side_effect=lambda entity_id: registry.entities.pop(entity_id, None))
+    monkeypatch.setattr(helpers, "er", type("DummyER", (), {"async_get": lambda hass: registry}))
+
+    asyncio.run(
+        helpers.remove_old_entities(
+            hass=None,
+            config_entry_id="current_entry",
+            active_entity_ids=set(),
+            platform="sensor",
+        )
+    )
+
+    assert "sensor.old_sensor" not in registry.entities
+    assert "switch.valid_switch" in registry.entities
+    assert "sensor.other_sensor" in registry.entities
+    registry.async_remove.assert_called_once_with("sensor.old_sensor")
+
+
+@pytest.mark.asyncio
+async def test_migrate_entity_registry_preserves_entry_entities_and_user_settings(hass):
+    """Legacy and host-based IDs migrate without changing user registry settings."""
+    config_entries = []
+    for entry_id in ("current_entry", "other_entry"):
+        entry = ConfigEntry(
+            version=1,
+            minor_version=0,
+            domain=DOMAIN,
+            title=entry_id,
+            data={},
+            source=SOURCE_IGNORE,
+            entry_id=entry_id,
+            unique_id=entry_id,
+            options={},
+            discovery_keys={},
+            subentries_data={},
+        )
+        await hass.config_entries.async_add(entry)
+        config_entries.append(entry)
+
+    current_entry, other_entry = config_entries
+    register = next(register for register in REGISTERS if register.name == "warm_water_buffer_temp_s1")
+    legacy_unique_id = helpers.generate_unique_id(
+        register.address,
+        register.supported_version,
+        register.name,
+    )
+    registry = er.async_get(hass)
+    register_entity = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        legacy_unique_id,
+        config_entry=current_entry,
+        original_name=register.name,
+    )
+    register_entity = registry.async_update_entity(
+        register_entity.entity_id,
+        name="User renamed sensor",
+        disabled_by=RegistryEntryDisabler.USER,
+    )
+    derivative_entity = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "192.0.2.10_stored_energy_12",
+        config_entry=current_entry,
+        original_name="Stored Energy",
+    )
+    other_entity = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"other_entry_{legacy_unique_id}",
+        config_entry=other_entry,
+        original_name=register.name,
+    )
+
+    original_register_entity_id = register_entity.entity_id
+    original_derivative_entity_id = derivative_entity.entity_id
+
+    helpers.migrate_entity_registry(hass, current_entry)
+    helpers.migrate_entity_registry(hass, current_entry)
+
+    migrated_register = registry.async_get_entity_id(
+        "sensor",
+        DOMAIN,
+        f"current_entry_{legacy_unique_id}",
+    )
+    migrated_derivative = registry.async_get_entity_id(
+        "sensor",
+        DOMAIN,
+        "current_entry_stored_energy_12",
+    )
+    assert migrated_register == original_register_entity_id
+    assert migrated_derivative == original_derivative_entity_id
+    assert registry.async_get(migrated_register).name == "User renamed sensor"
+    assert registry.async_get(migrated_register).disabled_by == RegistryEntryDisabler.USER
+    assert registry.async_get_entity_id("sensor", DOMAIN, legacy_unique_id) is None
+    assert registry.async_get_entity_id("sensor", DOMAIN, other_entity.unique_id) == other_entity.entity_id
 
 
 # # # Tests for generate_unique_id # # #
@@ -405,7 +531,7 @@ def test_should_skip_register_conf_option_disabled():
     assert helpers.should_skip_register(entry_data, reg) is True
 
 
-def test_should_skip_register_tuple_missing_option():
+def test_should_skip_register_tuple_missing_second_option():
     entry_data = {DEVICE_VERSION: "1", CONF_OPTION_1: True, CONF_OPTION_2: False}
     reg = DummyRegister(name="sensor", address=10, conf_option=(1, 2), supported_version=1)
 
@@ -481,7 +607,7 @@ async def test_async_setup_solvis_entities_sensor(monkeypatch):
             self.config = type("DummyConfig", (), {"config_dir": "."})()
             self.bus = object()
 
-    async def dummy_remove_old_entities(hass, entry_id, active_entity_ids):
+    async def dummy_remove_old_entities(hass, entry_id, active_entity_ids, platform=None):
         return
 
     monkeypatch.setattr(helpers, "remove_old_entities", dummy_remove_old_entities)
