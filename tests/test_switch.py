@@ -1,4 +1,4 @@
-"""Tests for Solvis Switch Entity
+"""Tests for Solvis Switch Entity.
 
 Version: v2.1.0
 """

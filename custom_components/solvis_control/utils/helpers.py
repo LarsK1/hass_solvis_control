@@ -1,4 +1,4 @@
-"""Helper file for various config modules
+"""Helper file for various config modules.
 
 Version: v2.1.3
 """
@@ -329,12 +329,11 @@ def should_skip_register(entry_data: dict, register) -> bool:
             _LOGGER.debug(f"[{register.name} | {register.address}] Skipping register because not all conf_options are enabled: {register.conf_option}")
             return True
 
-    else:  # single value
-        if register.conf_option == 0:
-            _LOGGER.debug(f"[{register.name} | {register.address}] conf_option {register.conf_option} allows processing. Continuing...")
-        elif not entry_data.get(conf_options_map.get(register.conf_option)):
-            _LOGGER.debug(f"[{register.name} | {register.address}] Skipping register because conf_option {register.conf_option} is not enabled.")
-            return True
+    elif register.conf_option == 0:
+        _LOGGER.debug(f"[{register.name} | {register.address}] conf_option {register.conf_option} allows processing. Continuing...")
+    elif not entry_data.get(conf_options_map.get(register.conf_option)):
+        _LOGGER.debug(f"[{register.name} | {register.address}] Skipping register because conf_option {register.conf_option} is not enabled.")
+        return True
 
     # check supported version
     device_version_str = entry_data.get(DEVICE_VERSION, "")

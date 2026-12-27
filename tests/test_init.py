@@ -1,4 +1,4 @@
-"""Tests for Solvis Control Init
+"""Tests for Solvis Control Init.
 
 Version: v2.1.0
 """
@@ -500,7 +500,7 @@ async def test_migrate_all_missing_to_defaults(hass, extended_config_entry, monk
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "option,expected",
+    ("option", "expected"),
     [
         (CONF_OPTION_1, False),
         (CONF_OPTION_2, False),

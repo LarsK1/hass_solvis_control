@@ -1,4 +1,4 @@
-"""Tests for Solvis Modbus Coordinator
+"""Tests for Solvis Modbus Coordinator.
 
 Version: v2.1.0
 """
@@ -165,7 +165,7 @@ async def test_async_update_data_modbus_exception(dummy_coordinator, monkeypatch
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("version,retries", [(1, 1), (2, 3)])
+@pytest.mark.parametrize(("version", "retries"), [(1, 1), (2, 3)])
 @pytest.mark.parametrize("error_type", [ModbusTimeoutError, ModbusConnectionError])
 @pytest.mark.parametrize("register_type", [1, 2])
 async def test_read_retries_transport_errors(dummy_coordinator, patch_registers, version, retries, error_type, register_type, monkeypatch):
@@ -185,7 +185,7 @@ async def test_read_retries_transport_errors(dummy_coordinator, patch_registers,
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("version,retries", [(1, 1), (2, 3)])
+@pytest.mark.parametrize(("version", "retries"), [(1, 1), (2, 3)])
 @pytest.mark.parametrize("error_type", [ModbusTimeoutError, ModbusConnectionError])
 async def test_read_retries_exhausted(dummy_coordinator, patch_registers, version, retries, error_type):
     dummy_coordinator.supported_version = version
@@ -230,7 +230,7 @@ async def test_sc2_retry_followed_by_illegal_address_does_not_retry_again(dummy_
         events.append("read")
         if events.count("read") == 1:
             raise ModbusTimeoutError("timeout")
-        raise IllegalDataAddressError()
+        raise IllegalDataAddressError
 
     async def sleep(seconds):
         events.append(("sleep", seconds))
@@ -383,7 +383,7 @@ async def test_illegal_address_response_is_skipped(dummy_coordinator, monkeypatc
 
     async def read_input_registers(address, count):
         if address == 33299:
-            raise IllegalDataAddressError()
+            raise IllegalDataAddressError
         return [456]
 
     dummy_coordinator.modbus.read_input_registers = read_input_registers
@@ -515,7 +515,7 @@ async def test_sc2_pause_only_after_successful_reads(monkeypatch, dummy_coordina
     async def read(address, count):
         events.append(("read", address))
         if address == 1:
-            raise IllegalDataAddressError()
+            raise IllegalDataAddressError
         return [address]
 
     async def sleep(seconds):

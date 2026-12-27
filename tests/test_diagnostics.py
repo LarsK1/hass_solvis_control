@@ -1,4 +1,4 @@
-"""Tests for Solvis Control diagnostics
+"""Tests for Solvis Control diagnostics.
 
 Version: v2.1.0
 """
@@ -47,7 +47,7 @@ class DummyClient:
 
 class ErrorClient(DummyClient):
     async def read_input_registers(self, address, count):
-        raise IllegalDataAddressError()
+        raise IllegalDataAddressError
 
 
 class ErrorReadClient(DummyClient):
@@ -237,7 +237,7 @@ async def test_scan_modbus_range_falls_back_to_single_reads(monkeypatch):
     factory.assert_called_once_with(hass, ModbusTcpParams(host="127.0.0.1", port=502), unit_id=7)
 
 
-@pytest.mark.parametrize("raw,expected", [(0, 0), (32767, 32767), (32768, -32768), (65535, -1)])
+@pytest.mark.parametrize(("raw", "expected"), [(0, 0), (32767, 32767), (32768, -32768), (65535, -1)])
 async def test_signed_values_in_diagnostics_and_range(monkeypatch, raw, expected):
     monkeypatch.setattr(diagnostics, "REGISTERS", [SimpleNamespace(address=10, register=1)])
     unit = create_autospec(ModbusUnit, instance=True)

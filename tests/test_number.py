@@ -1,4 +1,4 @@
-"""Tests for Solvis Number Entity
+"""Tests for Solvis Number Entity.
 
 Version: v2.1.0
 """

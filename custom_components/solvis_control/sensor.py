@@ -31,7 +31,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class SolvisDerivativeSensor(SolvisEntity, SensorEntity):
-    """Computes an derived entity from Solvis Sensor Entities"""
+    """Computes an derived entity from Solvis Sensor Entities."""
 
     def __init__(
         self,
@@ -214,6 +214,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         )
 
     async_add_entities(sdc_instances)
+    return None
 
 
 class SolvisSensor(SolvisEntity, SensorEntity):

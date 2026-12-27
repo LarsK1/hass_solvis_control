@@ -1,4 +1,4 @@
-"""Tests for Solvis Sensor Entity
+"""Tests for Solvis Sensor Entity.
 
 Version: v2.1.0
 """

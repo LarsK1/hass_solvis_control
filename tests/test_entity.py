@@ -1,4 +1,4 @@
-"""Tests for Solvis Entity
+"""Tests for Solvis Entity.
 
 Version: v2.1.0
 """

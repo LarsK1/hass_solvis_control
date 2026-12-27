@@ -1,4 +1,4 @@
-"""ConfigFlow for Solvis Control
+"""ConfigFlow for Solvis Control.
 
 Version: v2.1.3
 """

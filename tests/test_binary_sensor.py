@@ -1,4 +1,4 @@
-"""Tests for Solvis Binary Sensor Entity
+"""Tests for Solvis Binary Sensor Entity.
 
 Version: v2.1.0
 """
@@ -22,7 +22,7 @@ from custom_components.solvis_control.const import (
 @pytest.fixture
 def mock_solvis_binary_sensor(mock_coordinator, mock_device_info):
     """Fixture returning a preconfigured SolvisBinarySensor instance."""
-    sensor = SolvisBinarySensor(
+    return SolvisBinarySensor(
         coordinator=mock_coordinator,
         device_info=mock_device_info,
         host="test_host",
@@ -36,7 +36,6 @@ def mock_solvis_binary_sensor(mock_coordinator, mock_device_info):
         supported_version=1,
         modbus_address=1,
     )
-    return sensor
 
 
 def test_sensor_initialization(mock_solvis_binary_sensor):
@@ -89,7 +88,7 @@ async def test_handle_coordinator_update_invalid_data(mock_solvis_binary_sensor)
 
 @pytest.mark.asyncio
 async def test_handle_coordinator_update_diagnostic_bits(mock_solvis_binary_sensor):
-    """Test diagnostic bit extraction for binary sensor (data_processing == 4)"""
+    """Test diagnostic bit extraction for binary sensor (data_processing == 4)."""
     mock_solvis_binary_sensor.hass = MagicMock()
     mock_solvis_binary_sensor.data_processing = 4
     # Set a test value so that first_9_bits becomes 170 ("010101010")

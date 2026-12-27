@@ -1,4 +1,4 @@
-"""Fixtures for Testing
+"""Fixtures for Testing.
 
 Version: v2.1.0
 """
@@ -42,7 +42,7 @@ from tests.dummies import (
 
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations):
-    yield
+    return
 
 
 @pytest.fixture(autouse=True)
@@ -240,8 +240,7 @@ def dummy_coordinator(monkeypatch, dummy_config_entry, dummy_entity_registry):
 
     hass.async_add_executor_job = fake_executor_job
 
-    coordinator = SolvisModbusCoordinator(hass, config_entry)
-    return coordinator
+    return SolvisModbusCoordinator(hass, config_entry)
 
 
 @pytest.fixture

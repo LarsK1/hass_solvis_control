@@ -25,7 +25,7 @@ class SolvisEntity(CoordinatorEntity):
         device_info,
         host: str,
         name: str,
-        modbus_address: int = None,
+        modbus_address: int | None = None,
         supported_version: int = 1,
         enabled_by_default: bool = True,
         data_processing: int = 0,

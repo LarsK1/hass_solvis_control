@@ -1,4 +1,4 @@
-"""Tests for Solvis Control Config Flow
+"""Tests for Solvis Control Config Flow.
 
 Version: v2.1.0
 """
@@ -54,7 +54,7 @@ _LOGGER = logging.getLogger("tests.test_config_flow")
 
 
 async def create_test_config_entry(hass) -> ConfigEntry:
-    """Create and add a test ConfigEntry"""
+    """Create and add a test ConfigEntry."""
     config_data = {
         CONF_NAME: "Solvis",
         CONF_HOST: "10.0.0.131",
@@ -407,7 +407,7 @@ async def test_config_flow_step_device_invalid_poll_rate_slow(hass, mock_modbus,
 @pytest.mark.asyncio
 @pytest.mark.parametrize("mock_get_mac", [{"mac": "00:11:22:33:44:55"}], indirect=True)
 @pytest.mark.parametrize(
-    "mock_modbus, expected_options",
+    ("mock_modbus", "expected_options"),
     [
         ({"32770": [12345], "32771": [56789], 2: [1]}, {CONF_OPTION_1: False, CONF_OPTION_2: False}),
         ({"32770": [12345], "32771": [56789], 2: [2]}, {CONF_OPTION_1: True, CONF_OPTION_2: False}),
@@ -483,7 +483,7 @@ async def test_get_solvis_devices_options_defaults():
 
 
 @pytest.mark.parametrize(
-    "input_data, expected_output",
+    ("input_data", "expected_output"),
     [
         ({}, {"hkr1_room_temp_sensor": "1"}),
         ({CONF_OPTION_1: True}, {"hkr1_room_temp_sensor": "1", "hkr2_room_temp_sensor": "1"}),
@@ -501,7 +501,7 @@ def test_get_solvis_roomtempsensors(input_data, expected_output):
 @pytest.mark.parametrize("mock_get_mac", [{"mac": "00:11:22:33:44:55"}], indirect=True)
 @pytest.mark.parametrize("mock_modbus", [{"32770": [12345], "32771": [56789]}], indirect=True)
 @pytest.mark.parametrize(
-    "conf_option_1, conf_option_2, roomtemp_input, expected_roomtemp_options",
+    ("conf_option_1", "conf_option_2", "roomtemp_input", "expected_roomtemp_options"),
     [
         # Case 1: Only hkr1 is available (CONF_OPTION_1=False, CONF_OPTION_2=False)
         (
@@ -761,7 +761,7 @@ async def test_options_flow_step_device_invalid_poll_rate(hass, mock_get_mac, mo
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "user_input, expected_options",
+    ("user_input", "expected_options"),
     [
         (
             {"hkr1_room_temp_sensor": "1"},
@@ -786,7 +786,7 @@ async def test_config_flow_step_roomtempsensors(user_input, expected_options):
 
 
 @pytest.mark.parametrize(
-    "data, expected_keys",
+    ("data", "expected_keys"),
     [
         ({}, {CONF_HKR1_NAME}),
         ({CONF_OPTION_1: True}, {CONF_HKR1_NAME, CONF_HKR2_NAME}),
@@ -826,7 +826,7 @@ async def test_async_step_hkr_names_ignores_empty_values(hass):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("state, expect_persist", [(ConfigEntryState.SETUP_RETRY, True), (ConfigEntryState.LOADED, False)])
+@pytest.mark.parametrize(("state", "expect_persist"), [(ConfigEntryState.SETUP_RETRY, True), (ConfigEntryState.LOADED, False)])
 async def test_options_flow_storage_type_persists_data_when_not_loaded(state, expect_persist):
     """New options must be written to entry.data (and reloaded) when the update listener is not active."""
     config_entry = Mock(spec=ConfigEntry)

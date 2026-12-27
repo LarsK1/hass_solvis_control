@@ -1,4 +1,4 @@
-"""Tests for Solvis Control Helpers
+"""Tests for Solvis Control Helpers.
 
 Version: v2.1.0
 """
@@ -224,7 +224,7 @@ async def test_mock_modbus_temporary_unit(hass, mock_modbus):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("mock_modbus,error", [({"fail_connect": True}, ModbusConnectionError), ({"fail_read": True}, ModbusError)], indirect=["mock_modbus"])
+@pytest.mark.parametrize(("mock_modbus", "error"), [({"fail_connect": True}, ModbusConnectionError), ({"fail_read": True}, ModbusError)], indirect=["mock_modbus"])
 async def test_mock_modbus_errors(hass, mock_modbus, error):
     with pytest.raises(error):
         await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 502)
@@ -466,7 +466,7 @@ def test_process_coordinator_data_none():
 
 
 def test_process_coordinator_data_not_dict():
-    available, value, attrs = helpers.process_coordinator_data("invalid", "test")
+    available, value, _attrs = helpers.process_coordinator_data("invalid", "test")
 
     assert available is False
     assert value is None
@@ -483,7 +483,7 @@ def test_process_coordinator_data_key_missing():
 
 def test_process_coordinator_data_value_none():
     data = {"test": None}
-    available, value, attrs = helpers.process_coordinator_data(data, "test")
+    available, value, _attrs = helpers.process_coordinator_data(data, "test")
 
     assert available is False
     assert value is None
@@ -491,7 +491,7 @@ def test_process_coordinator_data_value_none():
 
 def test_process_coordinator_data_invalid_type():
     data = {"test": "string"}
-    available, value, attrs = helpers.process_coordinator_data(data, "test")
+    available, value, _attrs = helpers.process_coordinator_data(data, "test")
 
     assert available is False
     assert value is None
@@ -499,7 +499,7 @@ def test_process_coordinator_data_invalid_type():
 
 def test_process_coordinator_data_error_value():
     data = {"test": -300}
-    available, value, attrs = helpers.process_coordinator_data(data, "test")
+    available, value, _attrs = helpers.process_coordinator_data(data, "test")
 
     assert available is False
     assert value is None

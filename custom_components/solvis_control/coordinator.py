@@ -1,4 +1,4 @@
-"""Solvis Modbus Data Coordinator
+"""Solvis Modbus Data Coordinator.
 
 Version: v2.1.3
 """
@@ -125,6 +125,7 @@ class SolvisModbusCoordinator(DataUpdateCoordinator):
                 if attempt == retries:
                     raise
                 _LOGGER.debug("[%s | %s] Retrying read after connection error (%s/%s)", register.name, register.address, attempt + 1, retries)
+        return None
 
     async def _async_update_data(self):
         """Fetches and processes data from the Solvis device."""

@@ -43,7 +43,7 @@ class SolvisSwitch(SolvisEntity, SwitchEntity):
         hkr2_name: str | None = None,
         hkr3_name: str | None = None,
         enabled_by_default: bool = True,
-        modbus_address: int = None,
+        modbus_address: int | None = None,
         data_processing: int = 0,
         poll_rate: bool = False,
         supported_version: int = 1,
