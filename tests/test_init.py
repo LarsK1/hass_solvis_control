@@ -1,6 +1,6 @@
 """Tests for Solvis Control Init.
 
-Version: v2.1.0
+Version: v2.1.0 # x-release-please-version
 """
 
 import asyncio
@@ -334,6 +334,80 @@ def test_resolve_scan_entry_requires_config_entry_id_for_multiple_entries():
 
     with pytest.raises(HomeAssistantError):
         solvis_init._resolve_scan_entry(hass, None)
+
+
+def test_resolve_scan_entry_handles_missing_and_explicit_targets():
+    hass = MagicMock()
+    hass.config_entries.async_entries.return_value = []
+
+    with pytest.raises(HomeAssistantError, match="No Solvis Control config entry"):
+        solvis_init._resolve_scan_entry(hass, None)
+
+    entry_one = MagicMock(entry_id="one")
+    entry_two = MagicMock(entry_id="two")
+    hass.config_entries.async_entries.return_value = [entry_one, entry_two]
+    assert solvis_init._resolve_scan_entry(hass, "two") is entry_two
+
+    with pytest.raises(HomeAssistantError, match="not found"):
+        solvis_init._resolve_scan_entry(hass, "missing")
+
+    hass.config_entries.async_entries.return_value = [entry_one]
+    assert solvis_init._resolve_scan_entry(hass, None) is entry_one
+
+
+def test_register_scan_service_does_not_replace_existing_service():
+    hass = MagicMock()
+    hass.services.has_service.return_value = True
+
+    solvis_init._register_scan_service(hass)
+
+    hass.services.has_service.assert_called_once_with(DOMAIN, SERVICE_SCAN_MODBUS_RANGE)
+    hass.services.async_register.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_scan_service_rejects_reversed_address_range(monkeypatch):
+    hass = MagicMock()
+    hass.services.has_service.return_value = False
+    entry = MagicMock()
+    monkeypatch.setattr(solvis_init, "_resolve_scan_entry", lambda hass, entry_id: entry)
+    solvis_init._register_scan_service(hass)
+    handler = hass.services.async_register.call_args.args[2]
+
+    with pytest.raises(HomeAssistantError, match="end_address must be greater"):
+        await handler(
+            MagicMock(
+                data={
+                    "start_address": 20,
+                    "end_address": 10,
+                    "register_type": "both",
+                    "slave_id": 1,
+                    "delay": 0.05,
+                    "batch_size": 20,
+                }
+            )
+        )
+
+
+def test_remove_scan_service_keeps_service_while_entry_is_loaded():
+    hass = MagicMock()
+    hass.data = {DOMAIN: {"entry": {}}}
+
+    solvis_init._remove_scan_service_if_unused(hass)
+
+    hass.services.has_service.assert_not_called()
+    hass.services.async_remove.assert_not_called()
+
+
+def test_remove_scan_service_does_not_remove_absent_service():
+    hass = MagicMock()
+    hass.data = {}
+    hass.services.has_service.return_value = False
+
+    solvis_init._remove_scan_service_if_unused(hass)
+
+    hass.services.has_service.assert_called_once_with(DOMAIN, SERVICE_SCAN_MODBUS_RANGE)
+    hass.services.async_remove.assert_not_called()
 
 
 # # # Tests for async_migrate_entry # # #

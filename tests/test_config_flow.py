@@ -1,9 +1,10 @@
 """Tests for Solvis Control Config Flow.
 
-Version: v2.1.0
+Version: v2.1.0 # x-release-please-version
 """
 
 import logging
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 from modbus_connection import ModbusConnectionError, ModbusError
@@ -16,8 +17,10 @@ from custom_components.solvis_control.config_flow import (
     get_solvis_devices_options,
     get_solvis_hkr_names,
     get_solvis_roomtempsensors,
+    get_storage_type_schema,
 )
 from custom_components.solvis_control.const import (
+    CONF_BURNER_POWER_THERMAL_MAX,
     CONF_HKR1_NAME,
     CONF_HKR2_NAME,
     CONF_HKR3_NAME,
@@ -480,6 +483,52 @@ async def test_get_solvis_devices_options_defaults():
     assert validated_data[POLL_RATE_HIGH] == 10
     assert validated_data[POLL_RATE_DEFAULT] == 30
     assert validated_data[POLL_RATE_SLOW] == 300
+
+
+def test_get_storage_type_schema_keeps_existing_burner_power():
+    storage_type = next(iter(STORAGE_TYPE_CONFIG))
+    schema = get_storage_type_schema(
+        {CONF_OPTION_13: storage_type, CONF_BURNER_POWER_THERMAL_MAX: 18.5}
+    )
+
+    assert schema({})[CONF_BURNER_POWER_THERMAL_MAX] == 18.5
+
+
+@pytest.mark.asyncio
+async def test_fetch_versions_requires_existing_coordinator(hass):
+    flow = SolvisOptionsFlow(
+        Mock(entry_id="entry", data={CONF_HOST: "host", CONF_PORT: 502}, options={})
+    )
+    flow.hass = hass
+    hass.data = {}
+
+    with pytest.raises(ModbusConnectionError, match="Missing coordinator"):
+        await flow._fetch_versions_from_existing_connection()
+
+
+@pytest.mark.asyncio
+async def test_fetch_versions_requires_modbus_client(hass):
+    flow = SolvisOptionsFlow(
+        Mock(entry_id="entry", data={CONF_HOST: "host", CONF_PORT: 502}, options={})
+    )
+    flow.hass = hass
+    hass.data = {DOMAIN: {"entry": {DATA_COORDINATOR: SimpleNamespace()}}}
+
+    with pytest.raises(ModbusConnectionError, match="Missing Modbus client"):
+        await flow._fetch_versions_from_existing_connection()
+
+
+@pytest.mark.asyncio
+async def test_fetch_versions_rejects_empty_response(hass):
+    flow = SolvisOptionsFlow(
+        Mock(entry_id="entry", data={CONF_HOST: "host", CONF_PORT: 502}, options={})
+    )
+    flow.hass = hass
+    modbus = Mock(read_input_registers=AsyncMock(return_value=[]))
+    hass.data = {DOMAIN: {"entry": {DATA_COORDINATOR: Mock(modbus=modbus)}}}
+
+    with pytest.raises(ModbusError, match="Invalid response.*register 32770"):
+        await flow._fetch_versions_from_existing_connection()
 
 
 @pytest.mark.parametrize(

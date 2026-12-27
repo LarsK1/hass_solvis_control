@@ -1,6 +1,6 @@
 """Solvis Modbus Data Coordinator.
 
-Version: v2.1.3
+Version: v2.1.3 # x-release-please-version
 """
 
 import asyncio
@@ -118,14 +118,12 @@ class SolvisModbusCoordinator(DataUpdateCoordinator):
         """Read a register, retrying only transient connection failures."""
         read = self.modbus.read_input_registers if register.register == 1 else self.modbus.read_holding_registers
         retries = 3 if int(self.supported_version) == 2 else 1
-        for attempt in range(retries + 1):
+        for attempt in range(retries):
             try:
                 return await read(address=register.address, count=1)
             except (ModbusConnectionError, ModbusTimeoutError):
-                if attempt == retries:
-                    raise
                 _LOGGER.debug("[%s | %s] Retrying read after connection error (%s/%s)", register.name, register.address, attempt + 1, retries)
-        return None
+        return await read(address=register.address, count=1)
 
     async def _async_update_data(self):
         """Fetches and processes data from the Solvis device."""

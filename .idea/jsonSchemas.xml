@@ -37,6 +37,22 @@
             </SchemaInfo>
           </value>
         </entry>
+        <entry key="release-please-config.json">
+          <value>
+            <SchemaInfo>
+              <option name="name" value="release-please-config.json" />
+              <option name="relativePathToSchema" value="https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json" />
+              <option name="applicationDefined" value="true" />
+              <option name="patterns">
+                <list>
+                  <Item>
+                    <option name="path" value="release-please-config.json" />
+                  </Item>
+                </list>
+              </option>
+            </SchemaInfo>
+          </value>
+        </entry>
       </map>
     </state>
   </component>

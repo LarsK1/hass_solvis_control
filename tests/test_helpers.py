@@ -1,6 +1,6 @@
 """Tests for Solvis Control Helpers.
 
-Version: v2.1.0
+Version: v2.1.0 # x-release-please-version
 """
 
 import asyncio
@@ -413,6 +413,52 @@ async def test_migrate_entity_registry_preserves_entry_entities_and_user_setting
     assert registry.async_get(migrated_register).disabled_by == RegistryEntryDisabler.USER
     assert registry.async_get_entity_id("sensor", DOMAIN, legacy_unique_id) is None
     assert registry.async_get_entity_id("sensor", DOMAIN, other_entity.unique_id) == other_entity.entity_id
+
+
+@pytest.mark.asyncio
+async def test_migrate_entity_registry_skips_unknown_and_conflicting_ids(hass):
+    entries = []
+    for entry_id in ("current_entry", "other_entry"):
+        entry = ConfigEntry(
+            version=1,
+            minor_version=0,
+            domain=DOMAIN,
+            title=entry_id,
+            data={},
+            source=SOURCE_IGNORE,
+            entry_id=entry_id,
+            unique_id=entry_id,
+            options={},
+            discovery_keys={},
+            subentries_data={},
+        )
+        await hass.config_entries.async_add(entry)
+        entries.append(entry)
+
+    current_entry, other_entry = entries
+    register = next(register for register in REGISTERS if register.name == "warm_water_buffer_temp_s1")
+    legacy_unique_id = helpers.generate_unique_id(
+        register.address,
+        register.supported_version,
+        register.name,
+    )
+    target_unique_id = f"current_entry_{legacy_unique_id}"
+    registry = er.async_get(hass)
+    legacy_entity = registry.async_get_or_create(
+        "sensor", DOMAIN, legacy_unique_id, config_entry=current_entry
+    )
+    conflict = registry.async_get_or_create(
+        "sensor", DOMAIN, target_unique_id, config_entry=other_entry
+    )
+    unknown_entity = registry.async_get_or_create(
+        "sensor", DOMAIN, "legacy_unrecognized_sensor", config_entry=current_entry
+    )
+
+    helpers.migrate_entity_registry(hass, current_entry)
+
+    assert registry.async_get(legacy_entity.entity_id).unique_id == legacy_unique_id
+    assert registry.async_get(conflict.entity_id).unique_id == target_unique_id
+    assert registry.async_get(unknown_entity.entity_id).unique_id == "legacy_unrecognized_sensor"
 
 
 # # # Tests for generate_unique_id # # #

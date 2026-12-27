@@ -1186,7 +1186,7 @@ wheels = [
 
 [[package]]
 name = "hass-solvis-control"
-version = "0.1.0"
+version = "3.0.0" # x-release-please-version
 source = { virtual = "." }
 dependencies = [
     { name = "homeassistant" },

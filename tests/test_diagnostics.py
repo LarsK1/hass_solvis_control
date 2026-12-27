@@ -1,6 +1,6 @@
 """Tests for Solvis Control diagnostics.
 
-Version: v2.1.0
+Version: v2.1.0 # x-release-please-version
 """
 
 from contextlib import asynccontextmanager
@@ -120,6 +120,22 @@ async def test_scan_modbus_registers_error(monkeypatch):
     result = await scan_modbus_registers(None, "127.0.0.1", 502, 1)
 
     assert result.get("register_300") == "Error"
+
+
+@pytest.mark.asyncio
+async def test_scan_modbus_registers_empty_response_is_error(monkeypatch):
+    monkeypatch.setattr(
+        diagnostics,
+        "REGISTERS",
+        [SimpleNamespace(address=301, register=1)],
+    )
+    unit = create_autospec(ModbusUnit, instance=True)
+    unit.read_input_registers.return_value = []
+    patch_temporary_unit(monkeypatch, unit)
+
+    assert await scan_modbus_registers(None, "host", 502, 1) == {"register_301": "Error"}
+
+    unit.read_input_registers.assert_awaited_once_with(address=301, count=1)
 
 
 @pytest.mark.asyncio

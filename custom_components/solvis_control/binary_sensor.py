@@ -1,6 +1,6 @@
 """Solvis Binary Sensor Entity.
 
-Version: v2.1.3
+Version: v2.1.3 # x-release-please-version
 """
 
 import logging

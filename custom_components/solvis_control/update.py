@@ -1,6 +1,6 @@
 """Solvis Update Entity.
 
-Version: v2.0.0
+Version: v2.0.0 # x-release-please-version
 """
 
 import logging

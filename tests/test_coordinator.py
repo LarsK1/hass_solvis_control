@@ -1,6 +1,6 @@
 """Tests for Solvis Modbus Coordinator.
 
-Version: v2.1.0
+Version: v2.1.0 # x-release-please-version
 """
 
 import asyncio
@@ -17,10 +17,18 @@ from modbus_connection import (
 import pytest
 
 from custom_components.solvis_control.const import DEVICE_VERSION, DOMAIN
-from custom_components.solvis_control.coordinator import SolvisModbusCoordinator
+from custom_components.solvis_control.coordinator import (
+    SolvisModbusCoordinator,
+    _parse_version_parts,
+)
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from tests.dummies import DummyEntity, DummyEntityRegistry, DummyRegister
+
+
+@pytest.mark.parametrize("version", [None, ""])
+def test_parse_version_parts_without_version(version):
+    assert _parse_version_parts(version) == ()
 
 
 @pytest.fixture

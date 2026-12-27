@@ -1,19 +1,41 @@
 {
-  "release-type": "simple",
-  "bump-minor-pre-major": true,
-  "prerelease-type": "alpha",
-  "draft": true,
-  "prerelease": true,
-  "always-update": true,
-  "release-search-depth": 400,
-  "commit-search-depth": 500,
-  "sequential-calls": true,
-  "versioning": "semver",
-  "extra-files": [
-    {
-      "type": "json",
-      "path": "custom_components/solvis_control/manifest.json",
-      "jsonpath": "$.json.version"
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "bump-minor-pre-major": true,
+      "prerelease-type": "alpha",
+      "draft": true,
+      "prerelease": true,
+      "always-update": true,
+      "release-search-depth": 400,
+      "commit-search-depth": 500,
+      "sequential-calls": true,
+      "versioning": "semver",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "custom_components/solvis_control/manifest.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "toml",
+          "path": "pyproject.toml",
+          "jsonpath": "$.project.version"
+        },
+        {
+          "type": "generic",
+          "path": "uv.lock"
+        },
+        {
+          "type": "generic",
+          "path": "version.txt"
+        },
+        {
+          "type": "generic",
+          "path": "**/*.py",
+          "glob": true
+        }
+      ]
     }
-  ]
+  }
 }

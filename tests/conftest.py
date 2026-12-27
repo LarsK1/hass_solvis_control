@@ -1,6 +1,6 @@
 """Fixtures for Testing.
 
-Version: v2.1.0
+Version: v2.1.0 # x-release-please-version
 """
 
 import logging

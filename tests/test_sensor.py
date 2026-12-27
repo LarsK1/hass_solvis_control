@@ -1,6 +1,6 @@
 """Tests for Solvis Sensor Entity.
 
-Version: v2.1.0
+Version: v2.1.0 # x-release-please-version
 """
 
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -326,6 +326,74 @@ def test_compute_burner_power_thermal_valid(mock_coordinator):
     result = sensor._compute_burner_power_thermal([50.0])
 
     assert pytest.approx(result, rel=1e-6) == 9.0
+
+
+@pytest.mark.parametrize(
+    ("config", "values"),
+    [
+        ({}, [50.0]),
+        ({CONF_BURNER_POWER_THERMAL_MAX: 18.0}, []),
+        ({CONF_BURNER_POWER_THERMAL_MAX: 18.0}, [None]),
+        ({CONF_BURNER_POWER_THERMAL_MAX: 18.0}, [-300]),
+    ],
+)
+def test_compute_burner_power_thermal_invalid_values(mock_coordinator, config, values):
+    sensor = SolvisDerivativeSensor(
+        coordinator=mock_coordinator,
+        device_info=DeviceInfo(identifiers={("solvis", "dummy")}),
+        host="dummy_host",
+        name="burner_power_thermal",
+        source_keys=["modulation"],
+        unit="kW",
+        device_class=None,
+        state_class=None,
+        entity_category=None,
+        suggested_display_precision=2,
+        compute_mode="burner_power_thermal",
+        config_entry=DummyConfigEntry(config),
+    )
+
+    assert sensor._compute_burner_power_thermal(values) is None
+
+
+def test_compute_combined_uses_fallback_for_unknown_mode(mock_coordinator):
+    sensor = SolvisDerivativeSensor(
+        coordinator=mock_coordinator,
+        device_info=DeviceInfo(identifiers={("solvis", "dummy")}),
+        host="dummy_host",
+        name="combined",
+        source_keys=["first", "second"],
+        unit=None,
+        device_class=None,
+        state_class=None,
+        entity_category=None,
+        suggested_display_precision=2,
+        compute_mode="unrecognized",
+        config_entry=DummyConfigEntry({}),
+    )
+    mock_coordinator.data = {"first": 2.5, "second": 3.5}
+
+    assert sensor._compute_combined() == 6.0
+
+
+def test_compute_combined_uses_burner_power_mode(mock_coordinator):
+    sensor = SolvisDerivativeSensor(
+        coordinator=mock_coordinator,
+        device_info=DeviceInfo(identifiers={("solvis", "dummy")}),
+        host="dummy_host",
+        name="burner_power_thermal",
+        source_keys=["modulation"],
+        unit="kW",
+        device_class=None,
+        state_class=None,
+        entity_category=None,
+        suggested_display_precision=2,
+        compute_mode="burner_power_thermal",
+        config_entry=DummyConfigEntry({CONF_BURNER_POWER_THERMAL_MAX: 18.0}),
+    )
+    mock_coordinator.data = {"modulation": 50.0}
+
+    assert sensor._compute_combined() == 9.0
 
 
 def test_compute_combined_fallback(monkeypatch, mock_coordinator):

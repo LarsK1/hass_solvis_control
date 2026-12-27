@@ -1,6 +1,6 @@
 """Tests for Solvis Binary Sensor Entity.
 
-Version: v2.1.0
+Version: v2.1.0 # x-release-please-version
 """
 
 from unittest.mock import AsyncMock, MagicMock, patch
