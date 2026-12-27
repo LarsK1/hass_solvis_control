@@ -1,31 +1,28 @@
-"""
-Module to integrate solvis heaters to.
+"""Module to integrate solvis heaters to.
 
-Version: v2.1.3
+Version: v2.1.3 # x-release-please-version
 """
 
 """Solvis integration."""
 
+import json
 import logging
-import os, json
+import os
 
+from modbus_connection import ModbusTcpParams
+import voluptuous as vol
+
+from homeassistant.components.modbus import async_get_unit
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
-from homeassistant.config_entries import ConfigEntryNotReady
 from homeassistant.exceptions import HomeAssistantError
-import voluptuous as vol
-
-from .utils.helpers import create_modbus_client
-from .coordinator import SolvisModbusCoordinator
-from .diagnostics import scan_modbus_range
 
 from .const import (
+    CONF_HKR1_NAME,
+    CONF_HKR2_NAME,
+    CONF_HKR3_NAME,
     CONF_HOST,
-    CONF_PORT,
-    DATA_COORDINATOR,
-    DOMAIN,
-    DEVICE_VERSION,
     CONF_OPTION_1,
     CONF_OPTION_2,
     CONF_OPTION_3,
@@ -39,13 +36,17 @@ from .const import (
     CONF_OPTION_11,
     CONF_OPTION_12,
     CONF_OPTION_13,
-    POLL_RATE_SLOW,
+    CONF_PORT,
+    DATA_COORDINATOR,
+    DEVICE_VERSION,
+    DOMAIN,
     POLL_RATE_DEFAULT,
     POLL_RATE_HIGH,
-    CONF_HKR1_NAME,
-    CONF_HKR2_NAME,
-    CONF_HKR3_NAME,
+    POLL_RATE_SLOW,
 )
+from .coordinator import SolvisModbusCoordinator
+from .diagnostics import scan_modbus_range
+from .utils.helpers import migrate_entity_registry
 
 PLATFORMS: [Platform] = [
     Platform.SENSOR,
@@ -114,6 +115,7 @@ def _register_scan_service(hass: HomeAssistant) -> None:
             )
 
         result = await scan_modbus_range(
+            hass,
             host=entry.data[CONF_HOST],
             port=entry.data[CONF_PORT],
             start_address=start_address,
@@ -160,6 +162,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if conf_host is None or conf_port is None:
         return False
 
+    migrate_entity_registry(hass, entry)
+
     # Create data structure
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN].setdefault(entry.entry_id, {})
@@ -172,23 +176,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass_data["unsub_options_update_listener"] = unsub_options_update_listener
     hass.data[DOMAIN][entry.entry_id] = hass_data
 
-    # Create modbus client
-    version = int(entry.data.get(DEVICE_VERSION, 0))
-    client = create_modbus_client(
-        host=conf_host,
-        port=conf_port,
-        device_version=version,
-    )
-    entry.runtime_data = {"modbus": client}
-
-    try:
-        connected = await entry.runtime_data["modbus"].connect()
-        if not connected:
-            raise RuntimeError("Modbus connect failed: connect() returned False")
-
-    except Exception as err:
-        _LOGGER.error(f"Modbus connect failed: {err}")
-        raise ConfigEntryNotReady("Solvis Control not reachable. Try again later...") from err
+    entry.runtime_data = {
+        "modbus": async_get_unit(
+            hass, entry, ModbusTcpParams(host=conf_host, port=conf_port), unit_id=1
+        )
+    }
 
     # Create coordinator for polling
     coordinator: SolvisModbusCoordinator = SolvisModbusCoordinator(hass, entry)
@@ -207,14 +199,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        hass.data[DOMAIN].pop(entry.entry_id)
-        _remove_scan_service_if_unused(hass)
-
-    try:
-        entry.runtime_data["modbus"].close()
-        _LOGGER.debug("Modbus connection closed on unload")
-    except Exception as e:
-        _LOGGER.error(f"Error closing Modbus on unload: {e}")
         hass.data[DOMAIN].pop(entry.entry_id)
         _remove_scan_service_if_unused(hass)
 

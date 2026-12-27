@@ -1,7 +1,6 @@
-"""
-Solvis Select Entity.
+"""Solvis Select Entity.
 
-Version: v2.1.3
+Version: v2.1.3 # x-release-please-version
 """
 
 import logging
@@ -9,12 +8,12 @@ import logging
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .coordinator import SolvisModbusCoordinator
-from .utils.helpers import write_modbus_value, async_setup_solvis_entities
 from .entity import SolvisEntity
+from .utils.helpers import async_setup_solvis_entities, write_modbus_value
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -44,8 +43,8 @@ class SolvisSelect(SolvisEntity, SelectEntity):
         hkr2_name: str | None = None,
         hkr3_name: str | None = None,
         enabled_by_default: bool = True,
-        options: tuple = None,
-        modbus_address: int = None,
+        options: tuple | None = None,
+        modbus_address: int | None = None,
         data_processing: int = 0,
         poll_rate: bool = False,
         supported_version: int = 1,

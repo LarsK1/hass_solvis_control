@@ -1,7 +1,6 @@
-"""
-Solvis Switch Entity.
+"""Solvis Switch Entity.
 
-Version: v2.1.3
+Version: v2.1.3 # x-release-please-version
 """
 
 import logging
@@ -13,8 +12,8 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .coordinator import SolvisModbusCoordinator
-from .utils.helpers import async_setup_solvis_entities, write_modbus_value
 from .entity import SolvisEntity
+from .utils.helpers import async_setup_solvis_entities, write_modbus_value
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -44,7 +43,7 @@ class SolvisSwitch(SolvisEntity, SwitchEntity):
         hkr2_name: str | None = None,
         hkr3_name: str | None = None,
         enabled_by_default: bool = True,
-        modbus_address: int = None,
+        modbus_address: int | None = None,
         data_processing: int = 0,
         poll_rate: bool = False,
         supported_version: int = 1,

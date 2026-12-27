@@ -1,17 +1,28 @@
-"""
-Tests for Solvis Sensor Entity
+"""Tests for Solvis Sensor Entity.
 
-Version: v2.1.0
+Version: v2.1.0 # x-release-please-version
 """
+
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
-from custom_components.solvis_control.sensor import SolvisSensor, async_setup_entry, _LOGGER, SolvisDerivativeSensor
-from custom_components.solvis_control.const import CONF_BURNER_POWER_THERMAL_MAX, CONF_HOST, CONF_NAME, DATA_COORDINATOR, DOMAIN, DEVICE_VERSION, ModbusFieldConfig, CONF_OPTION_13, STORAGE_TYPE_CONFIG
+
+from custom_components.solvis_control.const import (
+    CONF_BURNER_POWER_THERMAL_MAX,
+    CONF_HOST,
+    CONF_OPTION_13,
+    DATA_COORDINATOR,
+    DOMAIN,
+    STORAGE_TYPE_CONFIG,
+    ModbusFieldConfig,
+)
 from custom_components.solvis_control.coordinator import SolvisModbusCoordinator
+from custom_components.solvis_control.sensor import (
+    SolvisDerivativeSensor,
+    async_setup_entry,
+)
 from homeassistant.components.sensor import SensorStateClass
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers import issue_registry as ir
 
 
 def test_sensor_initialization(mock_solvis_sensor):
@@ -119,8 +130,8 @@ async def test_async_setup_entry_existing_entities_handling_sensor(hass, mock_co
     hass.data = {DOMAIN: {mock_config_entry.entry_id: {DATA_COORDINATOR: AsyncMock()}}}
     mock_entity_registry = MagicMock()
     mock_entity_registry.entities = {
-        "sensor_1": MagicMock(unique_id="old_1", entity_id="sensor_1", config_entry_id=mock_config_entry.entry_id),
-        "sensor_2": MagicMock(unique_id="old_2", entity_id="sensor_2", config_entry_id=mock_config_entry.entry_id),
+        "sensor_1": MagicMock(unique_id="old_1", entity_id="sensor_1", config_entry_id=mock_config_entry.entry_id, domain="sensor"),
+        "sensor_2": MagicMock(unique_id="old_2", entity_id="sensor_2", config_entry_id=mock_config_entry.entry_id, domain="sensor"),
     }
     mock_entity_registry.async_remove = MagicMock()
     register1 = ModbusFieldConfig(
@@ -147,15 +158,13 @@ async def test_async_setup_entry_existing_entities_handling_sensor(hass, mock_co
     )
     with patch("homeassistant.helpers.entity_registry.async_get", return_value=mock_entity_registry):
         with patch("custom_components.solvis_control.utils.helpers.REGISTERS", [register1, register2]):
-            with patch("custom_components.solvis_control.utils.helpers.async_resolve_entity_id") as mock_resolve:
-                with patch("custom_components.solvis_control.utils.helpers._LOGGER.debug") as mock_log_debug:
-                    mock_resolve.side_effect = lambda reg, uid: f"sensor_{uid[-1]}"
-                    await async_setup_entry(hass, mock_config_entry, MagicMock())
-                    mock_entity_registry.async_remove.assert_any_call("sensor_1")
-                    mock_entity_registry.async_remove.assert_any_call("sensor_2")
-                    assert mock_entity_registry.async_remove.call_count == 2
-                    mock_log_debug.assert_any_call("Removed old entity: old_1 (entity_id: sensor_1)")
-                    mock_log_debug.assert_any_call("Removed old entity: old_2 (entity_id: sensor_2)")
+            with patch("custom_components.solvis_control.utils.helpers._LOGGER.debug") as mock_log_debug:
+                await async_setup_entry(hass, mock_config_entry, MagicMock())
+                mock_entity_registry.async_remove.assert_any_call("sensor_1")
+                mock_entity_registry.async_remove.assert_any_call("sensor_2")
+                assert mock_entity_registry.async_remove.call_count == 2
+                mock_log_debug.assert_any_call("Removed old entity: old_1 (entity_id: sensor_1)")
+                mock_log_debug.assert_any_call("Removed old entity: old_2 (entity_id: sensor_2)")
 
 
 @pytest.mark.asyncio
@@ -191,6 +200,7 @@ class DummyConfigEntry:
     def __init__(self, data):
         self.data = data
         self.options = {}
+        self.entry_id = "test_entry"
 
 
 def test_compute_stored_energy_12_valid(monkeypatch, mock_coordinator):
@@ -225,6 +235,22 @@ def test_compute_stored_energy_12_valid(monkeypatch, mock_coordinator):
         compute_mode="stored_energy_12",
         config_entry=cfg_entry,
     )
+    sensor_at_new_host = SolvisDerivativeSensor(
+        coordinator=mock_coordinator,
+        device_info=dummy_device_info,
+        host="changed_host",
+        name="test_energy",
+        source_keys=["warm1", "warm2", "warm3", "warm4"],
+        unit="kWh",
+        device_class=None,
+        state_class=None,
+        entity_category=None,
+        suggested_display_precision=2,
+        compute_mode="stored_energy_12",
+        config_entry=cfg_entry,
+    )
+    assert sensor.unique_id == "test_entry_test_energy"
+    assert sensor_at_new_host.unique_id == sensor.unique_id
 
     mock_coordinator.data = {
         "warm1": t1,
@@ -300,6 +326,74 @@ def test_compute_burner_power_thermal_valid(mock_coordinator):
     result = sensor._compute_burner_power_thermal([50.0])
 
     assert pytest.approx(result, rel=1e-6) == 9.0
+
+
+@pytest.mark.parametrize(
+    ("config", "values"),
+    [
+        ({}, [50.0]),
+        ({CONF_BURNER_POWER_THERMAL_MAX: 18.0}, []),
+        ({CONF_BURNER_POWER_THERMAL_MAX: 18.0}, [None]),
+        ({CONF_BURNER_POWER_THERMAL_MAX: 18.0}, [-300]),
+    ],
+)
+def test_compute_burner_power_thermal_invalid_values(mock_coordinator, config, values):
+    sensor = SolvisDerivativeSensor(
+        coordinator=mock_coordinator,
+        device_info=DeviceInfo(identifiers={("solvis", "dummy")}),
+        host="dummy_host",
+        name="burner_power_thermal",
+        source_keys=["modulation"],
+        unit="kW",
+        device_class=None,
+        state_class=None,
+        entity_category=None,
+        suggested_display_precision=2,
+        compute_mode="burner_power_thermal",
+        config_entry=DummyConfigEntry(config),
+    )
+
+    assert sensor._compute_burner_power_thermal(values) is None
+
+
+def test_compute_combined_uses_fallback_for_unknown_mode(mock_coordinator):
+    sensor = SolvisDerivativeSensor(
+        coordinator=mock_coordinator,
+        device_info=DeviceInfo(identifiers={("solvis", "dummy")}),
+        host="dummy_host",
+        name="combined",
+        source_keys=["first", "second"],
+        unit=None,
+        device_class=None,
+        state_class=None,
+        entity_category=None,
+        suggested_display_precision=2,
+        compute_mode="unrecognized",
+        config_entry=DummyConfigEntry({}),
+    )
+    mock_coordinator.data = {"first": 2.5, "second": 3.5}
+
+    assert sensor._compute_combined() == 6.0
+
+
+def test_compute_combined_uses_burner_power_mode(mock_coordinator):
+    sensor = SolvisDerivativeSensor(
+        coordinator=mock_coordinator,
+        device_info=DeviceInfo(identifiers={("solvis", "dummy")}),
+        host="dummy_host",
+        name="burner_power_thermal",
+        source_keys=["modulation"],
+        unit="kW",
+        device_class=None,
+        state_class=None,
+        entity_category=None,
+        suggested_display_precision=2,
+        compute_mode="burner_power_thermal",
+        config_entry=DummyConfigEntry({CONF_BURNER_POWER_THERMAL_MAX: 18.0}),
+    )
+    mock_coordinator.data = {"modulation": 50.0}
+
+    assert sensor._compute_combined() == 9.0
 
 
 def test_compute_combined_fallback(monkeypatch, mock_coordinator):

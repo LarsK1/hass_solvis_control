@@ -1,56 +1,38 @@
-"""
-Tests for Solvis Control Helpers
+"""Tests for Solvis Control Helpers.
 
-Version: v2.1.0
+Version: v2.1.0 # x-release-please-version
 """
 
 import asyncio
+from unittest.mock import AsyncMock, MagicMock, call
+
+from modbus_connection import ModbusConnectionError, ModbusError, ModbusTcpParams
 import pytest
-from decimal import Decimal
-from homeassistant.helpers.entity import DeviceInfo
-from homeassistant.config_entries import ConfigEntry
-from custom_components.solvis_control.utils import helpers
-from pymodbus.exceptions import ConnectionException, ModbusException
-from tests.dummies import DummyConfigEntry, DummyEntity, DummyEntityRegistry, DummyRegister, dummy_srp, dummy_srp_empty
-from tests.dummies import DummyModbusClient, DummyModbusResponse, DummyResponseObj
-from custom_components.solvis_control.sensor import SolvisSensor
-from homeassistant.const import EntityCategory
+
 from custom_components.solvis_control.const import (
-    CONF_NAME,
-    PORT,
-    CONF_HOST,
-    CONF_PORT,
-    DOMAIN,
-    MANUFACTURER,
-    DATA_COORDINATOR,
-    DEVICE_VERSION,
     CONF_OPTION_1,
     CONF_OPTION_2,
-    CONF_OPTION_3,
-    CONF_OPTION_4,
-    CONF_OPTION_5,
-    CONF_OPTION_6,
-    CONF_OPTION_7,
-    CONF_OPTION_8,
-    POLL_RATE_SLOW,
-    POLL_RATE_DEFAULT,
-    POLL_RATE_HIGH,
+    DATA_COORDINATOR,
+    DEVICE_VERSION,
+    DOMAIN,
+    MANUFACTURER,
+    REGISTERS,
 )
-
-
-class DummyModbusCM:
-    def __init__(self, client):
-        self.client = client
-
-    async def __aenter__(self):
-        return self.client
-
-    async def __aexit__(self, exc_type, exc, tb):
-        try:
-            self._client.close()
-        except:
-            pass
-
+from custom_components.solvis_control.sensor import SolvisSensor
+from custom_components.solvis_control.utils import helpers
+from homeassistant.components.modbus import connection
+from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntry
+from homeassistant.const import EntityCategory
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.entity_registry import RegistryEntryDisabler
+from tests.dummies import (
+    DummyConfigEntry,
+    DummyEntity,
+    DummyEntityRegistry,
+    DummyRegister,
+    DummyResponseObj,
+)
 
 # # # Tests for generate_device_info # # #
 
@@ -66,13 +48,14 @@ def test_generate_device_info():
     name = "TestDevice"
     info = helpers.generate_device_info(entry, host, name)
 
-    assert isinstance(info, dict)
-    assert (DOMAIN, host) in info["identifiers"]
-    assert info["name"] == name
-    assert info["manufacturer"] == MANUFACTURER
-    assert info["model"] == "Solvis Control 3"
-    assert info["sw_version"] == "1.0.1"
-    assert info["hw_version"] == "1.0"
+    assert info == DeviceInfo(
+        identifiers={(DOMAIN, host)},
+        name=name,
+        manufacturer=MANUFACTURER,
+        model="Solvis Control 3",
+        sw_version="1.0.1",
+        hw_version="1.0",
+    )
 
 
 def test_generate_device_info_invalid_version():
@@ -86,95 +69,165 @@ def test_generate_device_info_invalid_version():
     name = "TestDevice"
     info = helpers.generate_device_info(entry, host, name)
 
-    assert info["model"] == "Solvis Control (unbekannt)"
+    assert info == DeviceInfo(
+        identifiers={(DOMAIN, host)},
+        name=name,
+        manufacturer=MANUFACTURER,
+        model="Solvis Control (unbekannt)",
+        sw_version="1.0.1",
+        hw_version="1.0",
+    )
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [
+        ({DEVICE_VERSION: "2"}, {}),
+        ({DEVICE_VERSION: "2", "VERSIONSC": "2.0"}, {"sw_version": "2.0"}),
+        ({DEVICE_VERSION: "2", "VERSIONNBG": "3.0"}, {"hw_version": "3.0"}),
+    ],
+)
+def test_generate_device_info_optional_versions(data, expected):
+    info = helpers.generate_device_info(DummyConfigEntry(data), "192.168.1.100", "TestDevice")
+
+    assert info == DeviceInfo(
+        identifiers={(DOMAIN, "192.168.1.100")},
+        name="TestDevice",
+        manufacturer=MANUFACTURER,
+        model="Solvis Control 2",
+        **expected,
+    )
 
 
 # # # Tests for fetch_modbus_value # # #
 
 
+@pytest.fixture
+def temporary_unit(monkeypatch):
+    unit = MagicMock()
+    unit.read_input_registers = AsyncMock(return_value=[123])
+    unit.read_holding_registers = AsyncMock(return_value=[456])
+    context = MagicMock()
+    context.__aenter__ = AsyncMock(return_value=unit)
+    context.__aexit__ = AsyncMock(return_value=False)
+    get_unit = MagicMock(return_value=context)
+    monkeypatch.setattr(helpers, "async_get_temporary_unit", get_unit, raising=False)
+    return unit, context, get_unit
+
+
 @pytest.mark.asyncio
-async def test_fetch_modbus_value_success(monkeypatch):
-    dummy_client = DummyModbusClient([123])
-    monkeypatch.setattr(
-        helpers,
-        "create_modbus_client",
-        lambda host, port, device_version=None: DummyModbusCM(dummy_client),
-    )
-    result = await helpers.fetch_modbus_value(register=10, register_type=1, host="127.0.0.1", port=502)
+@pytest.mark.parametrize("device_version", [0, 1, 2])
+async def test_fetch_modbus_value_success(hass, temporary_unit, device_version):
+    unit, context, get_unit = temporary_unit
+    result = await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 1502, device_version=device_version)
 
     assert result == 123
+    get_unit.assert_called_once_with(hass, ModbusTcpParams(host="127.0.0.1", port=1502), unit_id=1)
+    context.__aenter__.assert_awaited_once_with()
+    context.__aexit__.assert_awaited_once_with(None, None, None)
+    unit.read_input_registers.assert_awaited_once_with(address=10, count=1)
+    unit.read_holding_registers.assert_not_awaited()
 
 
 @pytest.mark.asyncio
-async def test_fetch_modbus_value_invalid_response(monkeypatch):
-    host, port = "127.0.0.1", 502
-    dummy_client = DummyModbusClient([])
-    monkeypatch.setattr(
-        helpers,
-        "create_modbus_client",
-        lambda host, port, device_version=None: (_ for _ in ()).throw(ModbusException("Invalid response from Modbus for register 10")),
-    )
-    with pytest.raises(ModbusException):
-        await helpers.fetch_modbus_value(register=10, register_type=1, host="127.0.0.1", port=502)
-
-
-@pytest.mark.asyncio  #
-async def test_fetch_modbus_value_connection_exception(monkeypatch):
-    host, port = "127.0.0.1", 502
-    dummy_client = DummyModbusClient(registers=[123], raise_on_connect=True)
-    monkeypatch.setattr(
-        helpers,
-        "create_modbus_client",
-        lambda host, port, device_version=None: (_ for _ in ()).throw(ConnectionException(f"Failed to connect to Modbus device at {host}:{port}")),
-    )
-    with pytest.raises(ConnectionException):
-        await helpers.fetch_modbus_value(register=10, register_type=1, host="127.0.0.1", port=502)
+async def test_fetch_modbus_value_holding_registers(hass, temporary_unit):
+    unit, context, _ = temporary_unit
+    assert await helpers.fetch_modbus_value(hass, 20, 0, "127.0.0.1", 502) == 456
+    unit.read_holding_registers.assert_awaited_once_with(address=20, count=1)
+    unit.read_input_registers.assert_not_awaited()
+    context.__aexit__.assert_awaited_once_with(None, None, None)
 
 
 @pytest.mark.asyncio
-async def test_fetch_modbus_value_connect_fail(monkeypatch):
-    host, port = "127.0.0.1", 502
-    dummy_client = DummyModbusClient(connect_success=False)
-    monkeypatch.setattr(
-        helpers,
-        "create_modbus_client",
-        lambda host, port, device_version=None: (_ for _ in ()).throw(ConnectionException(f"Failed to connect to Modbus device at {host}:{port}")),
-    )
-    with pytest.raises(ConnectionException) as excinfo:
-        await helpers.fetch_modbus_value(register=10, register_type=1, host=host, port=port)
-
-    assert f"Failed to connect to Modbus device at {host}:{port}" in str(excinfo.value)
+async def test_fetch_modbus_value_list_signed(hass, temporary_unit):
+    unit, context, _ = temporary_unit
+    unit.read_input_registers.side_effect = [[0], [32767], [32768], [65535]]
+    assert await helpers.fetch_modbus_value(hass, [1, 2, 3, 4], 1, "127.0.0.1", 502) == [0, 32767, -32768, -1]
+    assert unit.read_input_registers.await_args_list == [call(address=n, count=1) for n in (1, 2, 3, 4)]
+    context.__aexit__.assert_awaited_once_with(None, None, None)
 
 
 @pytest.mark.asyncio
-async def test_fetch_modbus_value_holding_registers(monkeypatch):
-    dummy = DummyModbusClient([456])
-    monkeypatch.setattr(
-        helpers,
-        "create_modbus_client",
-        lambda host, port, device_version=None: DummyModbusCM(dummy),
-    )
-    result = await helpers.fetch_modbus_value(register=20, register_type=0, host="127.0.0.1", port=502)
-    assert result == 456
+@pytest.mark.parametrize("response", [None, [], [1, 2], "invalid", [-1], [65536], ["1"]])
+async def test_fetch_modbus_value_invalid_response(hass, temporary_unit, response):
+    unit, context, _ = temporary_unit
+    unit.read_input_registers.return_value = response
+    with pytest.raises(ModbusError, match="Invalid response from Modbus for register 5") as excinfo:
+        await helpers.fetch_modbus_value(hass, 5, 1, "127.0.0.1", 502)
+    assert context.__aexit__.await_args.args[:2] == (ModbusError, excinfo.value)
 
 
 @pytest.mark.asyncio
-async def test_fetch_modbus_value_error_response_is_error(monkeypatch):
-    # simuliert data.isError() == True
-    dummy_client = DummyModbusClient([1])
+@pytest.mark.parametrize("error", [ModbusConnectionError("connection failed"), ModbusError("read failed")])
+async def test_fetch_modbus_value_read_exception(hass, temporary_unit, error):
+    unit, context, _ = temporary_unit
+    unit.read_input_registers.side_effect = error
+    with pytest.raises(type(error), match=str(error)) as excinfo:
+        await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 502)
+    assert excinfo.value is error
+    assert context.__aexit__.await_args.args[:2] == (type(error), error)
 
-    async def fake_read_input(address, count):
-        return DummyModbusResponse([1], error=True)
 
-    dummy_client.read_input_registers = fake_read_input
-    monkeypatch.setattr(
-        helpers,
-        "create_modbus_client",
-        lambda host, port, device_version=None: DummyModbusCM(dummy_client),
-    )
-    with pytest.raises(ModbusException) as excinfo:
-        await helpers.fetch_modbus_value(register=5, register_type=1, host="127.0.0.1", port=502)
-    assert "Invalid response from Modbus for register 5" in str(excinfo.value)
+@pytest.mark.asyncio
+async def test_fetch_modbus_value_acquire_exception(hass, temporary_unit):
+    unit, context, _ = temporary_unit
+    context.__aenter__.side_effect = ModbusConnectionError("connection failed")
+    with pytest.raises(ModbusConnectionError, match="connection failed"):
+        await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 502)
+    unit.read_input_registers.assert_not_awaited()
+    context.__aexit__.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_fetch_modbus_value_keeps_shared_connection(hass, monkeypatch):
+    unit = MagicMock()
+    unit.read_input_registers = AsyncMock(return_value=[65535])
+    shared = MagicMock()
+    shared.for_unit.return_value = unit
+    shared.close = AsyncMock()
+    factory = MagicMock(return_value=shared)
+    monkeypatch.setattr(connection, "ModbusConnection", factory)
+    entry = MagicMock(entry_id="test-entry")
+    params = ModbusTcpParams(host="127.0.0.1", port=502)
+    connection.async_get_unit(hass, entry, params, unit_id=1)
+
+    assert await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 502, device_version=2) == -1
+    factory.assert_called_once_with(params)
+    shared.close.assert_not_awaited()
+    await entry.async_on_unload.call_args.args[0]()
+    shared.close.assert_awaited_once_with()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [None, ModbusConnectionError("connection failed")])
+async def test_fetch_modbus_value_releases_temporary_connection(hass, monkeypatch, error):
+    unit = MagicMock()
+    unit.read_input_registers = AsyncMock(return_value=[1], side_effect=error)
+    shared = MagicMock()
+    shared.for_unit.return_value = unit
+    shared.close = AsyncMock()
+    monkeypatch.setattr(connection, "ModbusConnection", MagicMock(return_value=shared))
+
+    if error is None:
+        assert await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 502) == 1
+    else:
+        with pytest.raises(ModbusConnectionError, match="connection failed"):
+            await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 502)
+    shared.close.assert_awaited_once_with()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mock_modbus", [{"10": [65535]}], indirect=True)
+async def test_mock_modbus_temporary_unit(hass, mock_modbus):
+    assert await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 502) == -1
+    mock_modbus.read_input_registers.assert_awaited_once_with(address=10, count=1)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("mock_modbus", "error"), [({"fail_connect": True}, ModbusConnectionError), ({"fail_read": True}, ModbusError)], indirect=["mock_modbus"])
+async def test_mock_modbus_errors(hass, mock_modbus, error):
+    with pytest.raises(error):
+        await helpers.fetch_modbus_value(hass, 10, 1, "127.0.0.1", 502)
 
 
 # # # Tests for get_mac # # #
@@ -232,12 +285,180 @@ def test_remove_old_entities(monkeypatch):
 
     monkeypatch.setattr(helpers, "er", type("DummyER", (), {"async_get": lambda hass: registry}))
 
-    monkeypatch.setattr(helpers, "async_resolve_entity_id", lambda reg, unique_id: next((entity.entity_id for entity in reg.entities.values() if entity.unique_id == unique_id), None))
-
     asyncio.run(helpers.remove_old_entities(hass=None, config_entry_id="dummy_entry", active_entity_ids={"unique_1"}))
 
     assert "entity.one" in registry.entities
     assert "entity.two" not in registry.entities
+
+
+def test_remove_old_entities_only_removes_current_platform(monkeypatch):
+    sensor = MagicMock(
+        unique_id="old_sensor",
+        entity_id="sensor.old_sensor",
+        config_entry_id="current_entry",
+        domain="sensor",
+    )
+    switch = MagicMock(
+        unique_id="valid_switch",
+        entity_id="switch.valid_switch",
+        config_entry_id="current_entry",
+        domain="switch",
+    )
+    other_entry = MagicMock(
+        unique_id="other_sensor",
+        entity_id="sensor.other_sensor",
+        config_entry_id="other_entry",
+        domain="sensor",
+    )
+    registry = DummyEntityRegistry(
+        {
+            sensor.entity_id: sensor,
+            switch.entity_id: switch,
+            other_entry.entity_id: other_entry,
+        }
+    )
+    registry.async_remove = MagicMock(side_effect=lambda entity_id: registry.entities.pop(entity_id, None))
+    monkeypatch.setattr(helpers, "er", type("DummyER", (), {"async_get": lambda hass: registry}))
+
+    asyncio.run(
+        helpers.remove_old_entities(
+            hass=None,
+            config_entry_id="current_entry",
+            active_entity_ids=set(),
+            platform="sensor",
+        )
+    )
+
+    assert "sensor.old_sensor" not in registry.entities
+    assert "switch.valid_switch" in registry.entities
+    assert "sensor.other_sensor" in registry.entities
+    registry.async_remove.assert_called_once_with("sensor.old_sensor")
+
+
+@pytest.mark.asyncio
+async def test_migrate_entity_registry_preserves_entry_entities_and_user_settings(hass):
+    """Legacy and host-based IDs migrate without changing user registry settings."""
+    config_entries = []
+    for entry_id in ("current_entry", "other_entry"):
+        entry = ConfigEntry(
+            version=1,
+            minor_version=0,
+            domain=DOMAIN,
+            title=entry_id,
+            data={},
+            source=SOURCE_IGNORE,
+            entry_id=entry_id,
+            unique_id=entry_id,
+            options={},
+            discovery_keys={},
+            subentries_data={},
+        )
+        await hass.config_entries.async_add(entry)
+        config_entries.append(entry)
+
+    current_entry, other_entry = config_entries
+    register = next(register for register in REGISTERS if register.name == "warm_water_buffer_temp_s1")
+    legacy_unique_id = helpers.generate_unique_id(
+        register.address,
+        register.supported_version,
+        register.name,
+    )
+    registry = er.async_get(hass)
+    register_entity = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        legacy_unique_id,
+        config_entry=current_entry,
+        original_name=register.name,
+    )
+    register_entity = registry.async_update_entity(
+        register_entity.entity_id,
+        name="User renamed sensor",
+        disabled_by=RegistryEntryDisabler.USER,
+    )
+    derivative_entity = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "192.0.2.10_stored_energy_12",
+        config_entry=current_entry,
+        original_name="Stored Energy",
+    )
+    other_entity = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"other_entry_{legacy_unique_id}",
+        config_entry=other_entry,
+        original_name=register.name,
+    )
+
+    original_register_entity_id = register_entity.entity_id
+    original_derivative_entity_id = derivative_entity.entity_id
+
+    helpers.migrate_entity_registry(hass, current_entry)
+    helpers.migrate_entity_registry(hass, current_entry)
+
+    migrated_register = registry.async_get_entity_id(
+        "sensor",
+        DOMAIN,
+        f"current_entry_{legacy_unique_id}",
+    )
+    migrated_derivative = registry.async_get_entity_id(
+        "sensor",
+        DOMAIN,
+        "current_entry_stored_energy_12",
+    )
+    assert migrated_register == original_register_entity_id
+    assert migrated_derivative == original_derivative_entity_id
+    assert registry.async_get(migrated_register).name == "User renamed sensor"
+    assert registry.async_get(migrated_register).disabled_by == RegistryEntryDisabler.USER
+    assert registry.async_get_entity_id("sensor", DOMAIN, legacy_unique_id) is None
+    assert registry.async_get_entity_id("sensor", DOMAIN, other_entity.unique_id) == other_entity.entity_id
+
+
+@pytest.mark.asyncio
+async def test_migrate_entity_registry_skips_unknown_and_conflicting_ids(hass):
+    entries = []
+    for entry_id in ("current_entry", "other_entry"):
+        entry = ConfigEntry(
+            version=1,
+            minor_version=0,
+            domain=DOMAIN,
+            title=entry_id,
+            data={},
+            source=SOURCE_IGNORE,
+            entry_id=entry_id,
+            unique_id=entry_id,
+            options={},
+            discovery_keys={},
+            subentries_data={},
+        )
+        await hass.config_entries.async_add(entry)
+        entries.append(entry)
+
+    current_entry, other_entry = entries
+    register = next(register for register in REGISTERS if register.name == "warm_water_buffer_temp_s1")
+    legacy_unique_id = helpers.generate_unique_id(
+        register.address,
+        register.supported_version,
+        register.name,
+    )
+    target_unique_id = f"current_entry_{legacy_unique_id}"
+    registry = er.async_get(hass)
+    legacy_entity = registry.async_get_or_create(
+        "sensor", DOMAIN, legacy_unique_id, config_entry=current_entry
+    )
+    conflict = registry.async_get_or_create(
+        "sensor", DOMAIN, target_unique_id, config_entry=other_entry
+    )
+    unknown_entity = registry.async_get_or_create(
+        "sensor", DOMAIN, "legacy_unrecognized_sensor", config_entry=current_entry
+    )
+
+    helpers.migrate_entity_registry(hass, current_entry)
+
+    assert registry.async_get(legacy_entity.entity_id).unique_id == legacy_unique_id
+    assert registry.async_get(conflict.entity_id).unique_id == target_unique_id
+    assert registry.async_get(unknown_entity.entity_id).unique_id == "legacy_unrecognized_sensor"
 
 
 # # # Tests for generate_unique_id # # #
@@ -260,47 +481,23 @@ def test_generate_unique_id_special_chars():
 
 @pytest.mark.asyncio
 async def test_write_modbus_value_success():
-    dummy_modbus = DummyModbusClient(write_response=DummyModbusResponse([123], error=False))
-    result = await helpers.write_modbus_value(dummy_modbus, address=10, value=123)
-
-    assert result is True
-
-
-@pytest.mark.asyncio
-async def test_write_modbus_value_error_response():
-    dummy_modbus = DummyModbusClient(write_response=DummyModbusResponse([123], error=True))
-    result = await helpers.write_modbus_value(dummy_modbus, address=10, value=123)
-
-    assert result is False
+    unit = MagicMock()
+    unit.write_register = AsyncMock(return_value=None)
+    assert await helpers.write_modbus_value(unit, address=10, value=123) is True
+    unit.write_register.assert_awaited_once_with(10, 123)
+    unit.connect.assert_not_called()
+    unit.close.assert_not_called()
 
 
 @pytest.mark.asyncio
-async def test_write_modbus_value_connection_exception():
-    dummy_modbus = DummyModbusClient(
-        write_response=DummyModbusResponse([123], error=False),
-        raise_on_connect=True,
-    )
-    result = await helpers.write_modbus_value(dummy_modbus, address=10, value=123)
-
-    assert result is False
-
-
-@pytest.mark.asyncio
-async def test_write_modbus_value_modbus_exception(monkeypatch):
-    host, port = "127.0.0.1", 502
-    dummy = DummyModbusClient(raise_on_write=True, host=host, port=port)
-    result = await helpers.write_modbus_value(dummy, address=10, value=123)
-
-    assert result is False
-
-
-@pytest.mark.asyncio
-async def test_write_modbus_value_generic_exception(monkeypatch):
-    host, port = "127.0.0.1", 502
-    dummy = DummyModbusClient(raise_generic_on_write=True)
-    result = await helpers.write_modbus_value(dummy, address=10, value=123)
-
-    assert result is False
+@pytest.mark.parametrize("error", [ModbusConnectionError("connection failed"), ModbusError("write failed"), RuntimeError("unexpected")])
+async def test_write_modbus_value_exception(error):
+    unit = MagicMock()
+    unit.write_register = AsyncMock(side_effect=error)
+    assert await helpers.write_modbus_value(unit, address=10, value=-1) is False
+    unit.write_register.assert_awaited_once_with(10, 65535)
+    unit.connect.assert_not_called()
+    unit.close.assert_not_called()
 
 
 # # # Tests for process_coordinator_data # # #
@@ -315,7 +512,7 @@ def test_process_coordinator_data_none():
 
 
 def test_process_coordinator_data_not_dict():
-    available, value, attrs = helpers.process_coordinator_data("invalid", "test")
+    available, value, _attrs = helpers.process_coordinator_data("invalid", "test")
 
     assert available is False
     assert value is None
@@ -332,7 +529,7 @@ def test_process_coordinator_data_key_missing():
 
 def test_process_coordinator_data_value_none():
     data = {"test": None}
-    available, value, attrs = helpers.process_coordinator_data(data, "test")
+    available, value, _attrs = helpers.process_coordinator_data(data, "test")
 
     assert available is False
     assert value is None
@@ -340,7 +537,7 @@ def test_process_coordinator_data_value_none():
 
 def test_process_coordinator_data_invalid_type():
     data = {"test": "string"}
-    available, value, attrs = helpers.process_coordinator_data(data, "test")
+    available, value, _attrs = helpers.process_coordinator_data(data, "test")
 
     assert available is False
     assert value is None
@@ -348,7 +545,7 @@ def test_process_coordinator_data_invalid_type():
 
 def test_process_coordinator_data_error_value():
     data = {"test": -300}
-    available, value, attrs = helpers.process_coordinator_data(data, "test")
+    available, value, _attrs = helpers.process_coordinator_data(data, "test")
 
     assert available is False
     assert value is None
@@ -380,7 +577,7 @@ def test_should_skip_register_conf_option_disabled():
     assert helpers.should_skip_register(entry_data, reg) is True
 
 
-def test_should_skip_register_tuple_missing_option():
+def test_should_skip_register_tuple_missing_second_option():
     entry_data = {DEVICE_VERSION: "1", CONF_OPTION_1: True, CONF_OPTION_2: False}
     reg = DummyRegister(name="sensor", address=10, conf_option=(1, 2), supported_version=1)
 
@@ -456,7 +653,7 @@ async def test_async_setup_solvis_entities_sensor(monkeypatch):
             self.config = type("DummyConfig", (), {"config_dir": "."})()
             self.bus = object()
 
-    async def dummy_remove_old_entities(hass, entry_id, active_entity_ids):
+    async def dummy_remove_old_entities(hass, entry_id, active_entity_ids, platform=None):
         return
 
     monkeypatch.setattr(helpers, "remove_old_entities", dummy_remove_old_entities)
@@ -481,27 +678,3 @@ async def test_async_setup_solvis_entities_sensor(monkeypatch):
     assert sensor.state_class == "measurement"
     assert sensor.entity_category == EntityCategory.DIAGNOSTIC
     assert sensor.suggested_display_precision == 1
-
-
-# # # Tests for create_modbus_client # # #
-
-
-def test_create_modbus_client_device_version_2(monkeypatch):
-    captured = {}
-
-    class DummyClient:
-        def __init__(self, **kwargs):
-            captured.update(kwargs)
-
-    monkeypatch.setattr(helpers, "AsyncModbusTcpClient", DummyClient)
-    client = helpers.create_modbus_client("127.0.0.1", 502, device_version=2)
-
-    assert isinstance(client, DummyClient)
-    assert captured == {
-        "host": "127.0.0.1",
-        "port": 502,
-        "timeout": 6.0,
-        "retries": 3,
-        "reconnect_delay": 1.0,
-        "reconnect_delay_max": 5.0,
-    }

@@ -1,35 +1,24 @@
-"""
-Tests for Solvis Control Init
+"""Tests for Solvis Control Init.
 
-Version: v2.1.0
+Version: v2.1.0 # x-release-please-version
 """
+
+import asyncio
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-import asyncio
 
-import homeassistant.helpers.event as event
 import custom_components.solvis_control as solvis_init
-
-from unittest.mock import AsyncMock, MagicMock
-from custom_components.solvis_control.coordinator import SolvisModbusCoordinator
-from custom_components.solvis_control.const import DATA_COORDINATOR
-from homeassistant.exceptions import HomeAssistantError
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigEntryNotReady
 from custom_components.solvis_control import (
     SERVICE_SCAN_MODBUS_RANGE,
+    async_migrate_entry,
     async_setup_entry,
     async_unload_entry,
-    async_migrate_entry,
     options_update_listener,
 )
 from custom_components.solvis_control.const import (
-    DOMAIN,
-    CONF_NAME,
     CONF_HOST,
-    CONF_PORT,
-    POLL_RATE_DEFAULT,
-    POLL_RATE_HIGH,
-    POLL_RATE_SLOW,
+    CONF_NAME,
     CONF_OPTION_1,
     CONF_OPTION_2,
     CONF_OPTION_3,
@@ -43,13 +32,22 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_11,
     CONF_OPTION_12,
     CONF_OPTION_13,
+    CONF_PORT,
+    DATA_COORDINATOR,
     DEVICE_VERSION,
-    SolvisDeviceVersion,
-    STORAGE_TYPE_CONFIG,
-    CONF_HKR1_NAME,
-    CONF_HKR2_NAME,
-    CONF_HKR3_NAME,
+    DOMAIN,
+    POLL_RATE_DEFAULT,
+    POLL_RATE_HIGH,
+    POLL_RATE_SLOW,
 )
+from custom_components.solvis_control.coordinator import SolvisModbusCoordinator
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigEntryNotReady,
+    ConfigEntryState,
+)
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import event
 
 
 def dummy_update_entry(entry, **kwargs):
@@ -105,8 +103,8 @@ async def test_async_setup_entry(hass, extended_config_entry, monkeypatch):
     monkeypatch.setattr(hass.config_entries, "async_update_entry", dummy_update_entry)
 
     fake_client = AsyncMock()
-    fake_client.connect.return_value = True
-    monkeypatch.setattr("custom_components.solvis_control.create_modbus_client", lambda host, port, device_version: fake_client)
+    get_unit = MagicMock(return_value=fake_client)
+    monkeypatch.setattr(solvis_init, "async_get_unit", get_unit)
 
     async def dummy_first_refresh(self):
         return
@@ -117,6 +115,11 @@ async def test_async_setup_entry(hass, extended_config_entry, monkeypatch):
     assert result is True
     assert DOMAIN in hass.data
     assert extended_config_entry.entry_id in hass.data[DOMAIN]
+    assert extended_config_entry.runtime_data["modbus"] is fake_client
+    assert get_unit.call_args.args[0:2] == (hass, extended_config_entry)
+    assert get_unit.call_args.args[2].host == "127.0.0.1"
+    assert get_unit.call_args.args[2].port == 502
+    assert get_unit.call_args.kwargs["unit_id"] == 1
 
 
 @pytest.mark.asyncio
@@ -129,13 +132,16 @@ async def test_setup_entry_merges_options_into_data(hass, extended_config_entry,
 
     used_hosts = []
     fake_client = AsyncMock()
-    fake_client.connect.return_value = False
-
-    def fake_create_client(host, port, device_version):
-        used_hosts.append(host)
+    def fake_get_unit(hass, entry, params, unit_id):
+        used_hosts.append(params.host)
         return fake_client
 
-    monkeypatch.setattr("custom_components.solvis_control.create_modbus_client", fake_create_client)
+    monkeypatch.setattr(solvis_init, "async_get_unit", fake_get_unit)
+
+    async def failed_refresh(self):
+        raise ConfigEntryNotReady("offline")
+
+    monkeypatch.setattr(SolvisModbusCoordinator, "async_config_entry_first_refresh", failed_refresh)
 
     with pytest.raises(ConfigEntryNotReady):
         await async_setup_entry(hass, extended_config_entry)
@@ -182,36 +188,27 @@ async def test_setup_entry_migration_failure(hass, extended_config_entry, monkey
 
 
 @pytest.mark.asyncio
-async def test_setup_entry_connect_returns_false_raises_not_ready(hass, extended_config_entry, monkeypatch):
-    """Test Modbus connect returns False triggers ConfigEntryNotReady."""
+async def test_setup_entry_first_refresh_failure_raises_not_ready(hass, extended_config_entry, monkeypatch):
+    """A failed first refresh leaves the config entry in retry state."""
     monkeypatch.setattr(
         "custom_components.solvis_control.async_migrate_entry",
         lambda hass, entry: asyncio.sleep(0, result=True),
     )
-    fake_client = AsyncMock()
-    fake_client.connect.return_value = False
-    monkeypatch.setattr(
-        "custom_components.solvis_control.create_modbus_client",
-        lambda host, port, device_version: fake_client,
-    )
+    monkeypatch.setattr(solvis_init, "async_get_unit", MagicMock(return_value=AsyncMock()))
+    monkeypatch.setattr(SolvisModbusCoordinator, "async_config_entry_first_refresh", AsyncMock(side_effect=ConfigEntryNotReady("offline")))
     with pytest.raises(ConfigEntryNotReady):
         await async_setup_entry(hass, extended_config_entry)
 
 
 @pytest.mark.asyncio
-async def test_setup_entry_connect_exception_raises_not_ready(hass, extended_config_entry, monkeypatch):
-    """Test Modbus connect exception triggers ConfigEntryNotReady."""
+async def test_setup_entry_shared_connection_conflict(hass, extended_config_entry, monkeypatch):
+    """A conflict from Home Assistant's shared connection manager is propagated."""
     monkeypatch.setattr(
         "custom_components.solvis_control.async_migrate_entry",
         lambda hass, entry: asyncio.sleep(0, result=True),
     )
-    fake_client = AsyncMock()
-    fake_client.connect.side_effect = Exception("Connection error")
-    monkeypatch.setattr(
-        "custom_components.solvis_control.create_modbus_client",
-        lambda host, port, device_version: fake_client,
-    )
-    with pytest.raises(ConfigEntryNotReady):
+    monkeypatch.setattr(solvis_init, "async_get_unit", MagicMock(side_effect=HomeAssistantError("connection settings conflict")))
+    with pytest.raises(HomeAssistantError, match="connection settings conflict"):
         await async_setup_entry(hass, extended_config_entry)
 
 
@@ -225,7 +222,7 @@ async def test_async_unload_entry(hass, extended_config_entry, monkeypatch):
     hass.data.setdefault(DOMAIN, {})[extended_config_entry.entry_id] = {}
 
     client = AsyncMock()
-    client.close = lambda: None
+    client.close = MagicMock()
     extended_config_entry.runtime_data = {"modbus": client}
 
     async def dummy_unload(*args, **kwargs):
@@ -236,6 +233,7 @@ async def test_async_unload_entry(hass, extended_config_entry, monkeypatch):
 
     assert result is True
     assert extended_config_entry.entry_id not in hass.data[DOMAIN]
+    client.close.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -259,15 +257,12 @@ async def test_async_unload_entry_failure(hass, extended_config_entry, monkeypat
 
 
 @pytest.mark.asyncio
-async def test_unload_entry_close_exception_removes_entry(hass, extended_config_entry, monkeypatch):
-    """Test exception in close() triggers removal of entry from hass.data."""
+async def test_unload_failure_keeps_shared_connection(hass, extended_config_entry, monkeypatch):
+    """A failed unload keeps the entry and does not close the shared connection."""
     hass.data.setdefault(DOMAIN, {})[extended_config_entry.entry_id] = {}
     client = AsyncMock()
 
-    def close_raise():
-        raise Exception("Close failed")
-
-    client.close = close_raise
+    client.close = MagicMock()
     extended_config_entry.runtime_data = {"modbus": client}
 
     async def dummy_unload_platforms(entry, platforms):
@@ -278,7 +273,8 @@ async def test_unload_entry_close_exception_removes_entry(hass, extended_config_
     result = await async_unload_entry(hass, extended_config_entry)
 
     assert result is False
-    assert extended_config_entry.entry_id not in hass.data[DOMAIN]
+    assert extended_config_entry.entry_id in hass.data[DOMAIN]
+    client.close.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -292,12 +288,8 @@ async def test_scan_modbus_range_service_registered_and_removed(hass, extended_c
     monkeypatch.setattr(hass.config_entries, "async_update_entry", dummy_update_entry)
 
     fake_client = AsyncMock()
-    fake_client.connect.return_value = True
     fake_client.close = lambda: None
-    monkeypatch.setattr(
-        "custom_components.solvis_control.create_modbus_client",
-        lambda host, port, device_version: fake_client,
-    )
+    monkeypatch.setattr(solvis_init, "async_get_unit", MagicMock(return_value=fake_client))
 
     async def dummy_first_refresh(self):
         return
@@ -342,6 +334,80 @@ def test_resolve_scan_entry_requires_config_entry_id_for_multiple_entries():
 
     with pytest.raises(HomeAssistantError):
         solvis_init._resolve_scan_entry(hass, None)
+
+
+def test_resolve_scan_entry_handles_missing_and_explicit_targets():
+    hass = MagicMock()
+    hass.config_entries.async_entries.return_value = []
+
+    with pytest.raises(HomeAssistantError, match="No Solvis Control config entry"):
+        solvis_init._resolve_scan_entry(hass, None)
+
+    entry_one = MagicMock(entry_id="one")
+    entry_two = MagicMock(entry_id="two")
+    hass.config_entries.async_entries.return_value = [entry_one, entry_two]
+    assert solvis_init._resolve_scan_entry(hass, "two") is entry_two
+
+    with pytest.raises(HomeAssistantError, match="not found"):
+        solvis_init._resolve_scan_entry(hass, "missing")
+
+    hass.config_entries.async_entries.return_value = [entry_one]
+    assert solvis_init._resolve_scan_entry(hass, None) is entry_one
+
+
+def test_register_scan_service_does_not_replace_existing_service():
+    hass = MagicMock()
+    hass.services.has_service.return_value = True
+
+    solvis_init._register_scan_service(hass)
+
+    hass.services.has_service.assert_called_once_with(DOMAIN, SERVICE_SCAN_MODBUS_RANGE)
+    hass.services.async_register.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_scan_service_rejects_reversed_address_range(monkeypatch):
+    hass = MagicMock()
+    hass.services.has_service.return_value = False
+    entry = MagicMock()
+    monkeypatch.setattr(solvis_init, "_resolve_scan_entry", lambda hass, entry_id: entry)
+    solvis_init._register_scan_service(hass)
+    handler = hass.services.async_register.call_args.args[2]
+
+    with pytest.raises(HomeAssistantError, match="end_address must be greater"):
+        await handler(
+            MagicMock(
+                data={
+                    "start_address": 20,
+                    "end_address": 10,
+                    "register_type": "both",
+                    "slave_id": 1,
+                    "delay": 0.05,
+                    "batch_size": 20,
+                }
+            )
+        )
+
+
+def test_remove_scan_service_keeps_service_while_entry_is_loaded():
+    hass = MagicMock()
+    hass.data = {DOMAIN: {"entry": {}}}
+
+    solvis_init._remove_scan_service_if_unused(hass)
+
+    hass.services.has_service.assert_not_called()
+    hass.services.async_remove.assert_not_called()
+
+
+def test_remove_scan_service_does_not_remove_absent_service():
+    hass = MagicMock()
+    hass.data = {}
+    hass.services.has_service.return_value = False
+
+    solvis_init._remove_scan_service_if_unused(hass)
+
+    hass.services.has_service.assert_called_once_with(DOMAIN, SERVICE_SCAN_MODBUS_RANGE)
+    hass.services.async_remove.assert_not_called()
 
 
 # # # Tests for async_migrate_entry # # #
@@ -508,7 +574,7 @@ async def test_migrate_all_missing_to_defaults(hass, extended_config_entry, monk
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "option,expected",
+    ("option", "expected"),
     [
         (CONF_OPTION_1, False),
         (CONF_OPTION_2, False),
@@ -604,15 +670,10 @@ async def test_migrate_only_one_present(hass, extended_config_entry, monkeypatch
     for option, default in DEFAULTS.items():
         if present_option in {CONF_OPTION_9, CONF_OPTION_10, CONF_OPTION_11, CONF_OPTION_12}:
             expected = default
+        elif (present_option == CONF_OPTION_6 and option in {CONF_OPTION_9, CONF_OPTION_11}) or (present_option == CONF_OPTION_7 and option in {CONF_OPTION_10, CONF_OPTION_12}) or option == present_option:
+            expected = custom_value
         else:
-            if present_option == CONF_OPTION_6 and option in {CONF_OPTION_9, CONF_OPTION_11}:
-                expected = custom_value
-            elif present_option == CONF_OPTION_7 and option in {CONF_OPTION_10, CONF_OPTION_12}:
-                expected = custom_value
-            elif option == present_option:
-                expected = custom_value
-            else:
-                expected = default
+            expected = default
         assert captured_data.get(option) == expected, f"For option {option}: expected {expected}, got {captured_data.get(option)}"
 
 

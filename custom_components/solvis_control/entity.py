@@ -1,16 +1,17 @@
-"""
-Solvis Base Entity.
+"""Solvis Base Entity.
 
 Version v2.1.0
 """
 
 import logging
+
 from homeassistant.core import callback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from .utils.helpers import generate_unique_id, process_coordinator_data
-from homeassistant.helpers.translation import async_get_translations
-from .const import DOMAIN
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.translation import async_get_translations
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from .const import DOMAIN
+from .utils.helpers import generate_unique_id, process_coordinator_data
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -24,7 +25,7 @@ class SolvisEntity(CoordinatorEntity):
         device_info,
         host: str,
         name: str,
-        modbus_address: int = None,
+        modbus_address: int | None = None,
         supported_version: int = 1,
         enabled_by_default: bool = True,
         data_processing: int = 0,
@@ -42,7 +43,12 @@ class SolvisEntity(CoordinatorEntity):
         self.device_info = device_info
         self._attr_has_entity_name = True
         self.supported_version = supported_version
-        self._attr_unique_id = generate_unique_id(modbus_address, supported_version, name)
+        unique_id = generate_unique_id(modbus_address, supported_version, name)
+        config_entry = getattr(coordinator, "config_entry", None)
+        config_entry_id = getattr(config_entry, "entry_id", None)
+        if isinstance(config_entry_id, str) and config_entry_id:
+            unique_id = f"{config_entry_id}_{unique_id}"
+        self._attr_unique_id = unique_id
         self._attr_translation_key = name
         self.data_processing = data_processing
         self.poll_rate = poll_rate
@@ -153,4 +159,3 @@ class SolvisEntity(CoordinatorEntity):
 
     def _reset_value(self):
         """Optional: Reset value if data is not available."""
-        pass

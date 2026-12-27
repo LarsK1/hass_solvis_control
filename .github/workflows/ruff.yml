@@ -1,0 +1,49 @@
+name: Ruff
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ruff:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      - name: Install Ruff
+        run: python -m pip install "ruff>=0.17.8"
+
+      - name: Check changed Python files
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            base="$PR_BASE_SHA"
+          else
+            base="$PUSH_BEFORE_SHA"
+          fi
+
+          if [[ "$base" =~ ^0+$ ]]; then
+            mapfile -d '' files < <(git ls-files -z -- '*.py')
+          else
+            mapfile -d '' files < <(git diff --name-only -z --diff-filter=ACMRT "$base" "$GITHUB_SHA" -- '*.py')
+          fi
+
+          if ((${#files[@]})); then
+            ruff check "${files[@]}"
+            ruff format --check "${files[@]}"
+          else
+            echo "No changed Python files to check."
+          fi

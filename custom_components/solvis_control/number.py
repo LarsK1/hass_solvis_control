@@ -1,7 +1,6 @@
-"""
-Solvis Number Entity.
+"""Solvis Number Entity.
 
-Version: v2.1.3
+Version: v2.1.3 # x-release-please-version
 """
 
 import logging
@@ -13,8 +12,8 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .coordinator import SolvisModbusCoordinator
-from .utils.helpers import write_modbus_value, async_setup_solvis_entities
 from .entity import SolvisEntity
+from .utils.helpers import async_setup_solvis_entities, write_modbus_value
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,9 +46,9 @@ class SolvisNumber(SolvisEntity, NumberEntity):
         device_class: str | None = None,
         state_class: str | None = None,
         enabled_by_default: bool = True,
-        range_data: tuple = None,
+        range_data: tuple | None = None,
         step_size: int | None = None,
-        modbus_address: int = None,
+        modbus_address: int | None = None,
         multiplier: float = 1,
         data_processing: int = 0,
         poll_rate: bool = False,

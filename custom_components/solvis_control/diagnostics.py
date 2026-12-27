@@ -1,21 +1,22 @@
-"""
-Diagnostics support for Solvis Device.
+"""Diagnostics support for Solvis Device.
 
-Version: v2.1.3
+Version: v2.1.3 # x-release-please-version
 """
 
 import asyncio
 from typing import Any
 
+from modbus_connection import (
+    ModbusError,
+    ModbusExceptionError,
+    ModbusTcpParams,
+    ModbusUnit,
+)
+
+from custom_components.solvis_control.const import REGISTERS
+from homeassistant.components.modbus.connection import async_get_temporary_unit
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from pymodbus.exceptions import ModbusException, ConnectionException
-from custom_components.solvis_control.const import REGISTERS
-from custom_components.solvis_control.utils.helpers import create_modbus_client
-
-import pymodbus.client as ModbusClient
-
-AsyncModbusTcpClient = ModbusClient.AsyncModbusTcpClient
 
 REGISTER_TYPE_INPUT = "input"
 REGISTER_TYPE_HOLDING = "holding"
@@ -36,17 +37,16 @@ def convert_formats(raw_uint16: int) -> dict[str, Any]:
 
 
 async def _read_registers(
-    client: AsyncModbusTcpClient,
+    client: ModbusUnit,
     register_type: str,
     address: int,
     count: int,
-    slave_id: int,
-):
+) -> list[int]:
     """Read input or holding registers from the Modbus client."""
     if register_type == REGISTER_TYPE_INPUT:
-        return await client.read_input_registers(address=address, count=count, slave=slave_id)
+        return await client.read_input_registers(address=address, count=count)
 
-    return await client.read_holding_registers(address=address, count=count, slave=slave_id)
+    return await client.read_holding_registers(address=address, count=count)
 
 
 def _append_scan_results(
@@ -67,6 +67,7 @@ def _append_scan_results(
 
 
 async def scan_modbus_range(
+    hass: HomeAssistant,
     host: str,
     port: int,
     start_address: int,
@@ -79,6 +80,8 @@ async def scan_modbus_range(
     """Scan a Modbus register range with batched reads and per-register fallback."""
     if end_address < start_address:
         raise ValueError("end_address must be greater than or equal to start_address")
+    if batch_size < 1:
+        raise ValueError("batch_size must be greater than zero")
 
     register_types = []
     if register_type in (REGISTER_TYPE_INPUT, REGISTER_TYPE_BOTH):
@@ -101,7 +104,7 @@ async def scan_modbus_range(
         "errors": [],
     }
 
-    async with create_modbus_client(host=host, port=port) as client:
+    async with async_get_temporary_unit(hass, ModbusTcpParams(host=host, port=port), unit_id=slave_id) as client:
         for current_type in register_types:
             address = start_address
 
@@ -109,8 +112,8 @@ async def scan_modbus_range(
                 count = min(batch_size, end_address - address + 1)
 
                 try:
-                    response = await _read_registers(client, current_type, address, count, slave_id)
-                except (ConnectionException, ModbusException) as exc:
+                    response = await _read_registers(client, current_type, address, count)
+                except ModbusError as exc:
                     results["errors"].append(
                         {
                             "type": current_type,
@@ -121,8 +124,8 @@ async def scan_modbus_range(
                     )
                     response = None
 
-                if response and not response.isError():
-                    _append_scan_results(results["results"], current_type, address, response.registers)
+                if response:
+                    _append_scan_results(results["results"], current_type, address, response)
                 else:
                     for single_address in range(address, address + count):
                         try:
@@ -131,9 +134,8 @@ async def scan_modbus_range(
                                 current_type,
                                 single_address,
                                 1,
-                                slave_id,
                             )
-                        except (ConnectionException, ModbusException) as exc:
+                        except ModbusError as exc:
                             results["errors"].append(
                                 {
                                     "type": current_type,
@@ -144,18 +146,18 @@ async def scan_modbus_range(
                             )
                             single_response = None
 
-                        if single_response and not single_response.isError():
+                        if single_response:
                             _append_scan_results(
                                 results["results"],
                                 current_type,
                                 single_address,
-                                single_response.registers,
+                                single_response,
                             )
 
                         if delay > 0:
                             await asyncio.sleep(delay)
 
-                if response and not response.isError() and delay > 0:
+                if response and delay > 0:
                     await asyncio.sleep(delay)
 
                 address += count
@@ -163,42 +165,37 @@ async def scan_modbus_range(
     return results
 
 
-async def scan_modbus_registers(host: str, port: int, register_type: int) -> dict[str, Any]:
+async def scan_modbus_registers(hass: HomeAssistant, host: str, port: int, register_type: int) -> dict[str, Any]:
     """Scan Modbus registers defined in REGISTERS for the given register type and return their values."""
     addresses = sorted({r.address for r in REGISTERS if r.register == register_type})
     result = {}
 
-    async with AsyncModbusTcpClient(
-        host=host,
-        port=port,
-        timeout=5.0,
-        retries=3,
-        reconnect_delay=1.0,
-        reconnect_delay_max=10.0,
-    ) as client:
+    async with async_get_temporary_unit(hass, ModbusTcpParams(host=host, port=port), unit_id=1) as client:
         for address in addresses:
             try:
                 if register_type == 1:
                     response = await client.read_input_registers(address=address, count=1)
                 else:
                     response = await client.read_holding_registers(address=address, count=1)
-            except ConnectionException as exc:
+            except ModbusExceptionError:
+                result[f"register_{address}"] = "Error"
+                continue
+            except ModbusError as exc:
                 result["error"] = str(exc)
                 continue
 
-            if not response or response.isError():
+            if not response:
                 result[f"register_{address}"] = "Error"
             else:
-                decoder = client.convert_from_registers(response.registers, data_type=client.DATATYPE.INT16, word_order="big")
-                result[f"register_{address}"] = float(decoder)
+                result[f"register_{address}"] = float(convert_formats(response[0])["int16"])
 
     return result
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
-    modbus_data_input = await scan_modbus_registers(entry.data["host"], entry.data["port"], 1)
-    modbus_data_holding = await scan_modbus_registers(entry.data["host"], entry.data["port"], 2)
+    modbus_data_input = await scan_modbus_registers(hass, entry.data["host"], entry.data["port"], 1)
+    modbus_data_holding = await scan_modbus_registers(hass, entry.data["host"], entry.data["port"], 2)
 
     return {
         "entry_data": entry.data,

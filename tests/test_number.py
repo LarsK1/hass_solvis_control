@@ -1,14 +1,14 @@
-"""
-Tests for Solvis Number Entity
+"""Tests for Solvis Number Entity.
 
-Version: v2.1.0
+Version: v2.1.0 # x-release-please-version
 """
+
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
-from custom_components.solvis_control.number import SolvisNumber, async_setup_entry, _LOGGER
-from custom_components.solvis_control.const import CONF_HOST, DATA_COORDINATOR, DOMAIN, DEVICE_VERSION, ModbusFieldConfig
-from homeassistant.helpers.device_registry import DeviceInfo
+
+from custom_components.solvis_control.const import CONF_HOST, DATA_COORDINATOR, DOMAIN
+from custom_components.solvis_control.number import SolvisNumber, async_setup_entry
 
 
 @pytest.fixture

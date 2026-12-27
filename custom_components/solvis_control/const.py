@@ -1,11 +1,11 @@
-"""
-Definition of constants for the Solvis Control integration.
+"""Definition of constants for the Solvis Control integration.
 
-Version: v2.1.3
+Version: v2.1.3 # x-release-please-version
 """
 
 from dataclasses import dataclass
 from enum import IntEnum
+
 from homeassistant.components.sensor import SensorStateClass
 
 DOMAIN = "solvis_control"

@@ -19,7 +19,7 @@ Solvis GmbH is a German manufacturer of innovative and energy-efficient heating 
 
 This integration provides full support for [SolvisControl 3 (SC3)](https://www.solvis.de/solviscontrol/) devices with an enabled Modbus interface, offering seamless integration with Home Assistant.  
 
-[SolvisControl 2 (SC2)](https://www.solvis.de/solvisremote-ben-max/) devices are supported with limitations. SC2 requires a [SolvisRemote](https://www.solvis.de/solvisremote-ben-max/) module for Modbus communication, and functionality is available only from firmware version MA205.  
+[SolvisControl 2 (SC2)](https://www.solvis.de/solvisremote-ben-max/) devices have limited, unverified support. SC2 requires a [SolvisRemote](https://www.solvis.de/solvisremote-ben-max/) module for Modbus communication, and functionality is available only from firmware version MA205.
 
 Older Solvis control units (e.g., SC1) and devices without Modbus support are not compatible.
 
@@ -39,24 +39,29 @@ The version of the network board should not be critical for the functionality of
 
 Some features may depend on the firmware version installed on SC2. As there are some known deviations from documentation and actual firmware implementation, staying on the latest version is recommended, as the integartion is set to deal with these deviations.
 
-The following firmware versions are confirmed to be **fully supported**: 205.08 (latest)<br>
-Other versions may also be compatible, but have **not been tested**.
+Firmware version 205.08 (latest) was supported before the switch to Home Assistant's shared Modbus connection. The current connection behavior has **not been verified on an SC2 device**. Other versions may also be compatible, but have **not been tested**.
 
 If you have information about the compatibility of an unlisted version, or encounter issues with a listed version, feedback is welcome.
 
 ## Known Limitations
+
+The integration uses Home Assistant's shared Modbus connection. To avoid interrupting other consumers of that connection, it no longer reconnects before each SC2 polling cycle. SC2 communication may therefore be unreliable; operation with this change has not been tested on an SC2 device. SC2-specific timing delays remain in place.
+
+Connection timeouts are managed by Home Assistant and may differ from earlier integration versions.
+
+Legacy YAML Modbus hubs and independently opened Modbus clients do not share this connection. Avoid using them against the same device or bus simultaneously, as their requests may conflict.
 
 Due to the wide range of configuration options, system versions, and occasionally unclear documentation, some entity names—especially for less common setups—may be incorrect or misleading.
 Less common configurations include, for example, SolvisMax district heating, separate solid fuel boilers, external boilers, swimming pool heating circuits, or solar thermal systems with east/west-oriented roof surfaces.
 
 If you encounter such cases, we appreciate feedback including a description of the issue and details about your system configuration, so we can take it into account in future versions.
 
+<!-- ha-marketplace:exclude-start -->
 # Installation
-## Using HACS (recommended)
-The easiest way to install this component is using the [Home Assistant Community Store](http://hacs.xyz) by **clicking the badge below**, which adds this repository as a custom repository to your Home Assistant instance:
+## Using Marketplace (recommended)
+The easiest way to install this component is using the HA Marketplace by **clicking the badge below**, which adds this repository as a custom repository to your Home Assistant instance:
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?category=Integration&owner=LarsK1&repository=hass_solvis_control)
-
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=solvis_control)
    2. Click the **Download** button in the lower right corner.
    3. Select the recommended **version**.
    4. **Restart** Home Assistant.
@@ -76,7 +81,11 @@ The easiest way to install this component is using the [Home Assistant Community
       
 </details>
 
+<!-- ha-marketplace:exclude-end -->
 # Prerequisites
+
+Home Assistant 2026.12.0 or newer is required.
+
 ## Configuring the Solvis SC3 Device
 To use this integration, the Solvis device must have Modbus enabled. 
 

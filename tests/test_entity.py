@@ -1,11 +1,12 @@
-"""
-Tests for Solvis Entity
+"""Tests for Solvis Entity.
 
-Version: v2.1.0
+Version: v2.1.0 # x-release-please-version
 """
+
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
+
 from custom_components.solvis_control.entity import SolvisEntity
 from custom_components.solvis_control.utils.helpers import generate_unique_id
 
@@ -68,11 +69,34 @@ def test_entity_initialization(dummy_entity):
     assert dummy_entity.entity_registry_enabled_default is True
     assert dummy_entity.device_info is not None
     assert dummy_entity.supported_version == 1
-    expected_unique_id = generate_unique_id(1, 1, "Test Entity")
+    expected_unique_id = f"dummy_entry_{generate_unique_id(1, 1, 'Test Entity')}"
     assert dummy_entity._attr_unique_id == expected_unique_id
     assert dummy_entity.translation_key == "Test Entity"
     assert dummy_entity.data_processing == 0
     assert dummy_entity.poll_rate is False
+
+
+def test_unique_ids_are_scoped_to_config_entry(mock_coordinator, mock_device_info):
+    """Equivalent entities from separate Solvis entries have distinct registry IDs."""
+    mock_coordinator.config_entry = MagicMock(entry_id="first_entry")
+    first_entity = DummySolvisEntity(
+        mock_coordinator,
+        mock_device_info,
+        "192.0.2.1",
+        "Shared Register",
+        123,
+    )
+    mock_coordinator.config_entry = MagicMock(entry_id="second_entry")
+    second_entity = DummySolvisEntity(
+        mock_coordinator,
+        mock_device_info,
+        "192.0.2.2",
+        "Shared Register",
+        123,
+    )
+
+    assert first_entity.unique_id == "first_entry_123_1_Shared_Register"
+    assert second_entity.unique_id == "second_entry_123_1_Shared_Register"
 
 
 def test_handle_coordinator_update_available(dummy_entity, dummy_coordinator):

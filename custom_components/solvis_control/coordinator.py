@@ -1,27 +1,26 @@
-"""
-Solvis Modbus Data Coordinator
+"""Solvis Modbus Data Coordinator.
 
-Version: v2.1.3
+Version: v2.1.3 # x-release-please-version
 """
 
-import logging
-import struct
-from datetime import timedelta
 import asyncio
+from datetime import timedelta
+import logging
 import re
+import struct
 
-import pymodbus
-from pymodbus.client import AsyncModbusTcpClient
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from modbus_connection import (
+    IllegalDataAddressError,
+    ModbusConnectionError,
+    ModbusError,
+    ModbusTimeoutError,
+)
+
 from homeassistant.helpers import entity_registry as er
-from homeassistant.exceptions import ConfigEntryNotReady
-from pymodbus.exceptions import ConnectionException, ModbusException, ModbusIOException
-from .utils.helpers import conf_options_map_coordinator, should_skip_register, ensure_connected
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
 from .const import (
     CONF_HOST,
-    CONF_PORT,
-    DOMAIN,
-    DEVICE_VERSION,
     CONF_OPTION_1,
     CONF_OPTION_2,
     CONF_OPTION_3,
@@ -34,12 +33,15 @@ from .const import (
     CONF_OPTION_10,
     CONF_OPTION_11,
     CONF_OPTION_12,
-    CONF_OPTION_13,
-    POLL_RATE_SLOW,
+    CONF_PORT,
+    DEVICE_VERSION,
+    DOMAIN,
     POLL_RATE_DEFAULT,
     POLL_RATE_HIGH,
+    POLL_RATE_SLOW,
     REGISTERS,
 )
+from .utils.helpers import should_skip_register
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -112,35 +114,27 @@ class SolvisModbusCoordinator(DataUpdateCoordinator):
         delta_temp = max(warm_water_temp - cold_water_temp, 0)
         return round(volume_flow * 4.186 * delta_temp / 60, 2)
 
+    async def _async_read_register(self, register):
+        """Read a register, retrying only transient connection failures."""
+        read = self.modbus.read_input_registers if register.register == 1 else self.modbus.read_holding_registers
+        retries = 3 if int(self.supported_version) == 2 else 1
+        for attempt in range(retries):
+            try:
+                return await read(address=register.address, count=1)
+            except (ModbusConnectionError, ModbusTimeoutError):
+                _LOGGER.debug("[%s | %s] Retrying read after connection error (%s/%s)", register.name, register.address, attempt + 1, retries)
+        return await read(address=register.address, count=1)
+
     async def _async_update_data(self):
         """Fetches and processes data from the Solvis device."""
 
         _LOGGER.debug("Polling data...")
         parsed_data = {}
 
-        # SC2-devices: reconnect
+        # Preserve the SC2 pre-poll timing without resetting the shared connection.
         if int(self.supported_version) == 2:
-            _LOGGER.debug("SC2-device: Modbus reconnect...")
-
-            try:
-                self.modbus.close()
-                await asyncio.sleep(0.1)
-                connected = await self.modbus.connect()
-                await asyncio.sleep(0.1)
-
-                if not connected:
-                    raise RuntimeError("Modbus (re)connect failed: connect() returned False")
-
-                _LOGGER.debug("SC2-device: Modbus reconnected")
-
-            except (ConnectionException, ModbusIOException, ModbusException) as err:
-                _LOGGER.error("Modbus connect failed: %s", err)
-                raise ConfigEntryNotReady("Solvis Control not reachable. Try again later...") from err
-
-        # check connection
-        if not await ensure_connected(self.modbus):
-            _LOGGER.error("Initial Modbus (re)connect failed, aborting update")
-            raise UpdateFailed("Initial Modbus (re)connect failed")
+            await asyncio.sleep(0.1)
+            await asyncio.sleep(0.1)
 
         for register in REGISTERS:
             _LOGGER.debug(f"[{register.name} | {register.address}] Checking...")
@@ -160,16 +154,16 @@ class SolvisModbusCoordinator(DataUpdateCoordinator):
                     register.poll_time -= self.poll_rate_high  # formerly: self.poll_rate_default
                     _LOGGER.debug(f"[{register.name} | {register.address}] Skipping entity due to slow poll rate. Remaining time: {register.poll_time}s")
                     continue
-                else:  # register.poll_time <= 0:
-                    register.poll_time = self.poll_rate_slow
+                # register.poll_time <= 0:
+                register.poll_time = self.poll_rate_slow
 
             elif register.poll_rate == 0:  # DEFAULT_POLL_GROUP
                 if register.poll_time > 0:
                     register.poll_time -= self.poll_rate_high
                     _LOGGER.debug(f"[{register.name} | {register.address}] Skipping entity due to standard poll rate. Remaining time: {register.poll_time}s")
                     continue
-                else:  # if register.poll_time <= 0:
-                    register.poll_time = self.poll_rate_default
+                # if register.poll_time <= 0:
+                register.poll_time = self.poll_rate_default
 
             entity_id = f"{DOMAIN}.{register.name}"
             entity_registry = er.async_get(self.hass)
@@ -180,60 +174,37 @@ class SolvisModbusCoordinator(DataUpdateCoordinator):
                 _LOGGER.debug(f"[{register.name} | {register.address}] Skipping disabled entity")
                 continue
 
-            # check connection / reconnect
-            if not await ensure_connected(self.modbus):
-                _LOGGER.error(f"[{register.name} | {register.address}] Skipping read: no connection")
-                continue
-
             # READ
             try:
-                # read input registers
-                if register.register == 1:
-                    _LOGGER.debug(f"[{register.name} | {register.address}] Reading input register...")
-                    result = await self.modbus.read_input_registers(address=register.address, count=1)
-
-                # read holding registers
-                else:
-                    _LOGGER.debug(f"[{register.name} | {register.address}] Reading holding register...")
-                    result = await self.modbus.read_holding_registers(address=register.address, count=1)
-
-                # slow down on SC2-devices
-                if int(self.supported_version) == 2:
-                    _LOGGER.debug(f"[{register.name} | {register.address}] Sleep after read (SC2)")
-                    await asyncio.sleep(0.3)
-
-            except (ConnectionException, ModbusIOException, ModbusException) as err:
+                result = await self._async_read_register(register)
+            except IllegalDataAddressError:
+                _LOGGER.warning(f"[{register.name} | {register.address}] Register unavailable on device, skipping read")
+                parsed_data[register.name] = -300
+                continue
+            except ModbusError as err:
                 _LOGGER.error(f"[{register.name} | {register.address}] Exception during read: {err} - skipping read")
                 raise UpdateFailed(f"[{register.name} | {register.address}] Exception during read") from err
 
-            # check for error response
-            if not result or hasattr(result, "isError") and result.isError():
-                if getattr(result, "exception_code", None) == 2:
-                    _LOGGER.warning(f"[{register.name} | {register.address}] Register unavailable on device, skipping read: {result}")
-                    parsed_data[register.name] = -300
-                    continue
-                _LOGGER.error(f"[{register.name} | {register.address}] Modbus error while reading register: {result}")
-                raise UpdateFailed(f"[{register.name} | {register.address}] Modbus error while reading register")
-
-            # check for invalid results
-            if not hasattr(result, "registers") or not result.registers:
+            if not isinstance(result, list) or len(result) != 1:
                 _LOGGER.error(f"[{register.name} | {register.address}] Invalid Modbus response: {result}")
                 raise UpdateFailed(f"[{register.name} | {register.address}] Invalid Modbus response")
 
+            # slow down on SC2-devices
+            if int(self.supported_version) == 2:
+                _LOGGER.debug(f"[{register.name} | {register.address}] Sleep after read (SC2)")
+                await asyncio.sleep(0.3)
+
             # conversion
             try:
-                data_from_register = self.modbus.convert_from_registers(registers=result.registers, data_type=self.modbus.DATATYPE.INT16, word_order="big")
-
-                if register.byte_swap == 1:  # little endian
-                    _LOGGER.debug(f"[{register.name} | {register.address}] Converting to Little Endian: {data_from_register}")
-                    data_from_register = struct.unpack("<h", struct.pack(">h", data_from_register))[0]
+                raw = struct.pack(">H", result[0])
+                data_from_register = struct.unpack("<h" if register.byte_swap == 1 else ">h", raw)[0]
 
                 _LOGGER.debug(f"[{register.name} | {register.address}] Raw value: {data_from_register}")
 
                 value = round(data_from_register * register.multiplier, 2)
                 parsed_data[register.name] = abs(value) if register.absolute_value else value
 
-            except (struct.error, ValueError) as err:
+            except (struct.error, TypeError, ValueError) as err:
                 _LOGGER.error(f"[{register.name} | {register.address}] Data conversion error: {err}")
                 parsed_data[register.name] = -300
                 raise UpdateFailed(f"[{register.name} | {register.address}] Data conversion error") from err

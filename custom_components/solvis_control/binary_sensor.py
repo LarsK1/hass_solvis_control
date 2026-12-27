@@ -1,7 +1,6 @@
-"""
-Solvis Binary Sensor Entity.
+"""Solvis Binary Sensor Entity.
 
-Version: v2.1.3
+Version: v2.1.3 # x-release-please-version
 """
 
 import logging
@@ -14,8 +13,8 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .coordinator import SolvisModbusCoordinator
-from .utils.helpers import async_setup_solvis_entities
 from .entity import SolvisEntity
+from .utils.helpers import async_setup_solvis_entities
 
 _LOGGER = logging.getLogger(__name__)
 

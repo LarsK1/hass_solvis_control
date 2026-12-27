@@ -1,33 +1,21 @@
-"""
-Helper file for various config modules
+"""Helper file for various config modules.
 
-Version: v2.1.3
+Version: v2.1.3 # x-release-please-version
 """
-
-import logging
-import re
-import socket
 
 from decimal import Decimal
-from homeassistant.core import HomeAssistant
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.helpers.entity import DeviceInfo
-from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.entity_registry import async_resolve_entity_id
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+import logging
+import re
+
+from modbus_connection import ModbusConnectionError, ModbusError, ModbusTcpParams
 from scapy.all import ARP, Ether, srp
-from pymodbus.exceptions import ConnectionException, ModbusException
-from pymodbus.client import AsyncModbusTcpClient
 
 from custom_components.solvis_control.const import (
-    CONF_NAME,
-    PORT,
+    CONF_HKR1_NAME,
+    CONF_HKR2_NAME,
+    CONF_HKR3_NAME,
     CONF_HOST,
-    CONF_PORT,
-    DOMAIN,
-    MANUFACTURER,
-    DATA_COORDINATOR,
-    DEVICE_VERSION,
+    CONF_NAME,
     CONF_OPTION_1,
     CONF_OPTION_2,
     CONF_OPTION_3,
@@ -41,16 +29,30 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_11,
     CONF_OPTION_12,
     CONF_OPTION_13,
-    POLL_RATE_SLOW,
-    POLL_RATE_DEFAULT,
-    POLL_RATE_HIGH,
+    DATA_COORDINATOR,
+    DERIVATIVE_SENSORS,
+    DEVICE_VERSION,
+    DOMAIN,
+    MANUFACTURER,
     REGISTERS,
-    CONF_HKR1_NAME,
-    CONF_HKR2_NAME,
-    CONF_HKR3_NAME,
 )
+from homeassistant.components.modbus.connection import async_get_temporary_unit
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 _LOGGER = logging.getLogger(__name__)
+
+_PLATFORM_BY_INPUT_TYPE = {
+    0: "sensor",
+    1: "select",
+    2: "number",
+    3: "switch",
+    4: "binary_sensor",
+    5: "update",
+}
 
 
 def generate_device_info(entry: ConfigEntry, host: str, name: str) -> DeviceInfo:
@@ -85,6 +87,7 @@ def generate_device_info(entry: ConfigEntry, host: str, name: str) -> DeviceInfo
 
 
 async def fetch_modbus_value(
+    hass: HomeAssistant,
     register,
     register_type,
     host: str,
@@ -93,8 +96,7 @@ async def fetch_modbus_value(
     datatype="INT16",
     order="big",
 ) -> int | list[int] | None:
-    """
-    Fetch one or multiple values from the Modbus device.
+    """Fetch one or multiple values from the Modbus device.
     If 'register' is an int, returns a single value.
     If 'register' is a list of ints, returns a list of values.
     """
@@ -108,26 +110,18 @@ async def fetch_modbus_value(
 
     results = []
 
-    async with create_modbus_client(
-        host=host,
-        port=port,
-        device_version=device_version,
-    ) as client:
+    async with async_get_temporary_unit(hass, ModbusTcpParams(host=host, port=port), unit_id=1) as unit:
 
         for reg in registers:
             if register_type == 1:
-                data = await client.read_input_registers(address=reg, count=1)
+                data = await unit.read_input_registers(address=reg, count=1)
             else:
-                data = await client.read_holding_registers(address=reg, count=1)
+                data = await unit.read_holding_registers(address=reg, count=1)
 
-            if not data or not hasattr(data, "registers") or data.isError():
-                raise ModbusException(f"[fetch_modbus_value] Invalid response from Modbus for register {reg} at {host}:{port}")
+            if not isinstance(data, list) or len(data) != 1 or type(data[0]) is not int or not 0 <= data[0] <= 0xFFFF:
+                raise ModbusError(f"[fetch_modbus_value] Invalid response from Modbus for register {reg} at {host}:{port}")
 
-            value = client.convert_from_registers(
-                data.registers,
-                data_type=client.DATATYPE.INT16,
-                word_order=order,
-            )
+            value = data[0] if data[0] < 0x8000 else data[0] - 0x10000
             results.append(value)
 
         return results[0] if single else results
@@ -184,27 +178,70 @@ def get_mac(ip):
     return result[0][1].hwsrc
 
 
-async def remove_old_entities(hass: HomeAssistant, config_entry_id: str, active_entity_ids: set) -> None:
+async def remove_old_entities(
+    hass: HomeAssistant,
+    config_entry_id: str,
+    active_entity_ids: set,
+    platform: str | None = None,
+) -> None:
     """Remove entities from the registry that are not in active_entity_ids."""
 
     entity_registry = er.async_get(hass)
 
-    existing_entity_ids = {entity_entry.unique_id for entity_entry in entity_registry.entities.values() if entity_entry.config_entry_id == config_entry_id}
+    for entity_entry in tuple(entity_registry.entities.values()):
+        if entity_entry.config_entry_id != config_entry_id:
+            continue
+        if platform is not None and getattr(entity_entry, "domain", platform) != platform:
+            continue
+        if entity_entry.unique_id in active_entity_ids:
+            continue
 
-    entities_to_remove = existing_entity_ids - active_entity_ids
+        entity_registry.async_remove(entity_entry.entity_id)
+        _LOGGER.debug(f"Removed old entity: {entity_entry.unique_id} (entity_id: {entity_entry.entity_id})")
 
-    _LOGGER.debug(f"Existing unique_ids: {existing_entity_ids}")
-    _LOGGER.debug(f"Active unique_ids: {active_entity_ids}")
-    _LOGGER.debug(f"Existing but not active unique_ids to remove: {entities_to_remove}")
 
-    for unique_id in entities_to_remove:
-        # entities_to_remove contains unique_id's and not entity_id's,
-        # but we need entity-id's here to get the entity_entries
-        entity_id = async_resolve_entity_id(entity_registry, unique_id)  # resolve unique_id to entity_id
-        entity_entry = entity_registry.entities.get(entity_id)  # get the entity_entry by entity_id
-        if entity_entry:  # check if the entity_entry exists
-            entity_registry.async_remove(entity_entry.entity_id)  # remove by entity_id
-            _LOGGER.debug(f"Removed old entity: {unique_id} (entity_id: {entity_entry.entity_id})")
+def migrate_entity_registry(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
+    """Make Solvis entity registry IDs unique to their config entry."""
+    entity_registry = er.async_get(hass)
+    entry_prefix = f"{config_entry.entry_id}_"
+
+    legacy_ids = {
+        (platform, generate_unique_id(register.address, register.supported_version, register.name)):
+        f"{entry_prefix}{generate_unique_id(register.address, register.supported_version, register.name)}"
+        for register in REGISTERS
+        if (platform := _PLATFORM_BY_INPUT_TYPE.get(register.input_type)) is not None
+    }
+
+    for entity_entry in tuple(entity_registry.entities.values()):
+        if entity_entry.config_entry_id != config_entry.entry_id or entity_entry.platform != DOMAIN:
+            continue
+        if entity_entry.unique_id.startswith(entry_prefix):
+            continue
+
+        new_unique_id = legacy_ids.get((entity_entry.domain, entity_entry.unique_id))
+        if new_unique_id is None and entity_entry.domain == "sensor":
+            for name in DERIVATIVE_SENSORS:
+                if entity_entry.unique_id.endswith(f"_{name}"):
+                    new_unique_id = f"{entry_prefix}{name}"
+                    break
+        if new_unique_id is None:
+            continue
+
+        conflicting_entity_id = entity_registry.async_get_entity_id(
+            entity_entry.domain,
+            DOMAIN,
+            new_unique_id,
+        )
+        if conflicting_entity_id and conflicting_entity_id != entity_entry.entity_id:
+            raise ValueError(
+                f"Cannot migrate {entity_entry.entity_id}: unique ID {new_unique_id} "
+                f"is already registered as {conflicting_entity_id}. Resolve the conflict before retrying setup."
+            )
+
+        entity_registry.async_update_entity(
+            entity_entry.entity_id,
+            new_unique_id=new_unique_id,
+        )
 
 
 def generate_unique_id(modbus_address: int, supported_version: int, name: str) -> str:
@@ -220,25 +257,17 @@ async def write_modbus_value(modbus, address: int, value: int) -> bool:
 
     _LOGGER.debug(f"[write_modbus_value] Using Modbus client: {modbus}")
 
-    if not await ensure_connected(modbus):
-        _LOGGER.error("[write_modbus_value] Cannot connect to Modbus")
-        return False
-
-    _LOGGER.debug("[write_modbus_value] Connected to Modbus device")
-
     try:
-        response = await modbus.write_register(address, value, device_id=1)
-        if response.isError():
-            _LOGGER.error(f"[write_modbus_value] Modbus error response for register {address}: {response}")
-            return False
-
+        if not -32768 <= value <= 65535:
+            raise ValueError(f"Value {value} is outside the 16-bit register range")
+        await modbus.write_register(address, value & 0xFFFF)
         _LOGGER.debug(f"[write_modbus_value] Successfully wrote value {value} to register {address}")
         return True
 
-    except ConnectionException as e:
+    except ModbusConnectionError as e:
         _LOGGER.error(f"[write_modbus_value] Modbus connection error: {e}")
         return False
-    except ModbusException as e:
+    except ModbusError as e:
         _LOGGER.error(f"[write_modbus_value] Modbus error: {e}")
         return False
     except Exception as e:
@@ -247,8 +276,7 @@ async def write_modbus_value(modbus, address: int, value: int) -> bool:
 
 
 def process_coordinator_data(coordinator_data: dict, response_key: str):
-    """
-    Process data from the coordinator for a given response key.
+    """Process data from the coordinator for a given response key.
 
     Returns a tuple (available, value, extra_state_attributes):
     - available: Boolean indicating if data is valid.
@@ -290,8 +318,7 @@ def process_coordinator_data(coordinator_data: dict, response_key: str):
 
 
 def should_skip_register(entry_data: dict, register) -> bool:
-    """
-    Determine whether a register should be skipped based on the config-options and the supported version.
+    """Determine whether a register should be skipped based on the config-options and the supported version.
     Returns True, if the register should be skipped, else False.
     """
     # check config-options
@@ -300,13 +327,11 @@ def should_skip_register(entry_data: dict, register) -> bool:
             _LOGGER.debug(f"[{register.name} | {register.address}] Skipping register because not all conf_options are enabled: {register.conf_option}")
             return True
 
-    else:  # single value
-        if register.conf_option == 0:
-            _LOGGER.debug(f"[{register.name} | {register.address}] conf_option {register.conf_option} allows processing. Continuing...")
-            pass
-        elif not entry_data.get(conf_options_map.get(register.conf_option)):
-            _LOGGER.debug(f"[{register.name} | {register.address}] Skipping register because conf_option {register.conf_option} is not enabled.")
-            return True
+    elif register.conf_option == 0:
+        _LOGGER.debug(f"[{register.name} | {register.address}] conf_option {register.conf_option} allows processing. Continuing...")
+    elif not entry_data.get(conf_options_map.get(register.conf_option)):
+        _LOGGER.debug(f"[{register.name} | {register.address}] Skipping register because conf_option {register.conf_option} is not enabled.")
+        return True
 
     # check supported version
     device_version_str = entry_data.get(DEVICE_VERSION, "")
@@ -333,6 +358,7 @@ async def async_setup_solvis_entities(
     async_add_entities: AddEntitiesCallback,
     entity_cls,
     input_type: int,
+    additional_active_entity_ids: set[str] | None = None,
 ):
     coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
     host = entry.data.get(CONF_HOST)
@@ -401,54 +427,18 @@ async def async_setup_solvis_entities(
         active_entity_ids.add(entity.unique_id)
         _LOGGER.debug(f"Erstellte unique_id: {entity.unique_id}")
 
+    if additional_active_entity_ids:
+        active_entity_ids.update(additional_active_entity_ids)
+
     try:
-        await remove_old_entities(hass, entry.entry_id, active_entity_ids)
+        await remove_old_entities(
+            hass,
+            entry.entry_id,
+            active_entity_ids,
+            _PLATFORM_BY_INPUT_TYPE.get(input_type),
+        )
     except Exception as e:
         _LOGGER.error(f"Error removing old entities: {e}", exc_info=True)
 
     async_add_entities(entities)
     _LOGGER.info(f"Successfully added {len(entities)} entities")
-
-
-async def ensure_connected(client) -> bool:
-    """
-    Ensure the Modbus client is connected.
-    If not, attempt one reconnect and return success state.
-    """
-    if not client.connected:
-        _LOGGER.debug("Modbus client not connected. Reconnecting...")
-        try:
-            await client.connect()
-            _LOGGER.debug("Modbus reconnect successful")
-        except ConnectionException as e:
-            _LOGGER.error(f"Modbus reconnect failed: {e}")
-            return False
-    return True
-
-
-def create_modbus_client(
-    host: str,
-    port: int,
-    device_version: int = None,
-    timeout: float = 2.0,
-    retries: int = 1,
-    reconnect_delay: float = 0.5,
-    reconnect_delay_max: float = 5.0,
-) -> AsyncModbusTcpClient:
-    """Create AsyncModbusTcpClient; for SC2 devices (device_version==2) use slower, more stable defaults."""
-
-    # adjust for SC2
-    if device_version == 2:
-        timeout = 6.0
-        retries = 3
-        reconnect_delay = 1.0
-        reconnect_delay_max = 5.0
-
-    return AsyncModbusTcpClient(
-        host=host,
-        port=port,
-        timeout=timeout,
-        retries=retries,
-        reconnect_delay=reconnect_delay,
-        reconnect_delay_max=reconnect_delay_max,
-    )

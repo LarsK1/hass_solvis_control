@@ -1,21 +1,28 @@
-"""
-Tests for Solvis Binary Sensor Entity
+"""Tests for Solvis Binary Sensor Entity.
 
-Version: v2.1.0
+Version: v2.1.0 # x-release-please-version
 """
+
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
-from homeassistant.core import HomeAssistant
-from custom_components.solvis_control.binary_sensor import SolvisBinarySensor, async_setup_entry, _LOGGER
-from custom_components.solvis_control.const import CONF_HOST, CONF_NAME, DATA_COORDINATOR, DOMAIN, DEVICE_VERSION, POLL_RATE_DEFAULT, POLL_RATE_SLOW, ModbusFieldConfig
-from homeassistant.helpers.device_registry import DeviceInfo
+
+from custom_components.solvis_control.binary_sensor import (
+    SolvisBinarySensor,
+    async_setup_entry,
+)
+from custom_components.solvis_control.const import (
+    CONF_HOST,
+    DATA_COORDINATOR,
+    DOMAIN,
+    ModbusFieldConfig,
+)
 
 
 @pytest.fixture
 def mock_solvis_binary_sensor(mock_coordinator, mock_device_info):
     """Fixture returning a preconfigured SolvisBinarySensor instance."""
-    sensor = SolvisBinarySensor(
+    return SolvisBinarySensor(
         coordinator=mock_coordinator,
         device_info=mock_device_info,
         host="test_host",
@@ -29,7 +36,6 @@ def mock_solvis_binary_sensor(mock_coordinator, mock_device_info):
         supported_version=1,
         modbus_address=1,
     )
-    return sensor
 
 
 def test_sensor_initialization(mock_solvis_binary_sensor):
@@ -82,7 +88,7 @@ async def test_handle_coordinator_update_invalid_data(mock_solvis_binary_sensor)
 
 @pytest.mark.asyncio
 async def test_handle_coordinator_update_diagnostic_bits(mock_solvis_binary_sensor):
-    """Test diagnostic bit extraction for binary sensor (data_processing == 4)"""
+    """Test diagnostic bit extraction for binary sensor (data_processing == 4)."""
     mock_solvis_binary_sensor.hass = MagicMock()
     mock_solvis_binary_sensor.data_processing = 4
     # Set a test value so that first_9_bits becomes 170 ("010101010")
@@ -194,8 +200,8 @@ async def test_async_setup_entry_binary_sensor_existing_entities_handling(hass, 
     hass.data = {DOMAIN: {mock_config_entry.entry_id: {DATA_COORDINATOR: AsyncMock()}}}
     mock_entity_registry = MagicMock()
     mock_entity_registry.entities = {
-        "sensor_1": MagicMock(unique_id="old_1", entity_id="sensor_1", config_entry_id=mock_config_entry.entry_id),
-        "sensor_2": MagicMock(unique_id="old_2", entity_id="sensor_2", config_entry_id=mock_config_entry.entry_id),
+        "sensor_1": MagicMock(unique_id="old_1", entity_id="sensor_1", config_entry_id=mock_config_entry.entry_id, domain="binary_sensor"),
+        "sensor_2": MagicMock(unique_id="old_2", entity_id="sensor_2", config_entry_id=mock_config_entry.entry_id, domain="binary_sensor"),
     }
     mock_entity_registry.async_remove = MagicMock()
 
@@ -222,13 +228,10 @@ async def test_async_setup_entry_binary_sensor_existing_entities_handling(hass, 
 
     with patch("homeassistant.helpers.entity_registry.async_get", return_value=mock_entity_registry):
         with patch("custom_components.solvis_control.utils.helpers.REGISTERS", [register1, register2]):
-            with patch("custom_components.solvis_control.utils.helpers.async_resolve_entity_id") as mock_resolve:
-                with patch("custom_components.solvis_control.utils.helpers._LOGGER.debug") as mock_log_debug:
-                    # Mock async_resolve_entity_id()
-                    mock_resolve.side_effect = lambda reg, uid: f"sensor_{uid[-1]}"
-                    await async_setup_entry(hass, mock_config_entry, MagicMock())
-                    mock_entity_registry.async_remove.assert_any_call("sensor_1")
-                    mock_entity_registry.async_remove.assert_any_call("sensor_2")
-                    assert mock_entity_registry.async_remove.call_count == 2
-                    mock_log_debug.assert_any_call("Removed old entity: old_1 (entity_id: sensor_1)")
-                    mock_log_debug.assert_any_call("Removed old entity: old_2 (entity_id: sensor_2)")
+            with patch("custom_components.solvis_control.utils.helpers._LOGGER.debug") as mock_log_debug:
+                await async_setup_entry(hass, mock_config_entry, MagicMock())
+                mock_entity_registry.async_remove.assert_any_call("sensor_1")
+                mock_entity_registry.async_remove.assert_any_call("sensor_2")
+                assert mock_entity_registry.async_remove.call_count == 2
+                mock_log_debug.assert_any_call("Removed old entity: old_1 (entity_id: sensor_1)")
+                mock_log_debug.assert_any_call("Removed old entity: old_2 (entity_id: sensor_2)")

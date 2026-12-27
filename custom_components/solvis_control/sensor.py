@@ -1,7 +1,6 @@
-"""
-Solvis Sensor Entity.
+"""Solvis Sensor Entity.
 
-Version: v2.1.3
+Version: v2.1.3 # x-release-please-version
 """
 
 import logging
@@ -11,21 +10,28 @@ from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN, CONF_BURNER_POWER_THERMAL_MAX, CONF_NAME, CONF_HOST, DATA_COORDINATOR, DERIVATIVE_SENSORS, STORAGE_TYPE_CONFIG, CONF_OPTION_13
+from .const import (
+    CONF_BURNER_POWER_THERMAL_MAX,
+    CONF_HOST,
+    CONF_NAME,
+    CONF_OPTION_13,
+    DATA_COORDINATOR,
+    DERIVATIVE_SENSORS,
+    DOMAIN,
+    STORAGE_TYPE_CONFIG,
+)
 from .coordinator import SolvisModbusCoordinator
-from .utils.helpers import async_setup_solvis_entities, generate_device_info
 from .entity import SolvisEntity
+from .utils.helpers import async_setup_solvis_entities, generate_device_info
 
 _LOGGER = logging.getLogger(__name__)
 
 
 class SolvisDerivativeSensor(SolvisEntity, SensorEntity):
-    """Computes an derived entity from Solvis Sensor Entities"""
+    """Computes an derived entity from Solvis Sensor Entities."""
 
     def __init__(
         self,
@@ -55,7 +61,7 @@ class SolvisDerivativeSensor(SolvisEntity, SensorEntity):
             poll_rate=False,
         )
 
-        self._attr_unique_id = f"{host}_{name}"
+        self._attr_unique_id = f"{config_entry.entry_id}_{name}"
         self.source_keys = source_keys
 
         self._attr_native_unit_of_measurement = unit
@@ -99,7 +105,7 @@ class SolvisDerivativeSensor(SolvisEntity, SensorEntity):
         _LOGGER.debug(f"volumes from config: {volumes}")
 
         if not volumes or len(volumes) != 3:
-            _LOGGER.debug(f"invalid volumes: return 0")
+            _LOGGER.debug("invalid volumes: return 0")
             return 0.0
 
         v1, v2, v3 = volumes
@@ -135,10 +141,9 @@ class SolvisDerivativeSensor(SolvisEntity, SensorEntity):
             self._attr_native_value = None
             self._attr_extra_state_attributes = {}
             return
-        else:
-            self._attr_native_value = round(combined, self.suggested_display_precision)
-            raw_attrs = {key: self.coordinator.data.get(key) for key in self.source_keys}
-            self._attr_extra_state_attributes = {"raw_values": raw_attrs}
+        self._attr_native_value = round(combined, self.suggested_display_precision)
+        raw_attrs = {key: self.coordinator.data.get(key) for key in self.source_keys}
+        self._attr_extra_state_attributes = {"raw_values": raw_attrs}
 
         self.async_write_ha_state()
 
@@ -149,15 +154,23 @@ class SolvisDerivativeSensor(SolvisEntity, SensorEntity):
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     """Set up Solvis sensor entities."""
+    storage_type = entry.data.get(CONF_OPTION_13)
+    active_derivative_ids = set()
+    if storage_type is not None:
+        for key, cfg in DERIVATIVE_SENSORS.items():
+            required_config_key = cfg.get("required_config_key")
+            if required_config_key and entry.data.get(required_config_key) is None:
+                continue
+            active_derivative_ids.add(f"{entry.entry_id}_{key}")
+
     await async_setup_solvis_entities(
         hass,
         entry,
         async_add_entities,
         entity_cls=SolvisSensor,
         input_type=0,  # sensor
+        additional_active_entity_ids=active_derivative_ids,
     )
-
-    storage_type = entry.data.get(CONF_OPTION_13)
 
     if storage_type is None:
         # create persistent notification
@@ -201,6 +214,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         )
 
     async_add_entities(sdc_instances)
+    return None
 
 
 class SolvisSensor(SolvisEntity, SensorEntity):
