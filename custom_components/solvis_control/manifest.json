@@ -1,7 +1,9 @@
 {
     "domain": "solvis_control",
     "name": "Solvis Control",
+    "categories": ["climate.heat_pumps_air_conditioning", "water.water_treatment"],
     "codeowners": ["@LarsK1"],
+    "connectivity": ["modbus"],
 	"config_flow": true,
 	"dependencies": [],
 	"documentation": "https://github.com/LarsK1/hass_solvis_control/",
@@ -9,7 +11,5 @@
 	"iot_class": "local_polling",
 	"issue_tracker": "https://github.com/LarsK1/hass_solvis_control/issues",
     "requirements": ["pymodbus>=3.8.0", "scapy>=2.6.1"],
-    "version": "3.0.0",
-    "categories": ["climate.heat_pumps_air_conditioning", "water.water_treatment"],
-    "connectivity": ["modbus"]
+    "version": "3.0.0"
   }
