@@ -1,0 +1,8 @@
+[main]
+host = https://www.transifex.com
+
+[o:homeassistant-solvis:p:homeassistant-solvis-plugin:r:5dd1e7458b7fc6988788f55e306a887d]
+file_filter = custom_components/solvis_control/translations/<lang>.json
+source_file = custom_components/solvis_control/translations/de.json
+source_lang = de
+type = KEYVALUEJSON
