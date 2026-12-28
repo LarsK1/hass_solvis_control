@@ -3,8 +3,6 @@
 Version: v2.1.3 # x-release-please-version
 """
 
-"""Solvis integration."""
-
 import json
 import logging
 import os

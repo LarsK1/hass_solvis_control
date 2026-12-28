@@ -633,7 +633,10 @@ class SolvisOptionsFlow(config_entries.OptionsFlow):
                 self.data.update(user_input)
                 validate_poll_rates(self.data)
                 validate_system_products(self.data)
-                apply_system_product_defaults(self.data)
+                defaults = dict(self.data)
+                apply_system_product_defaults(defaults)
+                for key, value in defaults.items():
+                    self.data.setdefault(key, value)
                 return await self.async_step_features()
 
             except vol.Invalid as exc:

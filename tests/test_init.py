@@ -18,6 +18,9 @@ from custom_components.solvis_control import (
 )
 from custom_components.solvis_control.const import (
     CONF_HOST,
+    CONF_HKR1_NAME,
+    CONF_HKR2_NAME,
+    CONF_HKR3_NAME,
     CONF_NAME,
     CONF_OPTION_1,
     CONF_OPTION_2,
@@ -609,6 +612,27 @@ async def test_migrate_version_2_6_preserves_product_selection(hass, extended_co
     assert extended_config_entry.version == 3
     assert extended_config_entry.minor_version == 0
     assert extended_config_entry.data[CONF_SYSTEM_PRODUCTS] == selected_products
+
+
+@pytest.mark.asyncio
+async def test_migrate_version_2_5_preserves_hkr_names(hass, extended_config_entry, monkeypatch):
+    """Test migration from version 2.5 keeps configured heating circuit names."""
+    names = {
+        CONF_HKR1_NAME: "Ground floor",
+        CONF_HKR2_NAME: "First floor",
+        CONF_HKR3_NAME: "Guest room",
+    }
+    extended_config_entry.version = 2
+    extended_config_entry.minor_version = 5
+    extended_config_entry.data.update(names)
+
+    monkeypatch.setattr(hass.config_entries, "async_update_entry", dummy_update_entry)
+    result = await async_migrate_entry(hass, extended_config_entry)
+
+    assert result is True
+    assert extended_config_entry.version == 3
+    assert extended_config_entry.minor_version == 0
+    assert {key: extended_config_entry.data[key] for key in names} == names
 
 
 @pytest.mark.asyncio

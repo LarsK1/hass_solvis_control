@@ -253,6 +253,49 @@ async def test_system_product_defaults_enable_related_components():
     assert flow.data[CONF_OPTION_3] is True
 
 
+@pytest.mark.asyncio
+async def test_system_product_defaults_accept_single_product_string():
+    flow = SolvisConfigFlow()
+    flow.async_step_features = AsyncMock(return_value="features")
+
+    result = await flow.async_step_device(
+        {
+            DEVICE_VERSION: str(SolvisDeviceVersion.SC3),
+            CONF_SYSTEM_PRODUCTS: "solvis_tim_6kw",
+            POLL_RATE_HIGH: 10,
+            POLL_RATE_DEFAULT: 30,
+            POLL_RATE_SLOW: 300,
+        }
+    )
+
+    assert result == "features"
+    assert flow.data[CONF_OPTION_8] is True
+
+
+@pytest.mark.asyncio
+async def test_options_flow_preserves_explicitly_disabled_product_component():
+    config_entry = Mock(
+        entry_id="test_entry_id",
+        data={CONF_SYSTEM_PRODUCTS: ["solvis_tom"], CONF_OPTION_8: False},
+        options={},
+    )
+    flow = SolvisOptionsFlow(config_entry)
+    flow.async_step_features = AsyncMock(return_value="features")
+
+    result = await flow.async_step_device(
+        {
+            DEVICE_VERSION: str(SolvisDeviceVersion.SC3),
+            CONF_SYSTEM_PRODUCTS: ["solvis_tom"],
+            POLL_RATE_HIGH: 10,
+            POLL_RATE_DEFAULT: 30,
+            POLL_RATE_SLOW: 300,
+        }
+    )
+
+    assert result == "features"
+    assert flow.data[CONF_OPTION_8] is False
+
+
 def test_system_products_require_sc3():
     with pytest.raises(config_flow_vol.Invalid):
         validate_system_products(
@@ -316,6 +359,14 @@ def test_storage_type_options_follow_product_compatibility(products, expected_fa
     assert actual_families == set(expected_families)
 
 
+def test_storage_type_options_accept_single_product_string():
+    assert get_storage_type_options("solvis_tim_6kw") == [
+        storage_type
+        for storage_type in STORAGE_TYPE_CONFIG
+        if storage_type.startswith("SolvisMax")
+    ]
+
+
 def test_storage_type_options_keep_all_families_for_unmapped_products():
     assert get_storage_type_options(["unknown_product"]) == list(STORAGE_TYPE_CONFIG)
 
@@ -347,6 +398,14 @@ def test_storage_type_schema_drops_incompatible_existing_selection():
     assert schema({CONF_OPTION_13: "SolvisMax 457 Solo/WP"})[CONF_OPTION_13] == "SolvisMax 457 Solo/WP"
     with pytest.raises(config_flow_vol.Invalid):
         schema({CONF_OPTION_13: "SolvisBen Solo"})
+
+
+def test_storage_type_schema_falls_back_when_products_have_no_common_storage():
+    schema = get_storage_type_schema(
+        {CONF_SYSTEM_PRODUCTS: ["solvis_leo", "solvis_tim_6kw"]}
+    )
+
+    assert schema({})[CONF_OPTION_13] == next(iter(STORAGE_TYPE_CONFIG))
 
 
 def test_solvis_leo_storage_profile_uses_documented_volumes():

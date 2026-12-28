@@ -71,7 +71,22 @@ def test_generate_device_info_includes_selected_solvis_products():
 
     info = helpers.generate_device_info(entry, "192.168.1.100", "TestDevice")
 
-    assert info.model == "Solvis Control 3 (SolvisLeo, SolvisTim 3 kW)"
+    model = info["model"] if isinstance(info, dict) else info.model
+    assert model == "Solvis Control 3 (SolvisLeo, SolvisTim 3 kW)"
+
+
+def test_generate_device_info_accepts_single_selected_product():
+    entry = DummyConfigEntry(
+        {
+            DEVICE_VERSION: 1,
+            CONF_SYSTEM_PRODUCTS: "solvis_leo",
+        }
+    )
+
+    info = helpers.generate_device_info(entry, "192.168.1.100", "TestDevice")
+
+    model = info["model"] if isinstance(info, dict) else info.model
+    assert model == "Solvis Control 3 (SolvisLeo)"
 
 
 def test_generate_device_info_invalid_version():
