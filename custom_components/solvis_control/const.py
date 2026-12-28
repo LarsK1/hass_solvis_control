@@ -382,8 +382,8 @@ REGISTERS = [
     ModbusFieldConfig(  # S17
         name="solar_volume_flow_s17",
         address=33040,
-        unit="l/h",
-        device_class=None,
+        unit="L/h",
+        device_class="volume_flow_rate",
         state_class=SensorStateClass.MEASUREMENT,
         multiplier=1,
         conf_option=3,
@@ -394,8 +394,8 @@ REGISTERS = [
     ModbusFieldConfig(  # S17
         name="solar_volume_flow_s17",
         address=33040,
-        unit="l/min",
-        device_class=None,
+        unit="L/min",
+        device_class="volume_flow_rate",
         state_class=SensorStateClass.MEASUREMENT,
         multiplier=1,
         conf_option=3,
@@ -406,8 +406,8 @@ REGISTERS = [
     ModbusFieldConfig(  # Volumenstrom Warmwasser S18
         name="warm_water_volume_flow_s18",
         address=33041,
-        unit="l/min",
-        device_class=None,
+        unit="L/min",
+        device_class="volume_flow_rate",
         state_class=SensorStateClass.MEASUREMENT,
         supported_version=1,  # SC3
         poll_time=0,
@@ -415,8 +415,8 @@ REGISTERS = [
     ModbusFieldConfig(  # Volumenstrom Warmwasser S18
         name="warm_water_volume_flow_s18",
         address=33041,
-        unit="l/min",
-        device_class=None,
+        unit="L/min",
+        device_class="volume_flow_rate",
         state_class=SensorStateClass.MEASUREMENT,
         supported_version=2,  # SC2
         data_processing=2,
@@ -1506,6 +1506,26 @@ for _circuit, _base_address, _conf_option in (
         for _name, _offset, _unit, _range, _step, _device_class, _multiplier in _VACATION_NUMBER_FIELDS
     )
 
+_SC3_SENSOR_DEVICE_CLASSES = {
+    "°C": "temperature",
+    "K": "temperature_delta",
+    "s": "duration",
+    "min": "duration",
+    "h": "duration",
+    "d": "duration",
+    "L/h": "volume_flow_rate",
+    "L/min": "volume_flow_rate",
+    "bar": "pressure",
+    "V": "voltage",
+    "kW": "power",
+}
+
+
+def _sc3_sensor_device_class(unit: str | None) -> str | None:
+    """Return the Home Assistant device class for a supported SC3 unit."""
+    return _SC3_SENSOR_DEVICE_CLASSES.get(unit)
+
+
 def _sc3_solar_sensor(
     name: str,
     address: int,
@@ -1520,7 +1540,7 @@ def _sc3_solar_sensor(
         name=name,
         address=address,
         unit=unit,
-        device_class=device_class,
+        device_class=device_class or _sc3_sensor_device_class(unit),
         state_class=None,
         multiplier=multiplier,
         register=2,
@@ -1582,7 +1602,7 @@ REGISTERS.extend(
         ("solar_primary_start_delta_t_1", 1792, "K"),
         ("solar_primary_start_delta_t_2", 1793, "K"),
         ("solar_primary_min_pump_runtime", 1794),
-        ("solar_primary_absolute_temp", 1795, "K"),
+        ("solar_primary_absolute_temp", 1795, "K", 1, 0, 0, "temperature"),
         ("solar_primary_target_delta_t", 1796, "K"),
         ("solar_primary_mode", 1797),
         ("solar_primary_regulator_p", 1800, None, 0.01, 2),
@@ -1606,7 +1626,7 @@ def _sc3_warm_water_sensor(
         name=name,
         address=address,
         unit=unit,
-        device_class="temperature" if unit == "°C" else None,
+        device_class=_sc3_sensor_device_class(unit),
         state_class=None,
         multiplier=multiplier,
         register=2,
@@ -1637,9 +1657,9 @@ REGISTERS.extend(
         ("warm_water_buffer_start_delta_burner", 2319, "K"),
         ("warm_water_buffer_stop_delta_burner", 2320, "K"),
         ("warm_water_mixing_min_temp", 2321, "°C"),
-        ("warm_water_flow_min_wss36", 2323, "l/min", 0.1, 1),
-        ("warm_water_flow_mid_wss36", 2324, "l/min", 0.1, 1),
-        ("warm_water_flow_max_wss36", 2325, "l/min", 0.1, 1),
+        ("warm_water_flow_min_wss36", 2323, "L/min", 0.1, 1),
+        ("warm_water_flow_mid_wss36", 2324, "L/min", 0.1, 1),
+        ("warm_water_flow_max_wss36", 2325, "L/min", 0.1, 1),
         ("warm_water_station_selection", 2326),
         ("warm_water_regulator_i1_output", 2327),
         ("warm_water_regulator_i1_time", 2328),
@@ -1674,11 +1694,11 @@ REGISTERS.extend(
         ("warm_water_regulator_d_flow_correction_limit", 2357),
         ("warm_water_regulator_i_correction_max", 2358),
         ("warm_water_output_min_wss24", 2359, "%", 0.25, 2),
-        ("warm_water_flow_min_wss24", 2360, "l/min", 0.1, 1),
+        ("warm_water_flow_min_wss24", 2360, "L/min", 0.1, 1),
         ("warm_water_output_mid_wss24", 2361, "%", 0.25, 2),
-        ("warm_water_flow_mid_wss24", 2362, "l/min", 0.1, 1),
+        ("warm_water_flow_mid_wss24", 2362, "L/min", 0.1, 1),
         ("warm_water_output_max_wss24", 2363, "%", 0.25, 2),
-        ("warm_water_flow_max_wss24", 2364, "l/min", 0.1, 1),
+        ("warm_water_flow_max_wss24", 2364, "L/min", 0.1, 1),
         ("warm_water_flow_regulator_i_dynamic_1", 2365, "%"),
         ("warm_water_flow_regulator_i_dynamic_2", 2366, "%"),
         ("warm_water_flow_regulator_i_max_adjustment", 2367),

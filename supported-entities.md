@@ -32,8 +32,8 @@
 | 33037     | Temp S14                                       |                    |           |              |                           |     | 0,1 °C |                          |
 | 33038     | Temp S15                                       | 0.1                | 0         | 0            |                           |     | 0,1 °C |                          |
 | 33039     | Temp S16                                       | 1.0                | 0         | 2            |                           |     | 0,1 °C |                          |
-| 33040     | Volumenstrom S17                               | 0.9                | 0         | 3            |                           |     | l/min  |                          |
-| 33041     | Volumenstrom S18                               | 0.1                | 0         | 0            |                           |     | l/min  |                          |
+| 33040     | Volumenstrom S17                               | 0.9                | 0         | 3            |                           |     |        | L/h (SC3); L/min (SC2)   |
+| 33041     | Volumenstrom S18                               | 0.1                | 0         | 0            |                           |     |        | L/min                    |
 | 33042     | Analog In 1                                    |                    |           |              |                           |     |        | 0,1 V                    |
 | 33043     | Analog In 2                                    |                    |           |              |                           |     |        | 0,1 V                    |
 | 33044     | Analog In 3                                    |                    |           |              |                           |     |        | 0,1 V                    |
@@ -559,9 +559,9 @@ Die folgenden 85 lesbaren, bislang nicht als Entitäten umgesetzten Warmwasserre
 | 2319 | `warm_water_buffer_start_delta_burner` | WW-Puffer Startdifferenz Brenner | K | |
 | 2320 | `warm_water_buffer_stop_delta_burner` | WW-Puffer Abschaltdifferenz Brenner | K | |
 | 2321 | `warm_water_mixing_min_temp` | WW Mindesttemperatur Vermischung | °C | |
-| 2323 | `warm_water_flow_min_wss36` | WW-DFG Mindestdurchfluss WWS36 | l/min | Rohwert × 0,1 |
-| 2324 | `warm_water_flow_mid_wss36` | WW-DFG mittlerer Durchfluss WWS36 | l/min | Rohwert × 0,1 |
-| 2325 | `warm_water_flow_max_wss36` | WW-DFG maximaler Durchfluss WWS36 | l/min | Rohwert × 0,1 |
+| 2323 | `warm_water_flow_min_wss36` | WW-DFG Mindestdurchfluss WWS36 | L/min | Rohwert × 0,1 |
+| 2324 | `warm_water_flow_mid_wss36` | WW-DFG mittlerer Durchfluss WWS36 | L/min | Rohwert × 0,1 |
+| 2325 | `warm_water_flow_max_wss36` | WW-DFG maximaler Durchfluss WWS36 | L/min | Rohwert × 0,1 |
 | 2326 | `warm_water_station_selection` | WW Stationsauswahl | – | Tabellenmaximum 3, ParamDB-Maximum 6 |
 | 2327 | `warm_water_regulator_i1_output` | WW-Regler I1 Leistung | – | Quelle: 1 # |
 | 2328 | `warm_water_regulator_i1_time` | WW-Regler I1 Zeit | – | REGEL_I1_ZEIT, Quelle: 1 #; nicht „Nachheizungsstart“ |
@@ -596,11 +596,11 @@ Die folgenden 85 lesbaren, bislang nicht als Entitäten umgesetzten Warmwasserre
 | 2357 | `warm_water_regulator_d_flow_correction_limit` | WW-Regler D-Korrektur / Durchflussregler | – | Quelle: 1 #; Bezeichnung in Quelldatenbank und ParamDB weicht ab |
 | 2358 | `warm_water_regulator_i_correction_max` | WW-Regler I-Korrektur Maximum | – | Quelle: 1 #; Bezeichnung in Quelldatenbank und ParamDB weicht ab |
 | 2359 | `warm_water_output_min_wss24` | WW-DFG Mindestleistung WWS24 | % | Rohwert × 0,25 |
-| 2360 | `warm_water_flow_min_wss24` | WW-DFG Mindestdurchfluss WWS24 | l/min | Rohwert × 0,1 |
+| 2360 | `warm_water_flow_min_wss24` | WW-DFG Mindestdurchfluss WWS24 | L/min | Rohwert × 0,1 |
 | 2361 | `warm_water_output_mid_wss24` | WW-DFG mittlere Leistung WWS24 | % | Rohwert × 0,25 |
-| 2362 | `warm_water_flow_mid_wss24` | WW-DFG mittlerer Durchfluss WWS24 | l/min | Rohwert × 0,1 |
+| 2362 | `warm_water_flow_mid_wss24` | WW-DFG mittlerer Durchfluss WWS24 | L/min | Rohwert × 0,1 |
 | 2363 | `warm_water_output_max_wss24` | WW-DFG maximale Leistung WWS24 | % | Rohwert × 0,25 |
-| 2364 | `warm_water_flow_max_wss24` | WW-DFG maximaler Durchfluss WWS24 | l/min | Rohwert × 0,1 |
+| 2364 | `warm_water_flow_max_wss24` | WW-DFG maximaler Durchfluss WWS24 | L/min | Rohwert × 0,1 |
 | 2365 | `warm_water_flow_regulator_i_dynamic_1` | WW-DFG I-Dynamik 1 | % | |
 | 2366 | `warm_water_flow_regulator_i_dynamic_2` | WW-DFG I-Dynamik 2 | % | |
 | 2367 | `warm_water_flow_regulator_i_max_adjustment` | WW-DFG I-Maximalanpassung | – | Quelle: 1 # |

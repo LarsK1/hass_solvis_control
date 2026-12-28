@@ -778,6 +778,35 @@ def test_sc3_warm_water_registers_are_named_disabled_sensors():
     assert warm_water_registers[2387].unit is None
 
 
+def test_sensor_device_classes_match_supported_measurement_units():
+    """Check device classes and canonical units for added SC3 measurements."""
+    registers_by_address = {
+        (register.address, register.supported_version): register
+        for register in REGISTERS
+    }
+    expected = {
+        (1282, 1): ("K", "temperature_delta"),
+        (1305, 1): ("bar", "pressure"),
+        (1307, 1): ("V", "voltage"),
+        (1547, 1): ("s", "duration"),
+        (1795, 1): ("K", "temperature"),
+        (2306, 1): ("K", "temperature_delta"),
+        (2307, 1): ("s", "duration"),
+        (2313, 1): ("°C", "temperature"),
+        (2323, 1): ("L/min", "volume_flow_rate"),
+        (2391, 1): ("kW", "power"),
+        (33040, 1): ("L/h", "volume_flow_rate"),
+        (33040, 2): ("L/min", "volume_flow_rate"),
+        (33041, 1): ("L/min", "volume_flow_rate"),
+        (33041, 2): ("L/min", "volume_flow_rate"),
+    }
+
+    for key, (unit, device_class) in expected.items():
+        register = registers_by_address[key]
+        assert register.unit == unit
+        assert register.device_class == device_class
+
+
 def test_should_skip_register_invalid_device_version():
     entry_data = {DEVICE_VERSION: "invalid", CONF_OPTION_1: True}
     reg = DummyRegister("sensor", 10, 0, 2)  # supported_version=2
