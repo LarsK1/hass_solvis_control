@@ -1,0 +1,37 @@
+{
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "versioning": "prerelease",
+      "bump-minor-pre-major": true,
+      "prerelease-type": "beta",
+      "draft": true,
+      "prerelease": true,
+      "always-update": true,
+      "release-search-depth": 400,
+      "commit-search-depth": 500,
+      "sequential-calls": true,
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "custom_components/solvis_control/manifest.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "toml",
+          "path": "pyproject.toml",
+          "jsonpath": "$.project.version"
+        },
+        {
+          "type": "generic",
+          "path": "version.txt"
+        },
+        {
+          "type": "generic",
+          "path": "**/*.py",
+          "glob": true
+        }
+      ]
+    }
+  }
+}
