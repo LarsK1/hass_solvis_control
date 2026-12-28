@@ -35,5 +35,4 @@ jobs:
           TX_TOKEN: ${{ secrets.TX_TOKEN }}
         run: |
           # -s = source (de.json), -t = translations (<lang>.json)
-          # --no-interactive verhindert Hänger in CI
-          tx push -s -t --no-interactive
+          tx push -s -t
