@@ -4,6 +4,8 @@ Version: v2.1.0 # x-release-please-version
 """
 
 import asyncio
+import json
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, call
 
 from modbus_connection import ModbusConnectionError, ModbusError, ModbusTcpParams
@@ -627,41 +629,17 @@ def test_sc3_solar_and_vacation_numbers_are_supported():
         1543,
         1798,
         1799,
-        2870,
-        2871,
-        2872,
-        2873,
-        2880,
-        2881,
-        2882,
-        2883,
-        3126,
-        3127,
-        3128,
-        3129,
-        3136,
-        3137,
-        3138,
-        3139,
-        3382,
-        3383,
-        3384,
-        3385,
-        3392,
-        3393,
-        3394,
-        3395,
-    }
+    } | set(range(2852, 2860)) | set(range(3108, 3116)) | set(range(3364, 3372))
     supported_registers = [registers[address] for address in expected_addresses]
 
     assert all(register.input_type == 2 for register in supported_registers)
     assert all(register.register == 2 for register in supported_registers)
     assert all(register.supported_version == 1 for register in supported_registers)
     assert all(register.poll_rate == 1 for register in supported_registers)
-    assert registers[2872].multiplier == 0.25
-    assert registers[2872].range_data == (0, 23.75)
-    assert registers[3126].conf_option == 1
-    assert registers[3382].conf_option == 2
+    assert registers[2854].multiplier == 0.25
+    assert registers[2854].range_data == (0, 23.75)
+    assert registers[3108].conf_option == 1
+    assert registers[3364].conf_option == 2
 
 
 def test_sc3_raw_registers_are_available_and_disabled_by_default():
@@ -671,8 +649,8 @@ def test_sc3_raw_registers_are_available_and_disabled_by_default():
     ]
     addresses = {register.address for register in raw_registers}
 
-    assert len(raw_registers) == 713
-    assert len(addresses) == 713
+    assert len(raw_registers) == 608
+    assert len(addresses) == 608
     assert addresses.isdisjoint(
         register.address
         for register in REGISTERS
@@ -776,6 +754,171 @@ def test_sc3_warm_water_registers_are_named_disabled_sensors():
     assert warm_water_registers[2367].unit is None
     assert warm_water_registers[2385].unit is None
     assert warm_water_registers[2387].unit is None
+
+
+def test_sc3_heating_circuit_registers_are_named_with_units():
+    """Check all HKR1-3 registers are represented by meaningful entities."""
+    circuit_bases = {1: (2816, 0), 2: (3072, 1), 3: (3328, 2)}
+    expected_sensor_names = {
+        "status_raw",
+        "room_influence",
+        "start_overshoot",
+        "preheat_time",
+        "flow_temp_max",
+        "flow_temp_min",
+        "offset",
+        "offset_correction",
+        "averaging_period",
+        "room_temp_shutoff_enabled",
+        "room_temp_shutoff_hysteresis",
+        "outdoor_temp_max_shutoff_enabled",
+        "outdoor_temp_max",
+        "outdoor_temp_max_shutoff_hysteresis",
+        "outdoor_temp_min_shutoff_enabled",
+        "outdoor_temp_min",
+        "outdoor_temp_min_shutoff_hysteresis",
+        "frost_outdoor_temp",
+        "frost_room_temp",
+        "mixer_total_runtime",
+        "mixer_cycle_time",
+        "mixer_runtime_factor",
+        "day_temp_time_limit",
+        "day_duration_time_limit",
+        "setback_temp_time_limit",
+        "setback_duration_time_limit",
+        "mixer_start_phase",
+    }
+    expected_sensor_addresses = {
+        address
+        for base, _conf_option in circuit_bases.values()
+        for address in ({base} | set(range(base + 11, base + 36)) | {base + 44})
+    }
+    sensor_registers = {
+        register.address: register
+        for register in REGISTERS
+        if register.supported_version == 1
+        and register.address in expected_sensor_addresses
+    }
+
+    assert set(sensor_registers) == expected_sensor_addresses
+    assert len(sensor_registers) == 81
+    for circuit, (_base, conf_option) in circuit_bases.items():
+        circuit_registers = {
+            register.name.removeprefix(f"hkr{circuit}_"): register
+            for register in sensor_registers.values()
+            if register.name.startswith(f"hkr{circuit}_")
+        }
+        assert set(circuit_registers) == expected_sensor_names
+        assert all(register.conf_option == conf_option for register in circuit_registers.values())
+        assert all(register.register == 2 for register in circuit_registers.values())
+        assert all(register.poll_rate == 1 for register in circuit_registers.values())
+        assert all(register.enabled_by_default is False for register in circuit_registers.values())
+        assert all(register.entity_category == "diagnostic" for register in circuit_registers.values())
+        assert all(register.input_type in (0, 4) for register in circuit_registers.values())
+        assert all(not register.name.startswith("sc3_register_") for register in circuit_registers.values())
+
+    binary_sensor_names = {
+        f"hkr{circuit}_{suffix}"
+        for circuit in circuit_bases
+        for suffix in (
+            "room_temp_shutoff_enabled",
+            "outdoor_temp_max_shutoff_enabled",
+            "outdoor_temp_min_shutoff_enabled",
+        )
+    }
+    assert {
+        register.name
+        for register in sensor_registers.values()
+        if register.input_type == 4
+    } == binary_sensor_names
+
+    expected_number_addresses = {
+        f"hkr{circuit}_{name}": base + offset
+        for circuit, (base, _conf_option) in circuit_bases.items()
+        for name, offset in (
+            ("vacation_home_temp", 36),
+            ("vacation_home_duration", 37),
+            ("vacation_home_heating_start", 38),
+            ("vacation_home_heating_stop", 39),
+            ("vacation_away_temp", 40),
+            ("vacation_away_return_day", 41),
+            ("vacation_away_return_month", 42),
+            ("vacation_away_return_year", 43),
+        )
+    }
+    numbers_by_name = {
+        register.name: register
+        for register in REGISTERS
+        if register.supported_version == 1 and register.name in expected_number_addresses
+    }
+    assert {
+        name: register.address for name, register in numbers_by_name.items()
+    } == expected_number_addresses
+    assert numbers_by_name["hkr1_vacation_home_heating_start"].unit == "h"
+    assert numbers_by_name["hkr1_vacation_home_heating_start"].multiplier == 0.25
+    assert numbers_by_name["hkr1_vacation_home_heating_start"].step_size == 0.25
+    assert not {
+        register.address
+        for register in REGISTERS
+        if register.address in {2870, 2871, 2872, 2873, 2880, 2881, 2882, 2883}
+    }
+
+    expected_units_and_classes = {
+        "hkr1_status_raw": (None, None, 1),
+        "hkr1_room_influence": ("%", None, 1),
+        "hkr1_preheat_time": ("min", "duration", 1),
+        "hkr1_flow_temp_max": ("°C", "temperature", 1),
+        "hkr1_offset": ("K", "temperature_delta", 1),
+        "hkr1_mixer_total_runtime": ("s", "duration", 1),
+        "hkr1_mixer_runtime_factor": ("s/K", None, 0.1),
+        "hkr1_day_duration_time_limit": ("h", "duration", 1),
+        "hkr1_mixer_start_phase": ("s", "duration", 1),
+    }
+    registers_by_name = {register.name: register for register in sensor_registers.values()}
+    for name, (unit, device_class, multiplier) in expected_units_and_classes.items():
+        register = registers_by_name[name]
+        assert register.unit == unit
+        assert register.device_class == device_class
+        assert register.multiplier == multiplier
+    assert registers_by_name["hkr1_status_raw"].raw_unsigned is True
+
+
+def test_sc3_heating_circuit_entities_are_documented_and_translated():
+    """Check every new SC3 HKR entity is in docs, polling, and all locales."""
+    hkr_addresses = {
+        address
+        for base in (2816, 3072, 3328)
+        for address in {base} | set(range(base + 11, base + 45))
+    }
+    hkr_registers = [
+        register
+        for register in REGISTERS
+        if register.supported_version == 1 and register.address in hkr_addresses
+    ]
+    translation_path = (
+        Path(__file__).parent.parent
+        / "custom_components"
+        / "solvis_control"
+        / "translations"
+    )
+    translations = [
+        json.loads(path.read_text(encoding="utf-8"))["entity"]
+        for path in translation_path.glob("*.json")
+    ]
+    supported_entities = (Path(__file__).parent.parent / "supported-entities.md").read_text(
+        encoding="utf-8"
+    )
+    polling_groups = (Path(__file__).parent.parent / "polling-groups.md").read_text(
+        encoding="utf-8"
+    )
+
+    assert len(hkr_registers) == 105
+    assert len(translations) == 4
+    for register in hkr_registers:
+        platform = {0: "sensor", 2: "number", 4: "binary_sensor"}[register.input_type]
+        assert all(register.name in entities[platform] for entities in translations)
+        assert register.name in supported_entities
+        assert register.name in polling_groups
 
 
 def test_sensor_device_classes_match_supported_measurement_units():
