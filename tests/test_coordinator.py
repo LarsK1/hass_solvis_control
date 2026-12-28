@@ -16,7 +16,7 @@ from modbus_connection import (
 )
 import pytest
 
-from custom_components.solvis_control.const import DEVICE_VERSION, DOMAIN
+from custom_components.solvis_control.const import DEVICE_VERSION
 from custom_components.solvis_control.coordinator import (
     SolvisModbusCoordinator,
     _parse_version_parts,
@@ -393,14 +393,61 @@ async def test_skip_disabled_entity(dummy_coordinator, monkeypatch):
         byte_swap=0,
     )
     monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [dummy_register])
-    dummy_registry = DummyEntityRegistry({"entity.one": DummyEntity("unique_1", "entity.one", disabled=True)})
-    entity_id = f"{DOMAIN}.{dummy_register.name}"
-    dummy_registry.entities = {entity_id: MagicMock(disabled=True)}
+    entity = DummyEntity(
+        "dummy_entry_500_1_disabled_sensor",
+        "sensor.disabled_sensor",
+        disabled=True,
+    )
+    dummy_registry = DummyEntityRegistry({entity.entity_id: entity})
     monkeypatch.setattr(er, "async_get", lambda hass: dummy_registry)
     data = await dummy_coordinator._async_update_data()
 
     assert dummy_register.name not in data
     dummy_coordinator.modbus.read_input_registers.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_skip_disabled_entity_without_config_entry_id(monkeypatch):
+    dummy_register = DummyRegister(
+        name="disabled_sensor",
+        address=500,
+        conf_option=0,
+        supported_version=1,
+        poll_rate=0,
+        poll_time=0,
+        reg=1,
+        multiplier=1.0,
+        absolute_value=False,
+        byte_swap=0,
+    )
+    monkeypatch.setattr(
+        "custom_components.solvis_control.coordinator.REGISTERS", [dummy_register]
+    )
+    modbus = MagicMock(spec_set=ModbusUnit)
+    config_entry = DummyConfigEntry()
+    config_entry.runtime_data["modbus"] = modbus
+    config_entry.entry_id = ""
+    coordinator = object.__new__(SolvisModbusCoordinator)
+    coordinator.config_entry = config_entry
+    coordinator.hass = MagicMock()
+    coordinator.modbus = modbus
+    coordinator.supported_version = config_entry.data[DEVICE_VERSION]
+    coordinator.poll_rate_high = config_entry.data["poll_rate_high"]
+    coordinator.poll_rate_default = config_entry.data["poll_rate_default"]
+    coordinator.poll_rate_slow = config_entry.data["poll_rate_slow"]
+    coordinator.data = None
+    entity = DummyEntity(
+        "500_1_disabled_sensor",
+        "sensor.disabled_sensor",
+        disabled=True,
+    )
+    dummy_registry = DummyEntityRegistry({entity.entity_id: entity})
+    monkeypatch.setattr(er, "async_get", lambda hass: dummy_registry)
+
+    data = await coordinator._async_update_data()
+
+    assert dummy_register.name not in data
+    modbus.read_input_registers.assert_not_awaited()
 
 
 @pytest.mark.asyncio
