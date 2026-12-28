@@ -101,6 +101,7 @@ class ModbusFieldConfig:
     # 2: special conversion for S18 on SC2, register 33041
     # 3: special conversion for S17 on SC2, register 33040
     # 4: special conversion for digin_error, register 33045
+    # 5: convert minutes since midnight to HH:MM for SC3 solar time windows
 
     supported_version: int = 0
     # Supported Version
@@ -116,6 +117,8 @@ class ModbusFieldConfig:
     byte_swap: int = 0
     # endianness (byte_order)
     # 0: big endian (default), 1: little endian
+
+    raw_unsigned: bool = False
 
     suggested_precision: int | None = 1
 
@@ -1431,6 +1434,247 @@ REGISTERS = [
         input_type=2,
     ),
 ]
+
+
+def _sc3_number_field(
+    name: str,
+    address: int,
+    unit: str | None,
+    range_data: tuple[float | int, float | int],
+    *,
+    conf_option: int = 0,
+    device_class: str | None = None,
+    multiplier: float = 1,
+    step_size: float = 1,
+) -> ModbusFieldConfig:
+    """Create a writable SC3-only holding-register number."""
+    return ModbusFieldConfig(
+        name=name,
+        address=address,
+        unit=unit,
+        device_class=device_class,
+        state_class=SensorStateClass.MEASUREMENT,
+        multiplier=multiplier,
+        register=2,
+        edit=True,
+        range_data=range_data,
+        step_size=step_size,
+        conf_option=conf_option,
+        input_type=2,
+        supported_version=1,
+        poll_rate=1,
+    )
+
+
+REGISTERS.extend(
+    _sc3_number_field(name, address, "%", (0, 100), conf_option=3)
+    for name, address in (
+        ("solar_primary_pump_speed_max", 1542),
+        ("solar_primary_pump_speed_min", 1543),
+        ("solar_secondary_pump_speed_max", 1798),
+        ("solar_secondary_pump_speed_min", 1799),
+    )
+)
+
+_VACATION_NUMBER_FIELDS = (
+    ("vacation_home_temp", 0, "°C", (0, 30), 1, "temperature", 1),
+    ("vacation_home_duration", 1, "d", (0, 31), 1, None, 1),
+    ("vacation_home_heating_start", 2, "h", (0, 23.75), 0.25, None, 0.25),
+    ("vacation_home_heating_stop", 3, "h", (0, 23.75), 0.25, None, 0.25),
+    ("vacation_away_temp", 10, "°C", (0, 30), 1, "temperature", 1),
+    ("vacation_away_return_day", 11, None, (1, 31), 1, None, 1),
+    ("vacation_away_return_month", 12, None, (1, 12), 1, None, 1),
+    ("vacation_away_return_year", 13, None, (2006, 2099), 1, None, 1),
+)
+
+for _circuit, _base_address, _conf_option in (
+    ("hkr1", 2870, 0),
+    ("hkr2", 3126, 1),
+    ("hkr3", 3382, 2),
+):
+    REGISTERS.extend(
+        _sc3_number_field(
+            f"{_circuit}_{_name}",
+            _base_address + _offset,
+            _unit,
+            _range,
+            conf_option=_conf_option,
+            device_class=_device_class,
+            multiplier=_multiplier,
+            step_size=_step,
+        )
+        for _name, _offset, _unit, _range, _step, _device_class, _multiplier in _VACATION_NUMBER_FIELDS
+    )
+
+def _sc3_solar_sensor(
+    name: str,
+    address: int,
+    unit: str | None = None,
+    multiplier: float = 1,
+    precision: int = 0,
+    data_processing: int = 0,
+    device_class: str | None = None,
+) -> ModbusFieldConfig:
+    """Create a disabled SC3-only diagnostic sensor for a solar register."""
+    return ModbusFieldConfig(
+        name=name,
+        address=address,
+        unit=unit,
+        device_class=device_class,
+        state_class=None,
+        multiplier=multiplier,
+        register=2,
+        entity_category="diagnostic",
+        enabled_by_default=False,
+        conf_option=3,
+        supported_version=1,
+        poll_rate=1,
+        data_processing=data_processing,
+        suggested_precision=precision,
+    )
+
+
+REGISTERS.extend(
+    _sc3_solar_sensor(*field)
+    for field in (
+        ("solar_switch_value", 1280),
+        ("solar_collector_max_temp", 1281, "°C", 1, 0, 0, "temperature"),
+        ("solar_collector_max_hysteresis", 1282, "K"),
+        ("solar_reference_hysteresis", 1283, "K"),
+        ("solar_limit_hysteresis", 1284, "K"),
+        ("solar_tube_start_window_1", 1285, None, 1, 0, 5),
+        ("solar_tube_stop_window_1", 1286, None, 1, 0, 5),
+        ("solar_tube_runtime", 1287, "s"),
+        ("solar_tube_start_interval", 1288, "min"),
+        ("solar_tube_interval_factor", 1289, None, 0.1, 1),
+        ("solar_antifreeze_fraction", 1290, "%"),
+        ("solar_heat_meter_pulses_per_liter", 1291, "pulse/L"),
+        ("solar_collector_2_shutdown_delta", 1292, "K"),
+        ("solar_collector_2_shutdown_hysteresis", 1293, "K"),
+        ("solar_surplus_activation_temp", 1294, "°C", 1, 0, 0, "temperature"),
+        ("solar_surplus_heating_circuits_mask", 1295),
+        ("solar_tube_start_window_2", 1296, None, 1, 0, 5),
+        ("solar_tube_stop_window_2", 1297, None, 1, 0, 5),
+        ("solar_parameter_1298_unidentified", 1298),
+        ("solar_surplus_shutdown_sensor", 1299),
+        ("solar_surplus_shutdown_delta", 1300, "K"),
+        ("solar_delta_t_period", 1301, "min"),
+        ("solar_delta_t_sensor_s8_s3", 1302, "K"),
+        ("solar_reference_max_temp", 1303, "°C", 1, 0, 0, "temperature"),
+        ("solar_limit_temp", 1304, "°C", 1, 0, 0, "temperature"),
+        ("solar_pressure_min", 1305, "bar", 0.1, 1, 0, "pressure"),
+        ("solar_pressure_min_calibration_point", 1306, "bar", 0.1, 1, 0, "pressure"),
+        ("solar_pressure_min_voltage", 1307, "V", 0.1, 1, 0, "voltage"),
+        ("solar_pressure_max_calibration_point", 1308, "bar", 0.1, 1, 0, "pressure"),
+        ("solar_pressure_max_voltage", 1309, "V", 0.1, 1, 0, "voltage"),
+        ("solar_tube_post_stagnation_flush", 1310, "min"),
+        ("solar_secondary_start_delta_t_1", 1536, "K"),
+        ("solar_secondary_start_delta_t_2", 1537, "K"),
+        ("solar_secondary_heating_hysteresis", 1538, "K"),
+        ("solar_secondary_hot_water_hysteresis", 1539, "K"),
+        ("solar_secondary_target_delta_t", 1540, "K"),
+        ("solar_secondary_mode", 1541),
+        ("solar_secondary_regulator_p", 1544, None, 0.01, 2),
+        ("solar_secondary_regulator_i", 1545, None, 0.001, 3),
+        ("solar_secondary_regulator_d", 1546, None, 0.01, 2),
+        ("solar_secondary_max_startup_time", 1547, "s"),
+        ("solar_secondary_min_shutdown_criteria_time", 1548, "s"),
+        ("solar_primary_start_delta_t_1", 1792, "K"),
+        ("solar_primary_start_delta_t_2", 1793, "K"),
+        ("solar_primary_min_pump_runtime", 1794),
+        ("solar_primary_absolute_temp", 1795, "K"),
+        ("solar_primary_target_delta_t", 1796, "K"),
+        ("solar_primary_mode", 1797),
+        ("solar_primary_regulator_p", 1800, None, 0.01, 2),
+        ("solar_primary_regulator_i", 1801, None, 0.001, 3),
+        ("solar_primary_regulator_d", 1802, None, 0.01, 2),
+        ("solar_primary_max_startup_time", 1803, "s"),
+        ("solar_primary_min_shutdown_criteria_time", 1804, "s"),
+    )
+)
+
+_SC3_RAW_REGISTER_RANGES = (
+    (3, 8),
+    (10, 14),
+    (19, 26),
+    (28, 33),
+    (256, 270),
+    (272, 325),
+    (512, 513),
+    (768, 786),
+    (788, 811),
+    (816, 818),
+    (826, 827),
+    (829, 834),
+    (840, 848),
+    (850, 850),
+    (854, 857),
+    (870, 872),
+    (876, 889),
+    (891, 950),
+    (952, 988),
+    (1032, 1044),
+    (1280, 1310),
+    (1536, 1541),
+    (1544, 1548),
+    (1792, 1797),
+    (1800, 1804),
+    (2048, 2048),
+    (2050, 2054),
+    (2306, 2313),
+    (2315, 2327),
+    (2328, 2328),
+    (2329, 2391),
+    (2560, 2567),
+    (2816, 2816),
+    (2826, 2831),
+    (2832, 2832),
+    (2833, 2860),
+    (3072, 3072),
+    (3082, 3087),
+    (3088, 3088),
+    (3089, 3116),
+    (3328, 3328),
+    (3338, 3343),
+    (3344, 3344),
+    (3345, 3372),
+    (3584, 3633),
+    (3841, 3844),
+    (3846, 3849),
+    (3851, 3854),
+    (3856, 3859),
+    (3861, 3864),
+    (3866, 3870),
+    (4096, 4116),
+    (4352, 4545),
+    (33542, 33542),
+    (33551, 33551),
+    (33554, 33556),
+    (34560, 34567),
+)
+
+_SC3_CONFIGURED_ADDRESSES = {register.address for register in REGISTERS}
+
+REGISTERS.extend(
+    ModbusFieldConfig(
+        name=f"sc3_register_{_address}",
+        address=_address,
+        unit=None,
+        device_class=None,
+        state_class=None,
+        multiplier=1,
+        register=2 if _address < 32768 else 1,
+        entity_category="diagnostic",
+        enabled_by_default=False,
+        supported_version=1,
+        poll_rate=1,
+        raw_unsigned=True,
+        suggested_precision=0,
+    )
+    for _start, _end in _SC3_RAW_REGISTER_RANGES
+    for _address in range(_start, _end + 1)
+    if _address not in _SC3_CONFIGURED_ADDRESSES
+)
 
 DERIVATIVE_SENSORS: dict[str, dict] = {
     "stored_energy_12": {

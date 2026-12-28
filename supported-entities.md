@@ -134,13 +134,13 @@
 | ------- | --------------------------------------- | ------------------ | --------- | ------------ | ----------------------------------- | ---- | ----- | -------- |
 | 838     | WP hybrid Warmwasser Bivalenztemperatur | 2.0.0              | 0         | 4            | #173, read only!                    | -20  | 40    | °C       |
 | 839     | WP hybrid Heizung Bivalenztemperatur    | 2.0.0              | 0         | 4            | #173, read only!                    | -20  | 20    | °C       |
-| 1542    | Solar primär Drehzahl max               |                    |           |              |                                     | 0    | 100   | %        |
-| 1543    | Solar primär Drehzahl min               |                    |           |              |                                     | 0    | 100   | %        |
-| 1798    | Solar sekundär Drehzahl max             |                    |           |              |                                     | 0    | 100   | %        |
-| 1799    | Solar sekundär Drehzahl min             |                    |           |              |                                     | 0    | 100   | %        |
+| 1542    | Solar primär Drehzahl max               | 3.0.0              | 2         | 3            | SC3 only, writable                  | 0    | 100   | %        |
+| 1543    | Solar primär Drehzahl min               | 3.0.0              | 2         | 3            | SC3 only, writable                  | 0    | 100   | %        |
+| 1798    | Solar sekundär Drehzahl max             | 3.0.0              | 2         | 3            | SC3 only, writable                  | 0    | 100   | %        |
+| 1799    | Solar sekundär Drehzahl min             | 3.0.0              | 2         | 3            | SC3 only, writable                  | 0    | 100   | %        |
 | 2304    | WW Modus                                |                    |           |              |                                     | 0    | 32767 |          |
 | 2305    | WW Sollwert                             | 0.9                | 2         | 0            |                                     | 10   | 65    | °C       |
-| 2328    | WW Nachheizung Start                    | 1.1.1              | 3         | 0            | Wrong documentation, should be 2322 | 0    | 1     |          |
+| 2322    | WW Nachheizung Start                    | 1.1.1              | 3         | 0            | SC-3-Datenbankadresse; Spezifikation nennt fälschlich 2328 | 0 | 2 |          |
 | 2817    | HKR1 WW Vorrang                         | 1.0.0              | 3         | 0            |                                     | 0    | 1     | aus/ein  |
 | 2818    | HKR1 Betriebsart                        | 1.0.0              | 1         | 0            |                                     | 2    | 7     |          |
 | 2819    | HKR1 Vorlaufart                         | 1.0.0              | 0         | 0            | not in Solvis Documentation; #339   | 0    | 1     |          |
@@ -150,15 +150,15 @@
 | 2823    | HKR1 Heizkurve Tag Temperatur 2         | 1.0.0              | 2         | 0            |                                     | 5    | 30    | °C       |
 | 2824    | HKR1 Heizkurve Tag Temperatur 3         | 1.0.0              | 2         | 0            |                                     | 5    | 30    | °C       |
 | 2825    | HKR1 Heizkurve Absenktemperatur         | 1.0.0              | 2         | 0            |                                     | 5    | 30    | °C       |
-| 2832    | HKR1 Heizkurve Steilheit                | 1.0.0              | 2         | 0            |                                     | 20   | 250   | in 10tel |
-| 2870    | HKR1 Urlaub zu Hause Temperatur         |                    |           |              |                                     | 0    | 30    | °C       |
-| 2871    | HKR1 Urlaub zu Hause Dauer              |                    |           |              |                                     | 0    | 31    | Tag      |
-| 2872    | HKR1 Urlaub zu Hause Heizen Start       |                    |           |              |                                     | 0    | 95    | 0,25h    |
-| 2873    | HKR1 Urlaub zu Hause Heizen Stop        |                    |           |              |                                     | 0    | 95    | 0,25h    |
-| 2880    | HKR1 Urlaub auswärts Temperatur         |                    |           |              |                                     | 0    | 30    | °C       |
-| 2881    | HKR1 Urlaub auswärts bis Tag            |                    |           |              |                                     | 1    | 31    | Tag      |
-| 2882    | HKR1 Urlaub auswärts bis Monat          |                    |           |              |                                     | 1    | 12    | Monat    |
-| 2883    | HKR1 Urlaub auswärts bis Jahr           |                    |           |              |                                     | 2006 | 2099  | Jahr     |
+| 2826    | HKR1 Heizkurve Steilheit                | 1.0.0              | 2         | 0            | SC-3-Datenbank: Skalierung 0,01; Spezifikation nennt 2832 | 20 | 250 | 0,01 |
+| 2870    | HKR1 Urlaub zu Hause Temperatur         | 3.0.0              | 2         | 0            | SC3 only, writable                  | 0    | 30    | °C       |
+| 2871    | HKR1 Urlaub zu Hause Dauer              | 3.0.0              | 2         | 0            | SC3 only, writable                  | 0    | 31    | Tag      |
+| 2872    | HKR1 Urlaub zu Hause Heizen Start       | 3.0.0              | 2         | 0            | SC3 only; 15-min resolution         | 0    | 95    | 0,25h    |
+| 2873    | HKR1 Urlaub zu Hause Heizen Stop        | 3.0.0              | 2         | 0            | SC3 only; 15-min resolution         | 0    | 95    | 0,25h    |
+| 2880    | HKR1 Urlaub auswärts Temperatur         | 3.0.0              | 2         | 0            | SC3 only, writable                  | 0    | 30    | °C       |
+| 2881    | HKR1 Urlaub auswärts bis Tag            | 3.0.0              | 2         | 0            | SC3 only, writable                  | 1    | 31    | Tag      |
+| 2882    | HKR1 Urlaub auswärts bis Monat          | 3.0.0              | 2         | 0            | SC3 only, writable                  | 1    | 12    | Monat    |
+| 2883    | HKR1 Urlaub auswärts bis Jahr           | 3.0.0              | 2         | 0            | SC3 only, writable                  | 2006 | 2099  | Jahr     |
 | 3073    | HKR2 WW Vorrang                         | 1.0.0              | 3         | 0            |                                     | 0    | 1     | aus/ein  |
 | 3074    | HKR2 Betriebsart                        | 1.0.0              | 1         | 0            |                                     | 2    | 7     |          |
 | 3075    | HKR2 Vorlaufart                         | 1.0.0              | 0         | 0            | not in Solvis Documentation; #339   | 0    | 1     |          |
@@ -168,15 +168,15 @@
 | 3079    | HKR2 Heizkurve Tag Temperatur 2         | 1.0.0              | 2         | 0            |                                     | 5    | 30    | °C       |
 | 3080    | HKR2 Heizkurve Tag Temperatur 3         | 1.0.0              | 2         | 0            |                                     | 5    | 30    | °C       |
 | 3081    | HKR2 Heizkurve Absenktemperatur         | 1.0.0              | 2         | 0            |                                     | 5    | 30    | °C       |
-| 3088    | HKR2 Heizkurve Steilheit                | 1.0.0              | 2         | 0            |                                     | 20   | 250   | in 10tel |
-| 3126    | HKR2 Urlaub zu Hause Temperatur         |                    |           |              |                                     | 0    | 30    | °C       |
-| 3127    | HKR2 Urlaub zu Hause Dauer              |                    |           |              |                                     | 0    | 31    | Tag      |
-| 3128    | HKR2 Urlaub zu Hause Heizen Start       |                    |           |              |                                     | 0    | 95    | 0,25h    |
-| 3129    | HKR2 Urlaub zu Hause Heizen Stop        |                    |           |              |                                     | 0    | 95    | 0,25h    |
-| 3136    | HKR2 Urlaub auswärts Temperatur         |                    |           |              |                                     | 0    | 30    | °C       |
-| 3137    | HKR2 Urlaub auswärts bis Tag            |                    |           |              |                                     | 1    | 31    | Tag      |
-| 3138    | HKR2 Urlaub auswärts bis Monat          |                    |           |              |                                     | 1    | 12    | Monat    |
-| 3139    | HKR2 Urlaub auswärts bis Jahr           |                    |           |              |                                     | 2006 | 2099  | Jahr     |
+| 3082    | HKR2 Heizkurve Steilheit                | 1.0.0              | 2         | 1            | SC-3-Datenbank: Skalierung 0,01; Spezifikation nennt 3088; Schreibrechtangaben weichen ab | 20 | 250 | 0,01 |
+| 3126    | HKR2 Urlaub zu Hause Temperatur         | 3.0.0              | 2         | 1            | SC3 only, writable                  | 0    | 30    | °C       |
+| 3127    | HKR2 Urlaub zu Hause Dauer              | 3.0.0              | 2         | 1            | SC3 only, writable                  | 0    | 31    | Tag      |
+| 3128    | HKR2 Urlaub zu Hause Heizen Start       | 3.0.0              | 2         | 1            | SC3 only; 15-min resolution         | 0    | 95    | 0,25h    |
+| 3129    | HKR2 Urlaub zu Hause Heizen Stop        | 3.0.0              | 2         | 1            | SC3 only; 15-min resolution         | 0    | 95    | 0,25h    |
+| 3136    | HKR2 Urlaub auswärts Temperatur         | 3.0.0              | 2         | 1            | SC3 only, writable                  | 0    | 30    | °C       |
+| 3137    | HKR2 Urlaub auswärts bis Tag            | 3.0.0              | 2         | 1            | SC3 only, writable                  | 1    | 31    | Tag      |
+| 3138    | HKR2 Urlaub auswärts bis Monat          | 3.0.0              | 2         | 1            | SC3 only, writable                  | 1    | 12    | Monat    |
+| 3139    | HKR2 Urlaub auswärts bis Jahr           | 3.0.0              | 2         | 1            | SC3 only, writable                  | 2006 | 2099  | Jahr     |
 | 3329    | HKR3 WW Vorrang                         | 1.0.0              | 3         | 0            |                                     | 0    | 1     | aus/ein  |
 | 3330    | HKR3 Betriebsart                        | 1.0.0              | 1         | 0            |                                     | 2    | 7     |          |
 | 3331    | HKR3 Vorlaufart                         | 1.0.0              | 0         | 0            | not in Solvis Documentation ; #339  | 0    | 1     |          |
@@ -186,15 +186,15 @@
 | 3335    | HKR3 Heizkurve Tag Temperatur 2         | 1.0.0              | 2         | 0            |                                     | 5    | 30    | °C       |
 | 3336    | HKR3 Heizkurve Tag Temperatur 3         | 1.0.0              | 2         | 0            |                                     | 5    | 30    | °C       |
 | 3337    | HKR3 Heizkurve Absenktemperatur         | 1.0.0              | 2         | 0            |                                     | 5    | 30    | °C       |
-| 3344    | HKR3 Heizkurve Steilheit                | 1.0.0              | 2         | 0            |                                     | 20   | 250   | in 10tel |
-| 3382    | HKR3 Urlaub zu Hause Temperatur         |                    |           |              |                                     | 0    | 30    | °C       |
-| 3383    | HKR3 Urlaub zu Hause Dauer              |                    |           |              |                                     | 0    | 31    | Tag      |
-| 3384    | HKR3 Urlaub zu Hause Heizen Start       |                    |           |              |                                     | 0    | 95    | 0,25h    |
-| 3385    | HKR3 Urlaub zu Hause Heizen Stop        |                    |           |              |                                     | 0    | 95    | 0,25h    |
-| 3392    | HKR3 Urlaub auswärts Temperatur         |                    |           |              |                                     | 0    | 30    | °C       |
-| 3393    | HKR3 Urlaub auswärts bis Tag            |                    |           |              |                                     | 1    | 31    | Tag      |
-| 3394    | HKR3 Urlaub auswärts bis Monat          |                    |           |              |                                     | 1    | 12    | Monat    |
-| 3395    | HKR3 Urlaub auswärts bis Jahr           |                    |           |              |                                     | 2006 | 2099  | Jahr     |
+| 3338    | HKR3 Heizkurve Steilheit                | 1.0.0              | 2         | 2            | SC-3-Datenbank: Skalierung 0,01; Spezifikation nennt 3344; Schreibrechtangaben weichen ab | 20 | 250 | 0,01 |
+| 3382    | HKR3 Urlaub zu Hause Temperatur         | 3.0.0              | 2         | 2            | SC3 only, writable                  | 0    | 30    | °C       |
+| 3383    | HKR3 Urlaub zu Hause Dauer              | 3.0.0              | 2         | 2            | SC3 only, writable                  | 0    | 31    | Tag      |
+| 3384    | HKR3 Urlaub zu Hause Heizen Start       | 3.0.0              | 2         | 2            | SC3 only; 15-min resolution         | 0    | 95    | 0,25h    |
+| 3385    | HKR3 Urlaub zu Hause Heizen Stop        | 3.0.0              | 2         | 2            | SC3 only; 15-min resolution         | 0    | 95    | 0,25h    |
+| 3392    | HKR3 Urlaub auswärts Temperatur         | 3.0.0              | 2         | 2            | SC3 only, writable                  | 0    | 30    | °C       |
+| 3393    | HKR3 Urlaub auswärts bis Tag            | 3.0.0              | 2         | 2            | SC3 only, writable                  | 1    | 31    | Tag      |
+| 3394    | HKR3 Urlaub auswärts bis Monat          | 3.0.0              | 2         | 2            | SC3 only, writable                  | 1    | 12    | Monat    |
+| 3395    | HKR3 Urlaub auswärts bis Jahr           | 3.0.0              | 2         | 2            | SC3 only, writable                  | 2006 | 2099  | Jahr     |
 | 33543   | Leistung Solarthermie                   | 1.1.3              | 0         | 3            | not in Solvis Documentation         | 0    |       | kW       |
 | 33544   | Wärmepumpe Leistung                     | 0.9                | 0         | 4            | not in Solvis Documentation         |      |       | kW       |
 | 33545   | Elektrische Wärmepumpenleistung         | 0.9                | 0         | 4            | not in Solvis Documentation         |      |       | kW       |
@@ -453,3 +453,87 @@
 | 34304   | Raumtemperatur 1                        | 1.0.0              | 0         | 0            |                                     |      |       | 0,1°C    |
 | 34305   | Raumtemperatur 2                        | 1.0.0              | 0         | 1            |                                     |      |       | 0,1°C    |
 | 34306   | Raumtemperatur 3                        | 1.0.0              | 0         | 2            |                                     |      |       | 0,1°C    |
+
+# SC-3 Rohregister
+
+Die folgenden 797 bislang nicht abgebildeten lesbaren Register aus der SC-3-Datenbank werden ab Version 3.0.0 als Diagnose-Sensoren bereitgestellt. Ihre Entity-IDs folgen dem Muster `sc3_register_<address>` und sind standardmäßig deaktiviert, um unnötige Modbus-Abfragen zu vermeiden. Die Werte werden als unskalierte 16-Bit-Rohwerte (0–65535) ausgegeben; da die Quelldatenbank manche Bedeutungen als unklar, eingeschränkt oder abweichend kennzeichnet, werden keine Einheiten oder inhaltlichen Umrechnungen angewendet. Die Solarregister sind stattdessen als benannte Sensoren weiter unten dokumentiert.
+
+| Adressen                                      | Registergruppe (SC-3-Datenbank) | Entity-Muster             | Polling | Hinweis                         |
+| --------------------------------------------- | ------------------------------- | ------------------------- | ------- | ------------------------------- |
+| 3–8, 10–14, 19–26, 28–33                      | Systemeinstellungen             | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
+| 256–270, 272–325                              | Sonstiges                       | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
+| 512–513                                       | Meldungen                       | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
+| 768–786, 788–811, 816–818, 826–827, 829–834, 840–848, 850, 854–857, 870–872, 876–889, 891–950, 952–988 | Wärmeerzeuger 1 | `sc3_register_<address>` | slow | SC3-only, standardmäßig deaktiviert |
+| 1032–1044                                     | Wärmeerzeuger 2                 | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
+| 2048, 2050–2054                               | Zirkulation                     | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
+| 2306–2313, 2315–2321, 2323–2327, 2328, 2329–2391 | Warmwasser                   | `sc3_register_<address>` | slow | 2328: REGEL_I1_ZEIT, nicht Nachheizungsstart |
+| 2560–2567                                     | Heizkreise allgemein            | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
+| 2816, 2827–2831, 2832, 2833–2860               | Heizkreis 1                     | `sc3_register_<address>` | slow    | 2832 ist Offset, nicht Steilheit |
+| 3072, 3083–3087, 3088, 3089–3116               | Heizkreis 2                     | `sc3_register_<address>` | slow    | 3088 ist Offset, nicht Steilheit |
+| 3328, 3339–3343, 3344, 3345–3372               | Heizkreis 3                     | `sc3_register_<address>` | slow    | 3344 ist Offset, nicht Steilheit |
+| 3584–3633                                     | Ausgänge                        | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
+| 3841–3844, 3846–3849, 3851–3854, 3856–3859, 3861–3864, 3866–3870 | Analoge Ausgänge | `sc3_register_<address>` | slow | SC3-only, standardmäßig deaktiviert |
+| 4096–4116                                     | Eingänge                        | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
+| 4352–4545                                     | Modbus / Smart Energy           | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
+| 33542, 33551, 33554–33556                     | Metering                        | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
+| 34560–34567                                   | Smart Energy                    | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
+
+# SC-3 Solarregister als benannte Sensoren
+
+Die folgenden 53 lesbaren Register aus den Solargruppen der SC-3-Datenbank werden ab Version 3.0.0 als Diagnose-Sensoren angeboten. Sie setzen die aktivierte Solarkomponente voraus, werden langsam abgefragt und sind standardmäßig deaktiviert. Die vier beschreibbaren Pumpendrehzahlgrenzen 1542, 1543, 1798 und 1799 bleiben Number-Entitäten. Werte mit fehlerhaften oder fehlenden Quellmetadaten werden ohne erfundene Einheit ausgegeben.
+
+| Adresse | Interner Name | Beschreibung | Einheit / Umrechnung | Hinweis |
+| ------: | ------------- | ------------ | -------------------- | ------- |
+| 1280 | `solar_switch_value` | Solar-Switch Wert | – | Kodierung in der Quelldatenbank nicht beschrieben |
+| 1281 | `solar_collector_max_temp` | Solarkollektor Maximaltemperatur | °C | |
+| 1282 | `solar_collector_max_hysteresis` | Solarkollektor Maximaltemperatur Hysterese | K | |
+| 1283 | `solar_reference_hysteresis` | Solar Referenztemperatur Hysterese | K | |
+| 1284 | `solar_limit_hysteresis` | Solar Begrenzungstemperatur Hysterese | K | |
+| 1285 | `solar_tube_start_window_1` | Röhrenkollektor Startzeitfenster 1 | HH:MM | Rohwert Minuten seit Mitternacht |
+| 1286 | `solar_tube_stop_window_1` | Röhrenkollektor Endzeitfenster 1 | HH:MM | Rohwert Minuten seit Mitternacht |
+| 1287 | `solar_tube_runtime` | Röhrenkollektor Laufzeit | s | |
+| 1288 | `solar_tube_start_interval` | Röhrenkollektor Startintervall | min | |
+| 1289 | `solar_tube_interval_factor` | Röhrenkollektor Intervallfaktor | – | Rohwert × 0,1 |
+| 1290 | `solar_antifreeze_fraction` | Solar Frostschutzmittelanteil | % | |
+| 1291 | `solar_heat_meter_pulses_per_liter` | Solar Wärmemengenzähler Impulse pro Liter | Impulse/l | |
+| 1292 | `solar_collector_2_shutdown_delta` | Kollektor 2 Abschaltdifferenz | K | |
+| 1293 | `solar_collector_2_shutdown_hysteresis` | Kollektor 2 Abschalthysterese | K | |
+| 1294 | `solar_surplus_activation_temp` | Solarüberschuss Aktivierungstemperatur | °C | |
+| 1295 | `solar_surplus_heating_circuits_mask` | Solarüberschuss Heizkreis-Bitmaske | – | Bit 0 bis 2 |
+| 1296 | `solar_tube_start_window_2` | Röhrenkollektor Startzeitfenster 2 | HH:MM | Rohwert Minuten seit Mitternacht |
+| 1297 | `solar_tube_stop_window_2` | Röhrenkollektor Endzeitfenster 2 | HH:MM | Rohwert Minuten seit Mitternacht |
+| 1298 | `solar_parameter_1298_unidentified` | Solarparameter 1298 (Beschreibung unbekannt) | – | Quelldatenbank enthält anstelle einer Beschreibung eine URL |
+| 1299 | `solar_surplus_shutdown_sensor` | Solarüberschuss Abschaltsensor-Auswahl | – | Wertebereich laut Quelldatenbank: 4–5 |
+| 1300 | `solar_surplus_shutdown_delta` | Solarüberschuss Abschaltdifferenz | K | |
+| 1301 | `solar_delta_t_period` | Solar Delta-T Zeitraum | min | |
+| 1302 | `solar_delta_t_sensor_s8_s3` | Solar Delta-T zwischen S8 und S3 | K | |
+| 1303 | `solar_reference_max_temp` | Solar Referenztemperatur Maximalwert | °C | |
+| 1304 | `solar_limit_temp` | Solar Begrenzungstemperatur | °C | |
+| 1305 | `solar_pressure_min` | Solar Mindestdruck | bar | Rohwert × 0,1 |
+| 1306 | `solar_pressure_min_calibration_point` | Solar Drucksensor Mindestdruck Kalibrierpunkt | bar | Rohwert × 0,1 |
+| 1307 | `solar_pressure_min_voltage` | Solar Drucksensor Mindestdruck Spannung | V | Rohwert × 0,1 |
+| 1308 | `solar_pressure_max_calibration_point` | Solar Drucksensor Maximaldruck Kalibrierpunkt | bar | Rohwert × 0,1 |
+| 1309 | `solar_pressure_max_voltage` | Solar Drucksensor Maximaldruck Spannung | V | Rohwert × 0,1 |
+| 1310 | `solar_tube_post_stagnation_flush` | Röhrenkollektor Spülzeit nach Stillstand | min | |
+| 1536 | `solar_secondary_start_delta_t_1` | Solar Sekundärkreis Start-Delta-T 1 | K | Quelle verwendet dieselbe Beschreibung wie bei 1537 |
+| 1537 | `solar_secondary_start_delta_t_2` | Solar Sekundärkreis Start-Delta-T 2 | K | Quelle verwendet dieselbe Beschreibung wie bei 1536 |
+| 1538 | `solar_secondary_heating_hysteresis` | Solar Sekundärkreis Hysterese Heizbetrieb | K | |
+| 1539 | `solar_secondary_hot_water_hysteresis` | Solar Sekundärkreis Hysterese Warmwasserbetrieb | K | |
+| 1540 | `solar_secondary_target_delta_t` | Solar Sekundärkreis Delta-T Sollwert | K | |
+| 1541 | `solar_secondary_mode` | Solar Sekundärkreis Betriebsart | – | |
+| 1544 | `solar_secondary_regulator_p` | Solar Sekundärkreis Regler P | – | Rohwert × 0,01 |
+| 1545 | `solar_secondary_regulator_i` | Solar Sekundärkreis Regler I | – | Rohwert × 0,001 |
+| 1546 | `solar_secondary_regulator_d` | Solar Sekundärkreis Regler D | – | Rohwert × 0,01 |
+| 1547 | `solar_secondary_max_startup_time` | Solar Sekundärkreis Maximale Anlaufzeit | s | |
+| 1548 | `solar_secondary_min_shutdown_criteria_time` | Solar Sekundärkreis Mindestzeit Abschaltkriterium | s | |
+| 1792 | `solar_primary_start_delta_t_1` | Solar Primärkreis Start-Delta-T 1 | K | Quelle verwendet dieselbe Beschreibung wie bei 1793 |
+| 1793 | `solar_primary_start_delta_t_2` | Solar Primärkreis Start-Delta-T 2 | K | Quelle verwendet dieselbe Beschreibung wie bei 1792 |
+| 1794 | `solar_primary_min_pump_runtime` | Solar Primärkreis Mindestlaufzeit Pumpe | – | Quelldatenbank nennt als Einheit K, obwohl die Beschreibung eine Laufzeit angibt |
+| 1795 | `solar_primary_absolute_temp` | Solar Primärkreis Absoluttemperatur | K | |
+| 1796 | `solar_primary_target_delta_t` | Solar Primärkreis Delta-T Sollwert | K | |
+| 1797 | `solar_primary_mode` | Solar Primärkreis Betriebsart | – | |
+| 1800 | `solar_primary_regulator_p` | Solar Primärkreis Regler P | – | Rohwert × 0,01 |
+| 1801 | `solar_primary_regulator_i` | Solar Primärkreis Regler I | – | Rohwert × 0,001 |
+| 1802 | `solar_primary_regulator_d` | Solar Primärkreis Regler D | – | Rohwert × 0,01 |
+| 1803 | `solar_primary_max_startup_time` | Solar Primärkreis Maximale Anlaufzeit | s | |
+| 1804 | `solar_primary_min_shutdown_criteria_time` | Solar Primärkreis Mindestzeit Abschaltkriterium | s | |

@@ -105,6 +105,37 @@ async def test_holding_register_read(dummy_coordinator, patch_registers):
 
 
 @pytest.mark.asyncio
+async def test_async_update_data_skips_disabled_entity(dummy_coordinator, monkeypatch):
+    dummy_register = DummyRegister(
+        "disabled_sensor", 200, 0, 1, poll_rate=0, poll_time=0
+    )
+    entity = DummyEntity(
+        "dummy_entry_200_1_disabled_sensor", "sensor.disabled_sensor", disabled=True
+    )
+    monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [dummy_register])
+    monkeypatch.setattr(
+        er,
+        "async_get",
+        lambda hass: DummyEntityRegistry({entity.entity_id: entity}),
+    )
+
+    data = await dummy_coordinator._async_update_data()
+
+    assert "disabled_sensor" not in data
+    dummy_coordinator.modbus.read_input_registers.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_unsigned_raw_register_preserves_high_bit(dummy_coordinator, patch_registers):
+    patch_registers.raw_unsigned = True
+    dummy_coordinator.modbus.read_input_registers.return_value = [65535]
+
+    data = await dummy_coordinator._async_update_data()
+
+    assert data[patch_registers.name] == 65535
+
+
+@pytest.mark.asyncio
 async def test_async_update_data_skip_poll_rate(dummy_coordinator, monkeypatch):
     dummy_register = DummyRegister(
         name="slow_sensor",

@@ -10,7 +10,6 @@
       "release-search-depth": 400,
       "commit-search-depth": 500,
       "sequential-calls": true,
-      "versioning": "semver",
       "extra-files": [
         {
           "type": "json",

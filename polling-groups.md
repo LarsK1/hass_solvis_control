@@ -108,3 +108,87 @@
 | heatpump_charging_pump_o4                 | Wärmepumpe Ladepumpe (O4)                       | default       |
 | warm_water_pump_o5                        | Warmwasserpumpe (O5)                            | default       |
 | analog_out_o6                             | Analog Out (O6)                                 | default       |
+| solar_primary_pump_speed_max              | Solarpumpe primär Drehzahl max                  | slow          |
+| solar_primary_pump_speed_min              | Solarpumpe primär Drehzahl min                  | slow          |
+| solar_secondary_pump_speed_max            | Solarpumpe sekundär Drehzahl max                | slow          |
+| solar_secondary_pump_speed_min            | Solarpumpe sekundär Drehzahl min                | slow          |
+| solar_switch_value                         | Solar-Switch Wert                                 | slow          |
+| solar_collector_max_temp                   | Solarkollektor Maximaltemperatur                  | slow          |
+| solar_collector_max_hysteresis             | Solarkollektor Maximaltemperatur Hysterese        | slow          |
+| solar_reference_hysteresis                 | Solar Referenztemperatur Hysterese                | slow          |
+| solar_limit_hysteresis                     | Solar Begrenzungstemperatur Hysterese             | slow          |
+| solar_tube_start_window_1                  | Röhrenkollektor Startzeitfenster 1                | slow          |
+| solar_tube_stop_window_1                   | Röhrenkollektor Endzeitfenster 1                  | slow          |
+| solar_tube_runtime                         | Röhrenkollektor Laufzeit                          | slow          |
+| solar_tube_start_interval                  | Röhrenkollektor Startintervall                    | slow          |
+| solar_tube_interval_factor                 | Röhrenkollektor Intervallfaktor                   | slow          |
+| solar_antifreeze_fraction                  | Solar Frostschutzmittelanteil                     | slow          |
+| solar_heat_meter_pulses_per_liter          | Solar Wärmemengenzähler Impulse pro Liter         | slow          |
+| solar_collector_2_shutdown_delta           | Kollektor 2 Abschaltdifferenz                     | slow          |
+| solar_collector_2_shutdown_hysteresis      | Kollektor 2 Abschalthysterese                     | slow          |
+| solar_surplus_activation_temp              | Solarüberschuss Aktivierungstemperatur            | slow          |
+| solar_surplus_heating_circuits_mask        | Solarüberschuss Heizkreis-Bitmaske                | slow          |
+| solar_tube_start_window_2                  | Röhrenkollektor Startzeitfenster 2                | slow          |
+| solar_tube_stop_window_2                   | Röhrenkollektor Endzeitfenster 2                  | slow          |
+| solar_parameter_1298_unidentified          | Solarparameter 1298 (Beschreibung unbekannt)      | slow          |
+| solar_surplus_shutdown_sensor              | Solarüberschuss Abschaltsensor-Auswahl            | slow          |
+| solar_surplus_shutdown_delta               | Solarüberschuss Abschaltdifferenz                 | slow          |
+| solar_delta_t_period                       | Solar Delta-T Zeitraum                            | slow          |
+| solar_delta_t_sensor_s8_s3                 | Solar Delta-T zwischen S8 und S3                  | slow          |
+| solar_reference_max_temp                   | Solar Referenztemperatur Maximalwert              | slow          |
+| solar_limit_temp                           | Solar Begrenzungstemperatur                       | slow          |
+| solar_pressure_min                         | Solar Mindestdruck                                | slow          |
+| solar_pressure_min_calibration_point       | Solar Drucksensor Mindestdruck Kalibrierpunkt     | slow          |
+| solar_pressure_min_voltage                 | Solar Drucksensor Mindestdruck Spannung           | slow          |
+| solar_pressure_max_calibration_point       | Solar Drucksensor Maximaldruck Kalibrierpunkt     | slow          |
+| solar_pressure_max_voltage                 | Solar Drucksensor Maximaldruck Spannung           | slow          |
+| solar_tube_post_stagnation_flush           | Röhrenkollektor Spülzeit nach Stillstand          | slow          |
+| solar_secondary_start_delta_t_1            | Solar Sekundärkreis Start-Delta-T 1               | slow          |
+| solar_secondary_start_delta_t_2            | Solar Sekundärkreis Start-Delta-T 2               | slow          |
+| solar_secondary_heating_hysteresis         | Solar Sekundärkreis Hysterese Heizbetrieb         | slow          |
+| solar_secondary_hot_water_hysteresis       | Solar Sekundärkreis Hysterese Warmwasserbetrieb   | slow          |
+| solar_secondary_target_delta_t             | Solar Sekundärkreis Delta-T Sollwert             | slow          |
+| solar_secondary_mode                       | Solar Sekundärkreis Betriebsart                   | slow          |
+| solar_secondary_regulator_p                | Solar Sekundärkreis Regler P                      | slow          |
+| solar_secondary_regulator_i                | Solar Sekundärkreis Regler I                      | slow          |
+| solar_secondary_regulator_d                | Solar Sekundärkreis Regler D                      | slow          |
+| solar_secondary_max_startup_time           | Solar Sekundärkreis Maximale Anlaufzeit           | slow          |
+| solar_secondary_min_shutdown_criteria_time | Solar Sekundärkreis Mindestzeit Abschaltkriterium | slow          |
+| solar_primary_start_delta_t_1              | Solar Primärkreis Start-Delta-T 1                 | slow          |
+| solar_primary_start_delta_t_2              | Solar Primärkreis Start-Delta-T 2                 | slow          |
+| solar_primary_min_pump_runtime             | Solar Primärkreis Mindestlaufzeit Pumpe           | slow          |
+| solar_primary_absolute_temp                | Solar Primärkreis Absoluttemperatur               | slow          |
+| solar_primary_target_delta_t               | Solar Primärkreis Delta-T Sollwert                | slow          |
+| solar_primary_mode                         | Solar Primärkreis Betriebsart                     | slow          |
+| solar_primary_regulator_p                  | Solar Primärkreis Regler P                        | slow          |
+| solar_primary_regulator_i                  | Solar Primärkreis Regler I                        | slow          |
+| solar_primary_regulator_d                  | Solar Primärkreis Regler D                        | slow          |
+| solar_primary_max_startup_time             | Solar Primärkreis Maximale Anlaufzeit             | slow          |
+| solar_primary_min_shutdown_criteria_time   | Solar Primärkreis Mindestzeit Abschaltkriterium   | slow          |
+| hkr1_vacation_home_temp                   | HKR1 Urlaub zu Hause Temperatur                 | slow          |
+| hkr1_vacation_home_duration               | HKR1 Urlaub zu Hause Dauer                      | slow          |
+| hkr1_vacation_home_heating_start          | HKR1 Urlaub zu Hause Heizen Start               | slow          |
+| hkr1_vacation_home_heating_stop           | HKR1 Urlaub zu Hause Heizen Stop                | slow          |
+| hkr1_vacation_away_temp                   | HKR1 Urlaub auswärts Temperatur                 | slow          |
+| hkr1_vacation_away_return_day             | HKR1 Urlaub auswärts bis Tag                    | slow          |
+| hkr1_vacation_away_return_month           | HKR1 Urlaub auswärts bis Monat                  | slow          |
+| hkr1_vacation_away_return_year            | HKR1 Urlaub auswärts bis Jahr                   | slow          |
+| hkr2_vacation_home_temp                   | HKR2 Urlaub zu Hause Temperatur                 | slow          |
+| hkr2_vacation_home_duration               | HKR2 Urlaub zu Hause Dauer                      | slow          |
+| hkr2_vacation_home_heating_start          | HKR2 Urlaub zu Hause Heizen Start               | slow          |
+| hkr2_vacation_home_heating_stop           | HKR2 Urlaub zu Hause Heizen Stop                | slow          |
+| hkr2_vacation_away_temp                   | HKR2 Urlaub auswärts Temperatur                 | slow          |
+| hkr2_vacation_away_return_day             | HKR2 Urlaub auswärts bis Tag                    | slow          |
+| hkr2_vacation_away_return_month           | HKR2 Urlaub auswärts bis Monat                  | slow          |
+| hkr2_vacation_away_return_year            | HKR2 Urlaub auswärts bis Jahr                   | slow          |
+| hkr3_vacation_home_temp                   | HKR3 Urlaub zu Hause Temperatur                 | slow          |
+| hkr3_vacation_home_duration               | HKR3 Urlaub zu Hause Dauer                      | slow          |
+| hkr3_vacation_home_heating_start          | HKR3 Urlaub zu Hause Heizen Start               | slow          |
+| hkr3_vacation_home_heating_stop           | HKR3 Urlaub zu Hause Heizen Stop                | slow          |
+| hkr3_vacation_away_temp                   | HKR3 Urlaub auswärts Temperatur                 | slow          |
+| hkr3_vacation_away_return_day             | HKR3 Urlaub auswärts bis Tag                    | slow          |
+| hkr3_vacation_away_return_month           | HKR3 Urlaub auswärts bis Monat                  | slow          |
+| hkr3_vacation_away_return_year            | HKR3 Urlaub auswärts bis Jahr                   | slow          |
+| `sc3_register_<address>`                 | SC-3 Register-Rohwert (Adresse siehe supported-entities.md) | slow          |
+
+`sc3_register_<address>` steht für die 797 verbleibenden SC3-only-Register aus den in `supported-entities.md` aufgeführten Adressbereichen. Diese Diagnose-Sensoren sind standardmäßig deaktiviert und werden erst nach dem Aktivieren abgefragt. Die benannten Solar-Diagnosesensoren sind ebenfalls standardmäßig deaktiviert.

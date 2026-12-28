@@ -619,6 +619,113 @@ def test_should_skip_register_sc3_for_sc2():
     assert helpers.should_skip_register(entry_data, reg) is True
 
 
+def test_sc3_solar_and_vacation_numbers_are_supported():
+    """Check SC3-only writable options use the expected register metadata."""
+    registers = {register.address: register for register in REGISTERS}
+    expected_addresses = {
+        1542,
+        1543,
+        1798,
+        1799,
+        2870,
+        2871,
+        2872,
+        2873,
+        2880,
+        2881,
+        2882,
+        2883,
+        3126,
+        3127,
+        3128,
+        3129,
+        3136,
+        3137,
+        3138,
+        3139,
+        3382,
+        3383,
+        3384,
+        3385,
+        3392,
+        3393,
+        3394,
+        3395,
+    }
+    supported_registers = [registers[address] for address in expected_addresses]
+
+    assert all(register.input_type == 2 for register in supported_registers)
+    assert all(register.register == 2 for register in supported_registers)
+    assert all(register.supported_version == 1 for register in supported_registers)
+    assert all(register.poll_rate == 1 for register in supported_registers)
+    assert registers[2872].multiplier == 0.25
+    assert registers[2872].range_data == (0, 23.75)
+    assert registers[3126].conf_option == 1
+    assert registers[3382].conf_option == 2
+
+
+def test_sc3_raw_registers_are_available_and_disabled_by_default():
+    """Check every undocumented readable SC3 address is exposed as a raw sensor."""
+    raw_registers = [
+        register for register in REGISTERS if register.name.startswith("sc3_register_")
+    ]
+    addresses = {register.address for register in raw_registers}
+
+    assert len(raw_registers) == 797
+    assert len(addresses) == 797
+    assert addresses.isdisjoint(
+        register.address
+        for register in REGISTERS
+        if not register.name.startswith("sc3_register_")
+    )
+    assert all(register.input_type == 0 for register in raw_registers)
+    assert all(register.enabled_by_default is False for register in raw_registers)
+    assert all(register.supported_version == 1 for register in raw_registers)
+    assert all(register.poll_rate == 1 for register in raw_registers)
+    assert all(register.raw_unsigned is True for register in raw_registers)
+    assert all(register.multiplier == 1 for register in raw_registers)
+    assert all(
+        register.register == (2 if register.address < 32768 else 1)
+        for register in raw_registers
+    )
+
+
+def test_sc3_solar_registers_are_named_disabled_sensors():
+    """Check all read-only solar registers are modeled as disabled sensors."""
+    solar_registers = {
+        register.address: register
+        for register in REGISTERS
+        if register.name.startswith("solar_")
+        and register.input_type == 0
+        and register.supported_version == 1
+        and register.address in set(range(1280, 1311))
+        | set(range(1536, 1549))
+        | set(range(1792, 1805))
+    }
+    expected_addresses = (
+        set(range(1280, 1311))
+        | set(range(1536, 1542))
+        | set(range(1544, 1549))
+        | set(range(1792, 1798))
+        | set(range(1800, 1805))
+    )
+
+    assert set(solar_registers) == expected_addresses
+    assert len(solar_registers) == 53
+    assert all(register.input_type == 0 for register in solar_registers.values())
+    assert all(register.register == 2 for register in solar_registers.values())
+    assert all(register.enabled_by_default is False for register in solar_registers.values())
+    assert all(register.conf_option == 3 for register in solar_registers.values())
+    assert all(register.poll_rate == 1 for register in solar_registers.values())
+    assert all(register.entity_category == "diagnostic" for register in solar_registers.values())
+    assert all(not register.name.startswith("sc3_register_") for register in solar_registers.values())
+    assert (
+        {register.address for register in REGISTERS if register.name.startswith("sc3_register_")}
+        & expected_addresses
+        == set()
+    )
+
+
 def test_should_skip_register_invalid_device_version():
     entry_data = {DEVICE_VERSION: "invalid", CONF_OPTION_1: True}
     reg = DummyRegister("sensor", 10, 0, 2)  # supported_version=2

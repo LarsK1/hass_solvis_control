@@ -41,7 +41,7 @@ from .const import (
     POLL_RATE_SLOW,
     REGISTERS,
 )
-from .utils.helpers import should_skip_register
+from .utils.helpers import generate_unique_id, should_skip_register
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -136,6 +136,11 @@ class SolvisModbusCoordinator(DataUpdateCoordinator):
             await asyncio.sleep(0.1)
             await asyncio.sleep(0.1)
 
+        entity_registry = er.async_get(self.hass)
+        registered_entities = {
+            entity.unique_id: entity for entity in entity_registry.entities.values()
+        }
+
         for register in REGISTERS:
             _LOGGER.debug(f"[{register.name} | {register.address}] Checking...")
 
@@ -165,9 +170,20 @@ class SolvisModbusCoordinator(DataUpdateCoordinator):
                 # if register.poll_time <= 0:
                 register.poll_time = self.poll_rate_default
 
-            entity_id = f"{DOMAIN}.{register.name}"
-            entity_registry = er.async_get(self.hass)
-            entity_entry = entity_registry.entities.get(entity_id)
+            unique_id = generate_unique_id(
+                register.address, register.supported_version, register.name
+            )
+            if self.config_entry.entry_id:
+                unique_id = f"{self.config_entry.entry_id}_{unique_id}"
+            entity_entry = registered_entities.get(unique_id)
+
+            if not getattr(register, "enabled_by_default", True) and entity_entry is None:
+                _LOGGER.debug(
+                    "[%s | %s] Skipping entity disabled by default",
+                    register.name,
+                    register.address,
+                )
+                continue
 
             # skip disabled entities
             if entity_entry and entity_entry.disabled:
@@ -197,7 +213,13 @@ class SolvisModbusCoordinator(DataUpdateCoordinator):
             # conversion
             try:
                 raw = struct.pack(">H", result[0])
-                data_from_register = struct.unpack("<h" if register.byte_swap == 1 else ">h", raw)[0]
+                data_from_register = (
+                    result[0]
+                    if getattr(register, "raw_unsigned", False)
+                    else struct.unpack(
+                        "<h" if register.byte_swap == 1 else ">h", raw
+                    )[0]
+                )
 
                 _LOGGER.debug(f"[{register.name} | {register.address}] Raw value: {data_from_register}")
 
