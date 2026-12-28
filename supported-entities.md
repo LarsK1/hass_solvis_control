@@ -151,14 +151,14 @@
 | 2824    | HKR1 Heizkurve Tag Temperatur 3         | 1.0.0              | 2         | 0            |                                     | 5    | 30    | °C       |
 | 2825    | HKR1 Heizkurve Absenktemperatur         | 1.0.0              | 2         | 0            |                                     | 5    | 30    | °C       |
 | 2826    | HKR1 Heizkurve Steilheit                | 1.0.0              | 2         | 0            | SC-3-Datenbank: Skalierung 0,01; Spezifikation nennt 2832 | 20 | 250 | 0,01 |
-| 2870    | HKR1 Urlaub zu Hause Temperatur         | 3.0.0              | 2         | 0            | SC3 only, writable                  | 0    | 30    | °C       |
-| 2871    | HKR1 Urlaub zu Hause Dauer              | 3.0.0              | 2         | 0            | SC3 only, writable                  | 0    | 31    | Tag      |
-| 2872    | HKR1 Urlaub zu Hause Heizen Start       | 3.0.0              | 2         | 0            | SC3 only; 15-min resolution         | 0    | 95    | 0,25h    |
-| 2873    | HKR1 Urlaub zu Hause Heizen Stop        | 3.0.0              | 2         | 0            | SC3 only; 15-min resolution         | 0    | 95    | 0,25h    |
-| 2880    | HKR1 Urlaub auswärts Temperatur         | 3.0.0              | 2         | 0            | SC3 only, writable                  | 0    | 30    | °C       |
-| 2881    | HKR1 Urlaub auswärts bis Tag            | 3.0.0              | 2         | 0            | SC3 only, writable                  | 1    | 31    | Tag      |
-| 2882    | HKR1 Urlaub auswärts bis Monat          | 3.0.0              | 2         | 0            | SC3 only, writable                  | 1    | 12    | Monat    |
-| 2883    | HKR1 Urlaub auswärts bis Jahr           | 3.0.0              | 2         | 0            | SC3 only, writable                  | 2006 | 2099  | Jahr     |
+| 2852    | HKR1 Urlaub zu Hause Temperatur         | 3.0.0              | 2         | 0            | Entity `hkr1_vacation_home_temp`; SC3 only, writable | 0 | 30 | °C |
+| 2853    | HKR1 Urlaub zu Hause Dauer              | 3.0.0              | 2         | 0            | Entity `hkr1_vacation_home_duration`; SC3 only, writable | 0 | 31 | Tag |
+| 2854    | HKR1 Urlaub zu Hause Heizen Start       | 3.0.0              | 2         | 0            | Entity `hkr1_vacation_home_heating_start`; 15-min resolution | 0 | 95 | 0,25h |
+| 2855    | HKR1 Urlaub zu Hause Heizen Stop        | 3.0.0              | 2         | 0            | Entity `hkr1_vacation_home_heating_stop`; 15-min resolution | 0 | 95 | 0,25h |
+| 2856    | HKR1 Urlaub auswärts Temperatur         | 3.0.0              | 2         | 0            | Entity `hkr1_vacation_away_temp`; SC3 only, writable | 0 | 30 | °C |
+| 2857    | HKR1 Urlaub auswärts bis Tag            | 3.0.0              | 2         | 0            | Entity `hkr1_vacation_away_return_day`; SC3 only, writable | 1 | 31 | Tag |
+| 2858    | HKR1 Urlaub auswärts bis Monat          | 3.0.0              | 2         | 0            | Entity `hkr1_vacation_away_return_month`; SC3 only, writable | 1 | 12 | Monat |
+| 2859    | HKR1 Urlaub auswärts bis Jahr           | 3.0.0              | 2         | 0            | Entity `hkr1_vacation_away_return_year`; SC3 only, writable | 2006 | 2099 | Jahr |
 | 3073    | HKR2 WW Vorrang                         | 1.0.0              | 3         | 0            |                                     | 0    | 1     | aus/ein  |
 | 3074    | HKR2 Betriebsart                        | 1.0.0              | 1         | 0            |                                     | 2    | 7     |          |
 | 3075    | HKR2 Vorlaufart                         | 1.0.0              | 0         | 0            | not in Solvis Documentation; #339   | 0    | 1     |          |
@@ -169,14 +169,14 @@
 | 3080    | HKR2 Heizkurve Tag Temperatur 3         | 1.0.0              | 2         | 0            |                                     | 5    | 30    | °C       |
 | 3081    | HKR2 Heizkurve Absenktemperatur         | 1.0.0              | 2         | 0            |                                     | 5    | 30    | °C       |
 | 3082    | HKR2 Heizkurve Steilheit                | 1.0.0              | 2         | 1            | SC-3-Datenbank: Skalierung 0,01; Spezifikation nennt 3088; Schreibrechtangaben weichen ab | 20 | 250 | 0,01 |
-| 3126    | HKR2 Urlaub zu Hause Temperatur         | 3.0.0              | 2         | 1            | SC3 only, writable                  | 0    | 30    | °C       |
-| 3127    | HKR2 Urlaub zu Hause Dauer              | 3.0.0              | 2         | 1            | SC3 only, writable                  | 0    | 31    | Tag      |
-| 3128    | HKR2 Urlaub zu Hause Heizen Start       | 3.0.0              | 2         | 1            | SC3 only; 15-min resolution         | 0    | 95    | 0,25h    |
-| 3129    | HKR2 Urlaub zu Hause Heizen Stop        | 3.0.0              | 2         | 1            | SC3 only; 15-min resolution         | 0    | 95    | 0,25h    |
-| 3136    | HKR2 Urlaub auswärts Temperatur         | 3.0.0              | 2         | 1            | SC3 only, writable                  | 0    | 30    | °C       |
-| 3137    | HKR2 Urlaub auswärts bis Tag            | 3.0.0              | 2         | 1            | SC3 only, writable                  | 1    | 31    | Tag      |
-| 3138    | HKR2 Urlaub auswärts bis Monat          | 3.0.0              | 2         | 1            | SC3 only, writable                  | 1    | 12    | Monat    |
-| 3139    | HKR2 Urlaub auswärts bis Jahr           | 3.0.0              | 2         | 1            | SC3 only, writable                  | 2006 | 2099  | Jahr     |
+| 3108    | HKR2 Urlaub zu Hause Temperatur         | 3.0.0              | 2         | 1            | Entity `hkr2_vacation_home_temp`; SC3 only, writable | 0 | 30 | °C |
+| 3109    | HKR2 Urlaub zu Hause Dauer              | 3.0.0              | 2         | 1            | Entity `hkr2_vacation_home_duration`; SC3 only, writable | 0 | 31 | Tag |
+| 3110    | HKR2 Urlaub zu Hause Heizen Start       | 3.0.0              | 2         | 1            | Entity `hkr2_vacation_home_heating_start`; 15-min resolution | 0 | 95 | 0,25h |
+| 3111    | HKR2 Urlaub zu Hause Heizen Stop        | 3.0.0              | 2         | 1            | Entity `hkr2_vacation_home_heating_stop`; 15-min resolution | 0 | 95 | 0,25h |
+| 3112    | HKR2 Urlaub auswärts Temperatur         | 3.0.0              | 2         | 1            | Entity `hkr2_vacation_away_temp`; SC3 only, writable | 0 | 30 | °C |
+| 3113    | HKR2 Urlaub auswärts bis Tag            | 3.0.0              | 2         | 1            | Entity `hkr2_vacation_away_return_day`; SC3 only, writable | 1 | 31 | Tag |
+| 3114    | HKR2 Urlaub auswärts bis Monat          | 3.0.0              | 2         | 1            | Entity `hkr2_vacation_away_return_month`; SC3 only, writable | 1 | 12 | Monat |
+| 3115    | HKR2 Urlaub auswärts bis Jahr           | 3.0.0              | 2         | 1            | Entity `hkr2_vacation_away_return_year`; SC3 only, writable | 2006 | 2099 | Jahr |
 | 3329    | HKR3 WW Vorrang                         | 1.0.0              | 3         | 0            |                                     | 0    | 1     | aus/ein  |
 | 3330    | HKR3 Betriebsart                        | 1.0.0              | 1         | 0            |                                     | 2    | 7     |          |
 | 3331    | HKR3 Vorlaufart                         | 1.0.0              | 0         | 0            | not in Solvis Documentation ; #339  | 0    | 1     |          |
@@ -187,14 +187,14 @@
 | 3336    | HKR3 Heizkurve Tag Temperatur 3         | 1.0.0              | 2         | 0            |                                     | 5    | 30    | °C       |
 | 3337    | HKR3 Heizkurve Absenktemperatur         | 1.0.0              | 2         | 0            |                                     | 5    | 30    | °C       |
 | 3338    | HKR3 Heizkurve Steilheit                | 1.0.0              | 2         | 2            | SC-3-Datenbank: Skalierung 0,01; Spezifikation nennt 3344; Schreibrechtangaben weichen ab | 20 | 250 | 0,01 |
-| 3382    | HKR3 Urlaub zu Hause Temperatur         | 3.0.0              | 2         | 2            | SC3 only, writable                  | 0    | 30    | °C       |
-| 3383    | HKR3 Urlaub zu Hause Dauer              | 3.0.0              | 2         | 2            | SC3 only, writable                  | 0    | 31    | Tag      |
-| 3384    | HKR3 Urlaub zu Hause Heizen Start       | 3.0.0              | 2         | 2            | SC3 only; 15-min resolution         | 0    | 95    | 0,25h    |
-| 3385    | HKR3 Urlaub zu Hause Heizen Stop        | 3.0.0              | 2         | 2            | SC3 only; 15-min resolution         | 0    | 95    | 0,25h    |
-| 3392    | HKR3 Urlaub auswärts Temperatur         | 3.0.0              | 2         | 2            | SC3 only, writable                  | 0    | 30    | °C       |
-| 3393    | HKR3 Urlaub auswärts bis Tag            | 3.0.0              | 2         | 2            | SC3 only, writable                  | 1    | 31    | Tag      |
-| 3394    | HKR3 Urlaub auswärts bis Monat          | 3.0.0              | 2         | 2            | SC3 only, writable                  | 1    | 12    | Monat    |
-| 3395    | HKR3 Urlaub auswärts bis Jahr           | 3.0.0              | 2         | 2            | SC3 only, writable                  | 2006 | 2099  | Jahr     |
+| 3364    | HKR3 Urlaub zu Hause Temperatur         | 3.0.0              | 2         | 2            | Entity `hkr3_vacation_home_temp`; SC3 only, writable | 0 | 30 | °C |
+| 3365    | HKR3 Urlaub zu Hause Dauer              | 3.0.0              | 2         | 2            | Entity `hkr3_vacation_home_duration`; SC3 only, writable | 0 | 31 | Tag |
+| 3366    | HKR3 Urlaub zu Hause Heizen Start       | 3.0.0              | 2         | 2            | Entity `hkr3_vacation_home_heating_start`; 15-min resolution | 0 | 95 | 0,25h |
+| 3367    | HKR3 Urlaub zu Hause Heizen Stop        | 3.0.0              | 2         | 2            | Entity `hkr3_vacation_home_heating_stop`; 15-min resolution | 0 | 95 | 0,25h |
+| 3368    | HKR3 Urlaub auswärts Temperatur         | 3.0.0              | 2         | 2            | Entity `hkr3_vacation_away_temp`; SC3 only, writable | 0 | 30 | °C |
+| 3369    | HKR3 Urlaub auswärts bis Tag            | 3.0.0              | 2         | 2            | Entity `hkr3_vacation_away_return_day`; SC3 only, writable | 1 | 31 | Tag |
+| 3370    | HKR3 Urlaub auswärts bis Monat          | 3.0.0              | 2         | 2            | Entity `hkr3_vacation_away_return_month`; SC3 only, writable | 1 | 12 | Monat |
+| 3371    | HKR3 Urlaub auswärts bis Jahr           | 3.0.0              | 2         | 2            | Entity `hkr3_vacation_away_return_year`; SC3 only, writable | 2006 | 2099 | Jahr |
 | 33543   | Leistung Solarthermie                   | 1.1.3              | 0         | 3            | not in Solvis Documentation         | 0    |       | kW       |
 | 33544   | Wärmepumpe Leistung                     | 0.9                | 0         | 4            | not in Solvis Documentation         |      |       | kW       |
 | 33545   | Elektrische Wärmepumpenleistung         | 0.9                | 0         | 4            | not in Solvis Documentation         |      |       | kW       |
@@ -456,7 +456,7 @@
 
 # SC-3 Rohregister
 
-Die folgenden 713 bislang nicht abgebildeten lesbaren Register aus der SC-3-Datenbank werden ab Version 3.0.0 als Diagnose-Sensoren bereitgestellt. Ihre Entity-IDs folgen dem Muster `sc3_register_<address>` und sind standardmäßig deaktiviert, um unnötige Modbus-Abfragen zu vermeiden. Die Werte werden als unskalierte 16-Bit-Rohwerte (0–65535) ausgegeben; da die Quelldatenbank manche Bedeutungen als unklar, eingeschränkt oder abweichend kennzeichnet, werden keine Einheiten oder inhaltlichen Umrechnungen angewendet. Solar- und Warmwasserregister sind stattdessen als benannte Sensoren weiter unten dokumentiert.
+Die folgenden 608 bislang nicht abgebildeten lesbaren Register aus der SC-3-Datenbank werden ab Version 3.0.0 als Diagnose-Sensoren bereitgestellt. Ihre Entity-IDs folgen dem Muster `sc3_register_<address>` und sind standardmäßig deaktiviert, um unnötige Modbus-Abfragen zu vermeiden. Die Werte werden als unskalierte 16-Bit-Rohwerte (0–65535) ausgegeben; da die Quelldatenbank manche Bedeutungen als unklar, eingeschränkt oder abweichend kennzeichnet, werden keine Einheiten oder inhaltlichen Umrechnungen angewendet. Solar-, Warmwasser- und HKR-Register sind stattdessen als benannte Entitäten weiter unten dokumentiert.
 
 | Adressen                                      | Registergruppe (SC-3-Datenbank) | Entity-Muster             | Polling | Hinweis                         |
 | --------------------------------------------- | ------------------------------- | ------------------------- | ------- | ------------------------------- |
@@ -467,9 +467,6 @@ Die folgenden 713 bislang nicht abgebildeten lesbaren Register aus der SC-3-Date
 | 1032–1044                                     | Wärmeerzeuger 2                 | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
 | 2048, 2050–2054                               | Zirkulation                     | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
 | 2560–2567                                     | Heizkreise allgemein            | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
-| 2816, 2827–2831, 2832, 2833–2860               | Heizkreis 1                     | `sc3_register_<address>` | slow    | 2832 ist Offset, nicht Steilheit |
-| 3072, 3083–3087, 3088, 3089–3116               | Heizkreis 2                     | `sc3_register_<address>` | slow    | 3088 ist Offset, nicht Steilheit |
-| 3328, 3339–3343, 3344, 3345–3372               | Heizkreis 3                     | `sc3_register_<address>` | slow    | 3344 ist Offset, nicht Steilheit |
 | 3584–3633                                     | Ausgänge                        | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
 | 3841–3844, 3846–3849, 3851–3854, 3856–3859, 3861–3864, 3866–3870 | Analoge Ausgänge | `sc3_register_<address>` | slow | SC3-only, standardmäßig deaktiviert |
 | 4096–4116                                     | Eingänge                        | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
@@ -628,3 +625,37 @@ Die folgenden 85 lesbaren, bislang nicht als Entitäten umgesetzten Warmwasserre
 | 2389 | `warm_water_mia_meter_pulses_per_liter` | Impulsrate Mia-VSG-Platine | Impulse/l | |
 | 2390 | `warm_water_reheat_heatpump_output_percent` | WW Nachheizen Wärmepumpenleistung prozentual | % | |
 | 2391 | `warm_water_reheat_heatpump_output_absolute` | WW Nachheizen Wärmepumpenleistung absolut | kW | Rohwert × 0,1 |
+
+# SC-3-HKR-Register als benannte Entitäten
+
+Die folgenden 81 bisher generischen HKR1–3-Rohregister werden ab Version 3.0.0 als deaktivierte Diagnose-Entitäten mit langsamer Abfrage angeboten. Messwerte und Konfigurationswerte erhalten Einheiten und passende Home-Assistant-Geräteklassen; drei 0/1-Abschaltparameter je Kreis sind Binärsensoren. Die Urlaubsparameter sind beschreibbar und als Number-Entitäten in der Holding-Register-Tabelle oben dokumentiert. Die HKR-Statusregister 2816/3072/3328 bleiben ausdrücklich unskalierte Rohwerte, weil ihre Bedeutung nicht belegt ist. Register 2860/3116/3372 (Mischer-Startphase) sind in der ParamDB ergänzt, obwohl sie in der Rohtabelle fehlen.
+
+| Offset | HKR1 Adresse / Entität | HKR2 Adresse / Entität | HKR3 Adresse / Entität | Beschreibung | Einheit / Umrechnung | Hinweis |
+| -----: | ---------------------- | ---------------------- | ---------------------- | ------------ | -------------------- | ------- |
+| 0 | 2816 · `hkr1_status_raw` | 3072 · `hkr2_status_raw` | 3328 · `hkr3_status_raw` | Heizkreis Status | – | Rohwert 0–32767; Bedeutung unbekannt |
+| 11 | 2827 · `hkr1_room_influence` | 3083 · `hkr2_room_influence` | 3339 · `hkr3_room_influence` | Raumeinfluss | % | |
+| 12 | 2828 · `hkr1_start_overshoot` | 3084 · `hkr2_start_overshoot` | 3340 · `hkr3_start_overshoot` | Einschaltüberhöhung | % | |
+| 13 | 2829 · `hkr1_preheat_time` | 3085 · `hkr2_preheat_time` | 3341 · `hkr3_preheat_time` | Vorhaltezeit | min | |
+| 14 | 2830 · `hkr1_flow_temp_max` | 3086 · `hkr2_flow_temp_max` | 3342 · `hkr3_flow_temp_max` | Maximale Vorlauftemperatur | °C | |
+| 15 | 2831 · `hkr1_flow_temp_min` | 3087 · `hkr2_flow_temp_min` | 3343 · `hkr3_flow_temp_min` | Minimale Vorlauftemperatur | °C | |
+| 16 | 2832 · `hkr1_offset` | 3088 · `hkr2_offset` | 3344 · `hkr3_offset` | Vorlauf-Offset | K | Kein Heizkurven-Steigungswert |
+| 17 | 2833 · `hkr1_offset_correction` | 3089 · `hkr2_offset_correction` | 3345 · `hkr3_offset_correction` | Vorlauf-Offsetkorrektur | K | |
+| 18 | 2834 · `hkr1_averaging_period` | 3090 · `hkr2_averaging_period` | 3346 · `hkr3_averaging_period` | Außentemperatur-Mittelwertzeitraum | min | |
+| 19 | 2835 · `hkr1_room_temp_shutoff_enabled` | 3091 · `hkr2_room_temp_shutoff_enabled` | 3347 · `hkr3_room_temp_shutoff_enabled` | Raumtemperatur-Abschaltung aktiviert | Binärsensor | Nur lesbar; 0/1 |
+| 20 | 2836 · `hkr1_room_temp_shutoff_hysteresis` | 3092 · `hkr2_room_temp_shutoff_hysteresis` | 3348 · `hkr3_room_temp_shutoff_hysteresis` | Raumtemperatur-Abschalthysterese | K | |
+| 21 | 2837 · `hkr1_outdoor_temp_max_shutoff_enabled` | 3093 · `hkr2_outdoor_temp_max_shutoff_enabled` | 3349 · `hkr3_outdoor_temp_max_shutoff_enabled` | Abschaltung bei maximaler Außentemperatur aktiviert | Binärsensor | Nur lesbar; 0/1 |
+| 22 | 2838 · `hkr1_outdoor_temp_max` | 3094 · `hkr2_outdoor_temp_max` | 3350 · `hkr3_outdoor_temp_max` | Maximale Außentemperatur-Abschaltgrenze | °C | |
+| 23 | 2839 · `hkr1_outdoor_temp_max_shutoff_hysteresis` | 3095 · `hkr2_outdoor_temp_max_shutoff_hysteresis` | 3351 · `hkr3_outdoor_temp_max_shutoff_hysteresis` | Hysterese obere Außentemperatur-Abschaltgrenze | K | |
+| 24 | 2840 · `hkr1_outdoor_temp_min_shutoff_enabled` | 3096 · `hkr2_outdoor_temp_min_shutoff_enabled` | 3352 · `hkr3_outdoor_temp_min_shutoff_enabled` | Abschaltung bei minimaler Außentemperatur aktiviert | Binärsensor | Nur lesbar; 0/1 |
+| 25 | 2841 · `hkr1_outdoor_temp_min` | 3097 · `hkr2_outdoor_temp_min` | 3353 · `hkr3_outdoor_temp_min` | Minimale Außentemperatur-Abschaltgrenze | °C | |
+| 26 | 2842 · `hkr1_outdoor_temp_min_shutoff_hysteresis` | 3098 · `hkr2_outdoor_temp_min_shutoff_hysteresis` | 3354 · `hkr3_outdoor_temp_min_shutoff_hysteresis` | Hysterese untere Außentemperatur-Abschaltgrenze | K | |
+| 27 | 2843 · `hkr1_frost_outdoor_temp` | 3099 · `hkr2_frost_outdoor_temp` | 3355 · `hkr3_frost_outdoor_temp` | Frostschutz-Außentemperatur | °C | |
+| 28 | 2844 · `hkr1_frost_room_temp` | 3100 · `hkr2_frost_room_temp` | 3356 · `hkr3_frost_room_temp` | Frostschutz-Raumtemperatur | °C | |
+| 29 | 2845 · `hkr1_mixer_total_runtime` | 3101 · `hkr2_mixer_total_runtime` | 3357 · `hkr3_mixer_total_runtime` | Mischer-Gesamtlaufzeit | s | ParamDB-Bereich und -Einheit |
+| 30 | 2846 · `hkr1_mixer_cycle_time` | 3102 · `hkr2_mixer_cycle_time` | 3358 · `hkr3_mixer_cycle_time` | Mischer-Taktzeit | s | |
+| 31 | 2847 · `hkr1_mixer_runtime_factor` | 3103 · `hkr2_mixer_runtime_factor` | 3359 · `hkr3_mixer_runtime_factor` | Mischer-Laufzeitfaktor | s/K | Rohwert × 0,1 |
+| 32 | 2848 · `hkr1_day_temp_time_limit` | 3104 · `hkr2_day_temp_time_limit` | 3360 · `hkr3_day_temp_time_limit` | Tagbetrieb Temperatur-Zeitlimit | °C | |
+| 33 | 2849 · `hkr1_day_duration_time_limit` | 3105 · `hkr2_day_duration_time_limit` | 3361 · `hkr3_day_duration_time_limit` | Tagbetrieb Zeitlimitdauer | h | |
+| 34 | 2850 · `hkr1_setback_temp_time_limit` | 3106 · `hkr2_setback_temp_time_limit` | 3362 · `hkr3_setback_temp_time_limit` | Absenkbetrieb Temperatur-Zeitlimit | °C | |
+| 35 | 2851 · `hkr1_setback_duration_time_limit` | 3107 · `hkr2_setback_duration_time_limit` | 3363 · `hkr3_setback_duration_time_limit` | Absenkbetrieb Zeitlimitdauer | h | |
+| 44 | 2860 · `hkr1_mixer_start_phase` | 3116 · `hkr2_mixer_start_phase` | 3372 · `hkr3_mixer_start_phase` | Mischer-Startphase | s | ParamDB-Eintrag, fehlt in der Rohtabelle |

@@ -1,0 +1,38 @@
+name: Transifex Push
+
+on:
+  push:
+    branches:
+      - main
+      - beta
+    paths:
+      - 'custom_components/solvis_control/translations/*.json'
+      - '.tx/config'
+
+concurrency:
+  group: transifex-push-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tx-push:
+    # Überspringen, falls der Push von release-please / einem Bot kam
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Transifex CLI
+        run: |
+          curl -o- https://raw.githubusercontent.com/transifex/cli/master/install.sh | bash
+          echo "$PWD" >> "$GITHUB_PATH"
+
+      - name: Push source and translations to Transifex
+        env:
+          TX_TOKEN: ${{ secrets.TX_TOKEN }}
+        run: |
+          # -s = source (de.json), -t = translations (<lang>.json)
+          tx push -s -t
