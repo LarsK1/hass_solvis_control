@@ -14,10 +14,14 @@ import voluptuous as vol
 from custom_components.solvis_control.config_flow import (
     SolvisConfigFlow,
     SolvisOptionsFlow,
+    get_solvis_devices,
     get_solvis_devices_options,
     get_solvis_hkr_names,
     get_solvis_roomtempsensors,
+    get_storage_type_options,
     get_storage_type_schema,
+    validate_system_products,
+    vol as config_flow_vol,
 )
 from custom_components.solvis_control.const import (
     CONF_BURNER_POWER_THERMAL_MAX,
@@ -40,6 +44,7 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_12,
     CONF_OPTION_13,
     CONF_PORT,
+    CONF_SYSTEM_PRODUCTS,
     DATA_COORDINATOR,
     DEVICE_VERSION,
     DOMAIN,
@@ -47,6 +52,8 @@ from custom_components.solvis_control.const import (
     POLL_RATE_DEFAULT,
     POLL_RATE_HIGH,
     POLL_RATE_SLOW,
+    SOLVIS_PRODUCT_STORAGE_FAMILIES,
+    SOLVIS_SYSTEM_PRODUCTS,
     STORAGE_TYPE_CONFIG,
     SolvisDeviceVersion,
 )
@@ -67,6 +74,7 @@ async def create_test_config_entry(hass) -> ConfigEntry:
         POLL_RATE_HIGH: 10,
         POLL_RATE_DEFAULT: 30,
         POLL_RATE_SLOW: 300,
+        CONF_SYSTEM_PRODUCTS: [],
         CONF_OPTION_1: False,
         CONF_OPTION_2: False,
         CONF_OPTION_3: False,
@@ -88,8 +96,8 @@ async def create_test_config_entry(hass) -> ConfigEntry:
     }
 
     config_entry = ConfigEntry(
-        version=2,
-        minor_version=3,
+        version=3,
+        minor_version=0,
         domain=DOMAIN,
         title="Solvis",
         data=config_data,
@@ -105,6 +113,12 @@ async def create_test_config_entry(hass) -> ConfigEntry:
     await hass.async_block_till_done()
 
     return config_entry
+
+
+def test_config_flow_and_options_flow_versions():
+    """Test config and options flows use the current 3.0 schema version."""
+    assert (SolvisConfigFlow.VERSION, SolvisConfigFlow.MINOR_VERSION) == (3, 0)
+    assert (SolvisOptionsFlow.VERSION, SolvisOptionsFlow.MINOR_VERSION) == (3, 0)
 
 
 @pytest.mark.asyncio
@@ -139,6 +153,7 @@ async def test_config_flow_full(hass, mock_get_mac, mock_modbus) -> None:
     # user input step device
     device_input = {
         DEVICE_VERSION: str(SolvisDeviceVersion.SC3),
+        CONF_SYSTEM_PRODUCTS: ["solvis_leo", "solvis_tim"],
         POLL_RATE_HIGH: 10,
         POLL_RATE_DEFAULT: 30,
         POLL_RATE_SLOW: 300,
@@ -154,9 +169,9 @@ async def test_config_flow_full(hass, mock_get_mac, mock_modbus) -> None:
         CONF_OPTION_1: True,
         CONF_OPTION_2: True,
         CONF_OPTION_3: False,
-        CONF_OPTION_4: False,
+        CONF_OPTION_4: True,
         CONF_OPTION_5: False,
-        CONF_OPTION_8: False,
+        CONF_OPTION_8: True,
     }
     result = await hass.config_entries.flow.async_configure(result["flow_id"], feature_input)
 
@@ -216,6 +231,198 @@ async def test_config_flow_full(hass, mock_get_mac, mock_modbus) -> None:
         CONF_OPTION_12: False,
     }
     assert result["data"] == expected_data
+
+
+@pytest.mark.asyncio
+async def test_system_product_defaults_enable_related_components():
+    flow = SolvisConfigFlow()
+    flow.async_step_features = AsyncMock(return_value="features")
+    data = {
+        DEVICE_VERSION: str(SolvisDeviceVersion.SC3),
+        CONF_SYSTEM_PRODUCTS: ["solvis_max", "solvis_lea_pro", "solvis_tim_6kw", "solvis_solar_thermal"],
+        POLL_RATE_HIGH: 10,
+        POLL_RATE_DEFAULT: 30,
+        POLL_RATE_SLOW: 300,
+    }
+
+    result = await flow.async_step_device(data)
+
+    assert result == "features"
+    assert flow.data[CONF_OPTION_4] is True
+    assert flow.data[CONF_OPTION_8] is True
+    assert flow.data[CONF_OPTION_3] is True
+
+
+@pytest.mark.asyncio
+async def test_system_product_defaults_accept_single_product_string():
+    flow = SolvisConfigFlow()
+    flow.async_step_features = AsyncMock(return_value="features")
+
+    result = await flow.async_step_device(
+        {
+            DEVICE_VERSION: str(SolvisDeviceVersion.SC3),
+            CONF_SYSTEM_PRODUCTS: "solvis_tim_6kw",
+            POLL_RATE_HIGH: 10,
+            POLL_RATE_DEFAULT: 30,
+            POLL_RATE_SLOW: 300,
+        }
+    )
+
+    assert result == "features"
+    assert flow.data[CONF_OPTION_8] is True
+
+
+@pytest.mark.asyncio
+async def test_options_flow_preserves_explicitly_disabled_product_component():
+    config_entry = Mock(
+        entry_id="test_entry_id",
+        data={CONF_SYSTEM_PRODUCTS: ["solvis_tom"], CONF_OPTION_8: False},
+        options={},
+    )
+    flow = SolvisOptionsFlow(config_entry)
+    flow.async_step_features = AsyncMock(return_value="features")
+
+    result = await flow.async_step_device(
+        {
+            DEVICE_VERSION: str(SolvisDeviceVersion.SC3),
+            CONF_SYSTEM_PRODUCTS: ["solvis_tom"],
+            POLL_RATE_HIGH: 10,
+            POLL_RATE_DEFAULT: 30,
+            POLL_RATE_SLOW: 300,
+        }
+    )
+
+    assert result == "features"
+    assert flow.data[CONF_OPTION_8] is False
+
+
+def test_system_products_require_sc3():
+    with pytest.raises(config_flow_vol.Invalid):
+        validate_system_products(
+            {
+                DEVICE_VERSION: str(SolvisDeviceVersion.SC2),
+                CONF_SYSTEM_PRODUCTS: ["solvis_leo"],
+            }
+        )
+
+
+def test_system_product_choices_include_all_supported_products():
+    assert set(SOLVIS_SYSTEM_PRODUCTS) == set(SOLVIS_PRODUCT_STORAGE_FAMILIES)
+    assert set(SOLVIS_SYSTEM_PRODUCTS.values()) == {
+        "SolvisBen",
+        "SolvisLeo",
+        "SolvisLea Pro",
+        "SolvisLino",
+        "SolvisMax",
+        "SolvisPia",
+        "SolvisTim 3 kW",
+        "SolvisTim 6 kW",
+        "SolvisTom",
+        "Gas-Brennwert",
+        "Öl-Brennwert",
+        "Fernwärme",
+        "Solarthermie",
+        "Kaminofen / Pelletkessel",
+        "Frischwassersystem",
+    }
+
+
+@pytest.mark.parametrize(
+    ("products", "expected_families"),
+    [
+        (["solvis_ben"], ("SolvisBen",)),
+        (["solvis_max"], ("SolvisMax",)),
+        (["solvis_lino"], ("SolvisMax",)),
+        (["solvis_leo"], ("SolvisLeo",)),
+        (["solvis_lea_pro"], ("SolvisLeo", "SolvisBen", "SolvisMax")),
+        (["solvis_pia"], ("SolvisLeo", "SolvisBen", "SolvisMax")),
+        (["solvis_gas_burner"], ("SolvisBen", "SolvisMax")),
+        (["solvis_oil_burner"], ("SolvisBen", "SolvisMax")),
+        (["solvis_district_heating"], ("SolvisMax",)),
+        (["solvis_solar_thermal"], ("SolvisLeo", "SolvisBen", "SolvisMax")),
+        (["solvis_tim"], ("SolvisLeo", "SolvisBen", "SolvisMax")),
+        (["solvis_tim_6kw"], ("SolvisMax",)),
+        (["solvis_tom"], ("SolvisLeo", "SolvisBen", "SolvisMax")),
+        (["solvis_fireplace_pellet"], ("SolvisBen", "SolvisMax")),
+        (["solvis_fresh_water"], ("SolvisLeo", "SolvisBen", "SolvisMax")),
+    ],
+)
+def test_storage_type_options_follow_product_compatibility(products, expected_families):
+    storage_types = get_storage_type_options(products)
+    actual_families = {
+        family
+        for family in ("SolvisLeo", "SolvisBen", "SolvisMax")
+        if any(storage_type.startswith(family) for storage_type in storage_types)
+    }
+
+    assert storage_types
+    assert actual_families == set(expected_families)
+
+
+def test_storage_type_options_accept_single_product_string():
+    assert get_storage_type_options("solvis_tim_6kw") == [
+        storage_type
+        for storage_type in STORAGE_TYPE_CONFIG
+        if storage_type.startswith("SolvisMax")
+    ]
+
+
+def test_storage_type_options_keep_all_families_for_unmapped_products():
+    assert get_storage_type_options(["unknown_product"]) == list(STORAGE_TYPE_CONFIG)
+
+
+def test_storage_type_options_use_intersection_for_selected_components():
+    assert get_storage_type_options(["solvis_max", "solvis_tim_6kw", "solvis_district_heating"]) == [
+        storage_type
+        for storage_type in STORAGE_TYPE_CONFIG
+        if storage_type.startswith("SolvisMax")
+    ]
+
+
+def test_incompatible_product_combination_is_rejected():
+    with pytest.raises(config_flow_vol.Invalid, match="solvis_products_incompatible"):
+        validate_system_products(
+            {
+                DEVICE_VERSION: str(SolvisDeviceVersion.SC3),
+                CONF_SYSTEM_PRODUCTS: ["solvis_leo", "solvis_tim_6kw"],
+            }
+        )
+
+
+def test_storage_type_schema_drops_incompatible_existing_selection():
+    schema = get_storage_type_schema(
+        {CONF_SYSTEM_PRODUCTS: ["solvis_lino"], CONF_OPTION_13: "SolvisBen Solo"}
+    )
+
+    assert schema({})[CONF_OPTION_13] == "SolvisMax 457 Solo/WP"
+    assert schema({CONF_OPTION_13: "SolvisMax 457 Solo/WP"})[CONF_OPTION_13] == "SolvisMax 457 Solo/WP"
+    with pytest.raises(config_flow_vol.Invalid):
+        schema({CONF_OPTION_13: "SolvisBen Solo"})
+
+
+def test_storage_type_schema_falls_back_when_products_have_no_common_storage():
+    schema = get_storage_type_schema(
+        {CONF_SYSTEM_PRODUCTS: ["solvis_leo", "solvis_tim_6kw"]}
+    )
+
+    assert schema({})[CONF_OPTION_13] == next(iter(STORAGE_TYPE_CONFIG))
+
+
+def test_solvis_leo_storage_profile_uses_documented_volumes():
+    assert STORAGE_TYPE_CONFIG["SolvisLeo 180"]["volumes"] == [100, 80, 0]
+
+
+@pytest.mark.parametrize("schema_factory", [get_solvis_devices, get_solvis_devices_options])
+@pytest.mark.parametrize(
+    ("configured_products", "expected_products"),
+    [({}, []), ({CONF_SYSTEM_PRODUCTS: ["solvis_tom"]}, ["solvis_tom"])],
+)
+def test_system_product_schemas_default_and_keep_selection(
+    schema_factory, configured_products, expected_products
+):
+    validated = schema_factory(configured_products)({})
+
+    assert validated[CONF_SYSTEM_PRODUCTS] == expected_products
 
 
 @pytest.mark.asyncio
@@ -617,6 +824,7 @@ async def test_options_flow_full(hass, mock_get_mac, mock_modbus, conf_option_1,
     # Step "device"
     device_input = {
         DEVICE_VERSION: str(SolvisDeviceVersion.SC3),
+        CONF_SYSTEM_PRODUCTS: ["solvis_tom"],
         POLL_RATE_HIGH: 10,
         POLL_RATE_DEFAULT: 30,
         POLL_RATE_SLOW: 300,
@@ -633,7 +841,7 @@ async def test_options_flow_full(hass, mock_get_mac, mock_modbus, conf_option_1,
         CONF_OPTION_3: False,
         CONF_OPTION_4: False,
         CONF_OPTION_5: False,
-        CONF_OPTION_8: False,
+        CONF_OPTION_8: True,
     }
     result = await hass.config_entries.options.async_configure(flow_id, feature_input)
     assert result["type"] == FlowResultType.FORM

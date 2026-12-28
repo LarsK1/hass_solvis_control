@@ -23,12 +23,14 @@
 				"description": "Gelieve de versie van de systeeminstellingen en de tijdsintervallen te selecteren waarin de gegevens moeten worden opgevraagd.",
 				"data_description": {
 					"device_version": "Versie van de centrale regeling van het verwarmingssysteem.",
+					"system_products": "Geselecteerde producten en modules worden getoond in het apparaatmodel. Opslagtypen worden gefilterd op basis van alle geselecteerde componenten; incompatibele combinaties worden geweigerd. Zonthermie met SolvisLeo en een watergedragen haard/pelletketel met SolvisBen zijn voorwaardelijk volgens de matrix.",
 					"poll_rate_default": "Moet een veelvoud zijn van het hoge opvraaginterval.",
 					"poll_rate_slow": "Moet een veelvoud zijn van het standaard opvraaginterval.",
 					"poll_rate_high": "Moet minimaal 2 seconden zijn."
 				},
 				"data":{
 					"device_version": "Systeeminstelling",
+					"system_products": "Geïnstalleerde Solvis-producten en -modules",
 					"poll_rate_default": "Standaard opvraaginterval (in seconden)",
 					"poll_rate_slow": "Laag opvraaginterval (in seconden)",
 					"poll_rate_high": "Hoge opvraaginterval (in seconden)"
@@ -51,7 +53,7 @@
 					"hkr2": "Automatisch herkend. Kan handmatig (de)geactiveerd worden.",
 					"hkr3": "Automatisch herkend. Kan handmatig (de)geactiveerd worden.",
 					"solar collector": "Zonnecollectoren SolvisCala Eco, SolvisCala, SolvisFera, SolvisLuna",
-					"heat pump": "Warmtepomp SolvisLea, SolvisPia, SolvisMia",
+					"heat pump": "Warmtepompen SolvisLea, SolvisLea Pro, SolvisPia, SolvisMia",
 					"heat_meter": "Warmtemeterregistratieset WME-HKS-BEN, WME-WM",
 					"pv2heat": "PV2Heat-oplossingen SolvisTim en SolvisTom"
 				}
@@ -103,7 +105,9 @@
 			"poll_rate_invalid_slow": "Het lage opvraaginterval moet een veelvoud zijn van het standaard opvraaginterval.",
 			"poll_rate_invalid_high": "Het standaard opvraaginterval moet een veelvoud zijn van het hoge opvraaginterval.",
 			"poll_rate_invalid_order": "Het standaard opvraaginterval moet kleiner zijn dan het lage opvraaginterval en groter dan het hoge opvraaginterval.",
-			"only_one_temperature_sensor": "Er mag slechts één toegangsmethode voor de ruimte temperatuursensoren worden geselecteerd (lezen of schrijven)."
+			"only_one_temperature_sensor": "Er mag slechts één toegangsmethode voor de ruimte temperatuursensoren worden geselecteerd (lezen of schrijven).",
+			"solvis_products_require_sc3": "Solvis-producten en -modules vereisen SolvisControl 3.",
+			"solvis_products_incompatible": "Volgens de productmatrix zijn de geselecteerde producten niet compatibel met één gezamenlijk opslagtype."
 		}
 	},
 	"options":{
@@ -128,12 +132,14 @@
 				"description": "Kies de versie van de systeemregeling en de tijdsintervallen waarin de gegevens opgevraagd moeten worden.",
 				"data_description": {
 					"device_version": "Versie van de centrale regeling van het verwarmingssysteem.",
+					"system_products": "Geselecteerde producten en modules worden getoond in het apparaatmodel. Opslagtypen worden gefilterd op basis van alle geselecteerde componenten; incompatibele combinaties worden geweigerd. Zonthermie met SolvisLeo en een watergedragen haard/pelletketel met SolvisBen zijn voorwaardelijk volgens de matrix.",
 					"poll_rate_default": "Moet een veelvoud zijn van het hoge opvraaginterval.",
 					"poll_rate_slow": "Moet een veelvoud zijn van het standaard opvraaginterval.",
 					"poll_rate_high": "Moet minimaal 2 seconden zijn."
 				},
 				"data":{
 					"device_version": "Systeeminstelling",
+					"system_products": "Geïnstalleerde Solvis-producten en -modules",
 					"poll_rate_default": "Standaard opvraaginterval (in seconden)",
 					"poll_rate_slow": "Laag opvraaginterval (in seconden)",
 					"poll_rate_high": "Hoge opvraaginterval (in seconden)"
@@ -156,7 +162,7 @@
 					"hkr2": "Automatisch herkend. Kan handmatig (de)geactiveerd worden.",
 					"hkr3": "Automatisch herkend. Kan handmatig (de)geactiveerd worden.",
 					"solar collector": "Zonnecollectoren SolvisCala Eco, SolvisCala, SolvisFera, SolvisLuna",
-					"heat pump": "Warmtepomp SolvisLea, SolvisPia, SolvisMia",
+					"heat pump": "Warmtepompen SolvisLea, SolvisLea Pro, SolvisPia, SolvisMia",
 					"heat_meter": "Warmtemeterregistratieset WME-HKS-BEN, WME-WM",
 					"room_temperature_sensor": "Kies deze optie als de waarde van de ruimte temperatuur sensoren alleen gelezen moet worden (standaard).",
 					"write_room_temperature_sensor": "Kies deze optie als de waarde van de ruimte temperatuur sensoren alleen geschreven moet worden.",
@@ -209,7 +215,8 @@
 			"poll_rate_invalid_slow": "Het lage opvraaginterval moet een veelvoud zijn van het standaard opvraaginterval.",
 			"poll_rate_invalid_high": "Het standaard opvraaginterval moet een veelvoud zijn van het hoge opvraaginterval.",
 			"poll_rate_invalid_order": "Het standaard opvraaginterval moet kleiner zijn dan het lage opvraaginterval en groter dan het hoge opvraaginterval.",
-			"only_one_temperature_sensor": "Er mag slechts één toegangsmethode voor de ruimte temperatuursensoren worden geselecteerd (lezen of schrijven)."
+			"only_one_temperature_sensor": "Er mag slechts één toegangsmethode voor de ruimte temperatuursensoren worden geselecteerd (lezen of schrijven).",
+					"solvis_products_require_sc3": "SolvisBen, SolvisMax, SolvisLeo, SolvisLino, SolvisLea Pro, SolvisPia, SolvisTim en SolvisTom vereisen SolvisControl 3."
 		}
 	},
 	"entity":{

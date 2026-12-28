@@ -16,11 +16,12 @@ CONF_PORT = "port"
 MAC = "mac"
 
 DEVICE_VERSION = "device_version"
+CONF_SYSTEM_PRODUCTS = "system_products"
 POLL_RATE_DEFAULT = "poll_rate_default"
 POLL_RATE_SLOW = "poll_rate_slow"
 POLL_RATE_HIGH = "poll_rate_high"
 
-LATEST_SW_VERSION_SC3 = "3.20.16"
+LATEST_SW_VERSION_SC3 = "3.24.00"
 LATEST_SW_VERSION_SC2 = "2.05.08"
 LATEST_SW_VERSION = LATEST_SW_VERSION_SC3
 
@@ -55,6 +56,43 @@ class SolvisDeviceVersion(IntEnum):
 
     SC2 = 2
     SC3 = 1
+
+
+SOLVIS_SYSTEM_PRODUCTS = {
+    "solvis_ben": "SolvisBen",
+    "solvis_max": "SolvisMax",
+    "solvis_leo": "SolvisLeo",
+    "solvis_lino": "SolvisLino",
+    "solvis_lea_pro": "SolvisLea Pro",
+    "solvis_pia": "SolvisPia",
+    "solvis_gas_burner": "Gas-Brennwert",
+    "solvis_oil_burner": "Öl-Brennwert",
+    "solvis_district_heating": "Fernwärme",
+    "solvis_solar_thermal": "Solarthermie",
+    "solvis_tim": "SolvisTim 3 kW",
+    "solvis_tim_6kw": "SolvisTim 6 kW",
+    "solvis_tom": "SolvisTom",
+    "solvis_fireplace_pellet": "Kaminofen / Pelletkessel",
+    "solvis_fresh_water": "Frischwassersystem",
+}
+
+SOLVIS_PRODUCT_STORAGE_FAMILIES: dict[str, tuple[str, ...]] = {
+    "solvis_ben": ("SolvisBen",),
+    "solvis_max": ("SolvisMax",),
+    "solvis_lino": ("SolvisMax",),
+    "solvis_leo": ("SolvisLeo",),
+    "solvis_lea_pro": ("SolvisLeo", "SolvisBen", "SolvisMax"),
+    "solvis_pia": ("SolvisLeo", "SolvisBen", "SolvisMax"),
+    "solvis_gas_burner": ("SolvisBen", "SolvisMax"),
+    "solvis_oil_burner": ("SolvisBen", "SolvisMax"),
+    "solvis_district_heating": ("SolvisMax",),
+    "solvis_solar_thermal": ("SolvisLeo", "SolvisBen", "SolvisMax"),
+    "solvis_tim": ("SolvisLeo", "SolvisBen", "SolvisMax"),
+    "solvis_tim_6kw": ("SolvisMax",),
+    "solvis_tom": ("SolvisLeo", "SolvisBen", "SolvisMax"),
+    "solvis_fireplace_pellet": ("SolvisBen", "SolvisMax"),
+    "solvis_fresh_water": ("SolvisLeo", "SolvisBen", "SolvisMax"),
+}
 
 
 @dataclass
@@ -1899,6 +1937,9 @@ DERIVATIVE_SENSORS: dict[str, dict] = {
 }
 
 STORAGE_TYPE_CONFIG: dict[str, dict] = {
+    "SolvisLeo 180": {
+        "volumes": [100, 80, 0],
+    },
     "SolvisBen Solo": {
         "volumes": [133, 56, 51],
     },

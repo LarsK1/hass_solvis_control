@@ -18,6 +18,9 @@ from custom_components.solvis_control import (
 )
 from custom_components.solvis_control.const import (
     CONF_HOST,
+    CONF_HKR1_NAME,
+    CONF_HKR2_NAME,
+    CONF_HKR3_NAME,
     CONF_NAME,
     CONF_OPTION_1,
     CONF_OPTION_2,
@@ -33,6 +36,7 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_12,
     CONF_OPTION_13,
     CONF_PORT,
+    CONF_SYSTEM_PRODUCTS,
     DATA_COORDINATOR,
     DEVICE_VERSION,
     DOMAIN,
@@ -429,7 +433,8 @@ async def test_async_migrate_entry(hass, extended_config_entry, monkeypatch):
 
     assert result is True
     assert "version" in update_kwargs
-    assert update_kwargs["version"] >= 2
+    assert update_kwargs["version"] == 3
+    assert update_kwargs["minor_version"] == 0
 
     data = extended_config_entry.data
 
@@ -451,8 +456,8 @@ async def test_migrate_branch_1(hass, extended_config_entry, monkeypatch):
     result = await async_migrate_entry(hass, extended_config_entry)
 
     assert result is True
-    assert extended_config_entry.version == 2
-    assert extended_config_entry.minor_version == 6
+    assert extended_config_entry.version == 3
+    assert extended_config_entry.minor_version == 0
     assert extended_config_entry.data.get(DEVICE_VERSION) == "SC3"
     for key in [CONF_OPTION_1, CONF_OPTION_2, CONF_OPTION_3, CONF_OPTION_4]:
         assert key in extended_config_entry.data
@@ -471,8 +476,8 @@ async def test_migrate_branch_2(hass, extended_config_entry, monkeypatch):
     result = await async_migrate_entry(hass, extended_config_entry)
 
     assert result is True
-    assert extended_config_entry.version == 2
-    assert extended_config_entry.minor_version == 6
+    assert extended_config_entry.version == 3
+    assert extended_config_entry.minor_version == 0
     assert extended_config_entry.data.get(POLL_RATE_DEFAULT) == 30
     assert extended_config_entry.data.get(POLL_RATE_SLOW) == 300
 
@@ -487,8 +492,8 @@ async def test_migrate_branch_3(hass, extended_config_entry, monkeypatch):
     result = await async_migrate_entry(hass, extended_config_entry)
 
     assert result is True
-    assert extended_config_entry.version == 2
-    assert extended_config_entry.minor_version == 6
+    assert extended_config_entry.version == 3
+    assert extended_config_entry.minor_version == 0
 
 
 @pytest.mark.asyncio
@@ -502,7 +507,8 @@ async def test_migrate_branch_4(hass, extended_config_entry, monkeypatch):
     result = await async_migrate_entry(hass, extended_config_entry)
 
     assert result is True
-    assert extended_config_entry.minor_version == 6
+    assert extended_config_entry.version == 3
+    assert extended_config_entry.minor_version == 0
     assert CONF_OPTION_5 in extended_config_entry.data
 
 
@@ -519,7 +525,8 @@ async def test_migrate_branch_5(hass, extended_config_entry, monkeypatch):
     result = await async_migrate_entry(hass, extended_config_entry)
 
     assert result is True
-    assert extended_config_entry.minor_version == 6
+    assert extended_config_entry.version == 3
+    assert extended_config_entry.minor_version == 0
     for key in [CONF_OPTION_6, CONF_OPTION_7]:
         assert key in extended_config_entry.data
     assert extended_config_entry.data.get(POLL_RATE_HIGH) == 10
@@ -536,7 +543,8 @@ async def test_migrate_branch_6(hass, extended_config_entry, monkeypatch):
     result = await async_migrate_entry(hass, extended_config_entry)
 
     assert result is True
-    assert extended_config_entry.minor_version == 6
+    assert extended_config_entry.version == 3
+    assert extended_config_entry.minor_version == 0
     assert CONF_OPTION_8 in extended_config_entry.data
 
 
@@ -553,8 +561,8 @@ async def test_migrate_all_missing_to_defaults(hass, extended_config_entry, monk
     result = await async_migrate_entry(hass, extended_config_entry)
 
     assert result is True
-    assert extended_config_entry.version == 2
-    assert extended_config_entry.minor_version == 6
+    assert extended_config_entry.version == 3
+    assert extended_config_entry.minor_version == 0
 
     assert extended_config_entry.data.get(CONF_OPTION_1) is False
     assert extended_config_entry.data.get(CONF_OPTION_2) is False
@@ -569,7 +577,62 @@ async def test_migrate_all_missing_to_defaults(hass, extended_config_entry, monk
     assert extended_config_entry.data.get(CONF_OPTION_11) is False
     assert extended_config_entry.data.get(CONF_OPTION_12) is False
     assert extended_config_entry.data.get(CONF_OPTION_13) is None
+    assert extended_config_entry.data.get(CONF_SYSTEM_PRODUCTS) == []
     assert extended_config_entry.data.get(DEVICE_VERSION) == "SC3"
+
+
+@pytest.mark.asyncio
+async def test_migrate_version_2_6_adds_empty_product_selection(hass, extended_config_entry, monkeypatch):
+    """Test migration from version 2.6 adds an empty product selection."""
+    extended_config_entry.version = 2
+    extended_config_entry.minor_version = 6
+    extended_config_entry.data.pop(CONF_SYSTEM_PRODUCTS, None)
+
+    monkeypatch.setattr(hass.config_entries, "async_update_entry", dummy_update_entry)
+    result = await async_migrate_entry(hass, extended_config_entry)
+
+    assert result is True
+    assert extended_config_entry.version == 3
+    assert extended_config_entry.minor_version == 0
+    assert extended_config_entry.data[CONF_SYSTEM_PRODUCTS] == []
+
+
+@pytest.mark.asyncio
+async def test_migrate_version_2_6_preserves_product_selection(hass, extended_config_entry, monkeypatch):
+    """Test migration from version 2.6 preserves selected products."""
+    selected_products = ["solvis_max", "solvis_tim_6kw"]
+    extended_config_entry.version = 2
+    extended_config_entry.minor_version = 6
+    extended_config_entry.data[CONF_SYSTEM_PRODUCTS] = selected_products
+
+    monkeypatch.setattr(hass.config_entries, "async_update_entry", dummy_update_entry)
+    result = await async_migrate_entry(hass, extended_config_entry)
+
+    assert result is True
+    assert extended_config_entry.version == 3
+    assert extended_config_entry.minor_version == 0
+    assert extended_config_entry.data[CONF_SYSTEM_PRODUCTS] == selected_products
+
+
+@pytest.mark.asyncio
+async def test_migrate_version_2_5_preserves_hkr_names(hass, extended_config_entry, monkeypatch):
+    """Test migration from version 2.5 keeps configured heating circuit names."""
+    names = {
+        CONF_HKR1_NAME: "Ground floor",
+        CONF_HKR2_NAME: "First floor",
+        CONF_HKR3_NAME: "Guest room",
+    }
+    extended_config_entry.version = 2
+    extended_config_entry.minor_version = 5
+    extended_config_entry.data.update(names)
+
+    monkeypatch.setattr(hass.config_entries, "async_update_entry", dummy_update_entry)
+    result = await async_migrate_entry(hass, extended_config_entry)
+
+    assert result is True
+    assert extended_config_entry.version == 3
+    assert extended_config_entry.minor_version == 0
+    assert {key: extended_config_entry.data[key] for key in names} == names
 
 
 @pytest.mark.asyncio

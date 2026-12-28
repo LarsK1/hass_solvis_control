@@ -14,6 +14,7 @@ import pytest
 from custom_components.solvis_control.const import (
     CONF_OPTION_1,
     CONF_OPTION_2,
+    CONF_SYSTEM_PRODUCTS,
     DATA_COORDINATOR,
     DEVICE_VERSION,
     DOMAIN,
@@ -58,6 +59,34 @@ def test_generate_device_info():
         sw_version="1.0.1",
         hw_version="1.0",
     )
+
+
+def test_generate_device_info_includes_selected_solvis_products():
+    entry = DummyConfigEntry(
+        {
+            DEVICE_VERSION: 1,
+            CONF_SYSTEM_PRODUCTS: ["solvis_leo", "solvis_tim"],
+        }
+    )
+
+    info = helpers.generate_device_info(entry, "192.168.1.100", "TestDevice")
+
+    model = info["model"] if isinstance(info, dict) else info.model
+    assert model == "Solvis Control 3 (SolvisLeo, SolvisTim 3 kW)"
+
+
+def test_generate_device_info_accepts_single_selected_product():
+    entry = DummyConfigEntry(
+        {
+            DEVICE_VERSION: 1,
+            CONF_SYSTEM_PRODUCTS: "solvis_leo",
+        }
+    )
+
+    info = helpers.generate_device_info(entry, "192.168.1.100", "TestDevice")
+
+    model = info["model"] if isinstance(info, dict) else info.model
+    assert model == "Solvis Control 3 (SolvisLeo)"
 
 
 def test_generate_device_info_invalid_version():

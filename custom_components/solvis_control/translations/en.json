@@ -23,12 +23,14 @@
 				"description": "Please select the version of the system control and the time intervals at which the data is to be polled.",
 				"data_description": {
 					"device_version": "Version of the central control of the heating system.",
+					"system_products": "Selected products and modules are shown in the device model. Storage types are filtered by all selected components; incompatible combinations are rejected. Solar thermal with SolvisLeo and a water-bearing fireplace/pellet boiler with SolvisBen are conditional in the matrix.",
 					"poll_rate_default": "Must be a multiple of the high query interval.",
 					"poll_rate_slow": "Must be a multiple of the standard query interval.",
 					"poll_rate_high": "Must be at least 2 seconds."
 				},
 				"data":{
 					"device_version": "System controller",
+					"system_products": "Installed Solvis products and modules",
 					"poll_rate_default": "Standard polling interval (in s)",
 					"poll_rate_slow": "Low polling interval (in s)",
 					"poll_rate_high": "High polling interval (in s)"
@@ -51,7 +53,7 @@
 					"hkr2": "Automatically recognized. Can be (de)activated manually",
 					"hkr3": "Automatically recognized. Can be (de)activated manually",
 					"solar collector": "Solar collectors SolvisCala Eco, SolvisCala, SolvisFera, SolvisLuna",
-					"heat pump": "Heat pumps SolvisLea, SolvisPia, SolvisMia",
+					"heat pump": "Heat pumps SolvisLea, SolvisLea Pro, SolvisPia, SolvisMia",
 					"heat_meter": "Heat metering set WME-HKS-BEN, WME-WM",
 					"pv2heat": "PV2Heat solutions SolvisTim and SolvisTom"
 				}
@@ -103,7 +105,9 @@
 			"poll_rate_invalid_slow": "The low query interval must be a multiple of the standard query interval.",
 			"poll_rate_invalid_high": "The standard query interval must be a multiple of the high query interval.",
 			"poll_rate_invalid_order": "The standard query interval must be smaller than the low query interval and larger than the high query interval.",
-			"only_one_temperature_sensor": "Only one access variant may be selected for the room temperature sensors (read or write)."
+			"only_one_temperature_sensor": "Only one access variant may be selected for the room temperature sensors (read or write).",
+			"solvis_products_require_sc3": "Solvis products and modules require SolvisControl 3.",
+			"solvis_products_incompatible": "The selected products are not compatible with a common storage type according to the product matrix."
 		}
 	},
 	"options":{
@@ -128,12 +132,14 @@
 				"description": "Please select the version of the system control and the time intervals at which the data is to be polled.",
 				"data_description": {
 					"device_version": "Version of the central control of the heating system.",
+					"system_products": "Selected products and modules are shown in the device model. Storage types are filtered by all selected components; incompatible combinations are rejected. Solar thermal with SolvisLeo and a water-bearing fireplace/pellet boiler with SolvisBen are conditional in the matrix.",
 					"poll_rate_default": "Must be a multiple of the high query interval.",
 					"poll_rate_slow": "Must be a multiple of the standard query interval.",
 					"poll_rate_high": "Must be at least 2 seconds."
 				},
 				"data":{
 					"device_version": "System controller",
+					"system_products": "Installed Solvis products and modules",
 					"poll_rate_default": "Standard polling interval (in s)",
 					"poll_rate_slow": "Low polling interval (in s)",
 					"poll_rate_high": "High polling interval (in s)"
@@ -156,7 +162,7 @@
 					"hkr2": "Automatically recognized. Can be (de)activated manually",
 					"hkr3": "Automatically recognized. Can be (de)activated manually",
 					"solar collector": "Solar collectors SolvisCala Eco, SolvisCala, SolvisFera, SolvisLuna",
-					"heat pump": "Heat pumps SolvisLea, SolvisPia, SolvisMia",
+					"heat pump": "Heat pumps SolvisLea, SolvisLea Pro, SolvisPia, SolvisMia",
 					"heat_meter": "Heat metering set WME-HKS-BEN, WME-WM",
 					"room_temperature_sensor": "Select if the value of the room temperature sensors should only be read out (default)",
 					"write_room_temperature_sensor": "Select if the value of the room temperature sensors is to be written.",
@@ -209,7 +215,8 @@
 			"poll_rate_invalid_slow": "The low query interval must be a multiple of the standard query interval.",
 			"poll_rate_invalid_high": "The standard query interval must be a multiple of the high query interval.",
 			"poll_rate_invalid_order": "The standard query interval must be smaller than the low query interval and larger than the high query interval.",
-			"only_one_temperature_sensor": "Only one access variant may be selected for the room temperature sensors (read or write)."
+			"only_one_temperature_sensor": "Only one access variant may be selected for the room temperature sensors (read or write).",
+					"solvis_products_require_sc3": "SolvisBen, SolvisMax, SolvisLeo, SolvisLino, SolvisLea Pro, SolvisPia, SolvisTim and SolvisTom require SolvisControl 3."
 		}
 	},
 	"entity":{

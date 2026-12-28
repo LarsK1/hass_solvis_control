@@ -29,12 +29,14 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_11,
     CONF_OPTION_12,
     CONF_OPTION_13,
+    CONF_SYSTEM_PRODUCTS,
     DATA_COORDINATOR,
     DERIVATIVE_SENSORS,
     DEVICE_VERSION,
     DOMAIN,
     MANUFACTURER,
     REGISTERS,
+    SOLVIS_SYSTEM_PRODUCTS,
 )
 from homeassistant.components.modbus.connection import async_get_temporary_unit
 from homeassistant.config_entries import ConfigEntry
@@ -70,6 +72,17 @@ def generate_device_info(entry: ConfigEntry, host: str, name: str) -> DeviceInfo
         1: "Solvis Control 3",
         2: "Solvis Control 2",
     }.get(device_version, "Solvis Control (unbekannt)")
+
+    selected_products = entry.data.get(CONF_SYSTEM_PRODUCTS, [])
+    if isinstance(selected_products, str):
+        selected_products = [selected_products]
+    product_names = [
+        SOLVIS_SYSTEM_PRODUCTS[product]
+        for product in selected_products
+        if product in SOLVIS_SYSTEM_PRODUCTS
+    ]
+    if product_names:
+        model = f"{model} ({', '.join(product_names)})"
 
     info = {
         "identifiers": {(DOMAIN, host)},
