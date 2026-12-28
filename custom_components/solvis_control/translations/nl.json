@@ -23,12 +23,14 @@
 				"description": "Gelieve de versie van de systeeminstellingen en de tijdsintervallen te selecteren waarin de gegevens moeten worden opgevraagd.",
 				"data_description": {
 					"device_version": "Versie van de centrale regeling van het verwarmingssysteem.",
+					"system_products": "Geselecteerde producten en modules worden getoond in het apparaatmodel. Opslagtypen worden gefilterd op basis van alle geselecteerde componenten; incompatibele combinaties worden geweigerd. Zonthermie met SolvisLeo en een watergedragen haard/pelletketel met SolvisBen zijn voorwaardelijk volgens de matrix.",
 					"poll_rate_default": "Moet een veelvoud zijn van het hoge opvraaginterval.",
 					"poll_rate_slow": "Moet een veelvoud zijn van het standaard opvraaginterval.",
 					"poll_rate_high": "Moet minimaal 2 seconden zijn."
 				},
 				"data":{
 					"device_version": "Systeeminstelling",
+					"system_products": "Geïnstalleerde Solvis-producten en -modules",
 					"poll_rate_default": "Standaard opvraaginterval (in seconden)",
 					"poll_rate_slow": "Laag opvraaginterval (in seconden)",
 					"poll_rate_high": "Hoge opvraaginterval (in seconden)"
@@ -51,7 +53,7 @@
 					"hkr2": "Automatisch herkend. Kan handmatig (de)geactiveerd worden.",
 					"hkr3": "Automatisch herkend. Kan handmatig (de)geactiveerd worden.",
 					"solar collector": "Zonnecollectoren SolvisCala Eco, SolvisCala, SolvisFera, SolvisLuna",
-					"heat pump": "Warmtepomp SolvisLea, SolvisPia, SolvisMia",
+					"heat pump": "Warmtepompen SolvisLea, SolvisLea Pro, SolvisPia, SolvisMia",
 					"heat_meter": "Warmtemeterregistratieset WME-HKS-BEN, WME-WM",
 					"pv2heat": "PV2Heat-oplossingen SolvisTim en SolvisTom"
 				}
@@ -103,7 +105,9 @@
 			"poll_rate_invalid_slow": "Het lage opvraaginterval moet een veelvoud zijn van het standaard opvraaginterval.",
 			"poll_rate_invalid_high": "Het standaard opvraaginterval moet een veelvoud zijn van het hoge opvraaginterval.",
 			"poll_rate_invalid_order": "Het standaard opvraaginterval moet kleiner zijn dan het lage opvraaginterval en groter dan het hoge opvraaginterval.",
-			"only_one_temperature_sensor": "Er mag slechts één toegangsmethode voor de ruimte temperatuursensoren worden geselecteerd (lezen of schrijven)."
+			"only_one_temperature_sensor": "Er mag slechts één toegangsmethode voor de ruimte temperatuursensoren worden geselecteerd (lezen of schrijven).",
+			"solvis_products_require_sc3": "Solvis-producten en -modules vereisen SolvisControl 3.",
+			"solvis_products_incompatible": "Volgens de productmatrix zijn de geselecteerde producten niet compatibel met één gezamenlijk opslagtype."
 		}
 	},
 	"options":{
@@ -128,12 +132,14 @@
 				"description": "Kies de versie van de systeemregeling en de tijdsintervallen waarin de gegevens opgevraagd moeten worden.",
 				"data_description": {
 					"device_version": "Versie van de centrale regeling van het verwarmingssysteem.",
+					"system_products": "Geselecteerde producten en modules worden getoond in het apparaatmodel. Opslagtypen worden gefilterd op basis van alle geselecteerde componenten; incompatibele combinaties worden geweigerd. Zonthermie met SolvisLeo en een watergedragen haard/pelletketel met SolvisBen zijn voorwaardelijk volgens de matrix.",
 					"poll_rate_default": "Moet een veelvoud zijn van het hoge opvraaginterval.",
 					"poll_rate_slow": "Moet een veelvoud zijn van het standaard opvraaginterval.",
 					"poll_rate_high": "Moet minimaal 2 seconden zijn."
 				},
 				"data":{
 					"device_version": "Systeeminstelling",
+					"system_products": "Geïnstalleerde Solvis-producten en -modules",
 					"poll_rate_default": "Standaard opvraaginterval (in seconden)",
 					"poll_rate_slow": "Laag opvraaginterval (in seconden)",
 					"poll_rate_high": "Hoge opvraaginterval (in seconden)"
@@ -156,7 +162,7 @@
 					"hkr2": "Automatisch herkend. Kan handmatig (de)geactiveerd worden.",
 					"hkr3": "Automatisch herkend. Kan handmatig (de)geactiveerd worden.",
 					"solar collector": "Zonnecollectoren SolvisCala Eco, SolvisCala, SolvisFera, SolvisLuna",
-					"heat pump": "Warmtepomp SolvisLea, SolvisPia, SolvisMia",
+					"heat pump": "Warmtepompen SolvisLea, SolvisLea Pro, SolvisPia, SolvisMia",
 					"heat_meter": "Warmtemeterregistratieset WME-HKS-BEN, WME-WM",
 					"room_temperature_sensor": "Kies deze optie als de waarde van de ruimte temperatuur sensoren alleen gelezen moet worden (standaard).",
 					"write_room_temperature_sensor": "Kies deze optie als de waarde van de ruimte temperatuur sensoren alleen geschreven moet worden.",
@@ -209,7 +215,8 @@
 			"poll_rate_invalid_slow": "Het lage opvraaginterval moet een veelvoud zijn van het standaard opvraaginterval.",
 			"poll_rate_invalid_high": "Het standaard opvraaginterval moet een veelvoud zijn van het hoge opvraaginterval.",
 			"poll_rate_invalid_order": "Het standaard opvraaginterval moet kleiner zijn dan het lage opvraaginterval en groter dan het hoge opvraaginterval.",
-			"only_one_temperature_sensor": "Er mag slechts één toegangsmethode voor de ruimte temperatuursensoren worden geselecteerd (lezen of schrijven)."
+			"only_one_temperature_sensor": "Er mag slechts één toegangsmethode voor de ruimte temperatuursensoren worden geselecteerd (lezen of schrijven).",
+					"solvis_products_require_sc3": "SolvisBen, SolvisMax, SolvisLeo, SolvisLino, SolvisLea Pro, SolvisPia, SolvisTim en SolvisTom vereisen SolvisControl 3."
 		}
 	},
 	"entity":{
@@ -579,6 +586,78 @@
 			"solar_primary_regulator_d":{"name":"Regelaar D primair zonnecircuit"},
 			"solar_primary_max_startup_time":{"name":"Maximale opstarttijd primair zonnecircuit"},
 			"solar_primary_min_shutdown_criteria_time":{"name":"Minimale uitschakelcriteriumtijd primair zonnecircuit"},
+			"hkr1_status_raw":{"name":"Ruwe HKR1-statuswaarde (betekenis onduidelijk)"},
+			"hkr1_room_influence":{"name":"Ruimte-invloed HKR1"},
+			"hkr1_start_overshoot":{"name":"Opstartovershoot HKR1"},
+			"hkr1_preheat_time":{"name":"Voorlooptijd HKR1"},
+			"hkr1_flow_temp_max":{"name":"Maximale aanvoertemperatuur HKR1"},
+			"hkr1_flow_temp_min":{"name":"Minimale aanvoertemperatuur HKR1"},
+			"hkr1_offset":{"name":"Aanvoertemperatuuroffset HKR1"},
+			"hkr1_offset_correction":{"name":"Aanvoeroffsetcorrectie HKR1"},
+			"hkr1_averaging_period":{"name":"Middelingsperiode buitentemperatuur HKR1"},
+			"hkr1_room_temp_shutoff_hysteresis":{"name":"Uitschakelhysterese ruimtetemperatuur HKR1"},
+			"hkr1_outdoor_temp_max":{"name":"Maximale uitschakelgrens buitentemperatuur HKR1"},
+			"hkr1_outdoor_temp_max_shutoff_hysteresis":{"name":"Bovenste uitschakelhysterese buitentemperatuur HKR1"},
+			"hkr1_outdoor_temp_min":{"name":"Minimale uitschakelgrens buitentemperatuur HKR1"},
+			"hkr1_outdoor_temp_min_shutoff_hysteresis":{"name":"Onderste uitschakelhysterese buitentemperatuur HKR1"},
+			"hkr1_frost_outdoor_temp":{"name":"Vorstbeveiliging buitentemperatuur HKR1"},
+			"hkr1_frost_room_temp":{"name":"Vorstbeveiliging ruimtetemperatuur HKR1"},
+			"hkr1_mixer_total_runtime":{"name":"Totale looptijd mengklep HKR1"},
+			"hkr1_mixer_cycle_time":{"name":"Cyclustijd mengklep HKR1"},
+			"hkr1_mixer_runtime_factor":{"name":"Looptijdfactor mengklep HKR1"},
+			"hkr1_day_temp_time_limit":{"name":"Temperatuurtijdlimiet dagbedrijf HKR1"},
+			"hkr1_day_duration_time_limit":{"name":"Duur tijdslimiet dagbedrijf HKR1"},
+			"hkr1_setback_temp_time_limit":{"name":"Temperatuurtijdlimiet verlaagd bedrijf HKR1"},
+			"hkr1_setback_duration_time_limit":{"name":"Duur tijdslimiet verlaagd bedrijf HKR1"},
+			"hkr1_mixer_start_phase":{"name":"Startfase mengklep HKR1"},
+			"hkr2_status_raw":{"name":"Ruwe HKR2-statuswaarde (betekenis onduidelijk)"},
+			"hkr2_room_influence":{"name":"Ruimte-invloed HKR2"},
+			"hkr2_start_overshoot":{"name":"Opstartovershoot HKR2"},
+			"hkr2_preheat_time":{"name":"Voorlooptijd HKR2"},
+			"hkr2_flow_temp_max":{"name":"Maximale aanvoertemperatuur HKR2"},
+			"hkr2_flow_temp_min":{"name":"Minimale aanvoertemperatuur HKR2"},
+			"hkr2_offset":{"name":"Aanvoertemperatuuroffset HKR2"},
+			"hkr2_offset_correction":{"name":"Aanvoeroffsetcorrectie HKR2"},
+			"hkr2_averaging_period":{"name":"Middelingsperiode buitentemperatuur HKR2"},
+			"hkr2_room_temp_shutoff_hysteresis":{"name":"Uitschakelhysterese ruimtetemperatuur HKR2"},
+			"hkr2_outdoor_temp_max":{"name":"Maximale uitschakelgrens buitentemperatuur HKR2"},
+			"hkr2_outdoor_temp_max_shutoff_hysteresis":{"name":"Bovenste uitschakelhysterese buitentemperatuur HKR2"},
+			"hkr2_outdoor_temp_min":{"name":"Minimale uitschakelgrens buitentemperatuur HKR2"},
+			"hkr2_outdoor_temp_min_shutoff_hysteresis":{"name":"Onderste uitschakelhysterese buitentemperatuur HKR2"},
+			"hkr2_frost_outdoor_temp":{"name":"Vorstbeveiliging buitentemperatuur HKR2"},
+			"hkr2_frost_room_temp":{"name":"Vorstbeveiliging ruimtetemperatuur HKR2"},
+			"hkr2_mixer_total_runtime":{"name":"Totale looptijd mengklep HKR2"},
+			"hkr2_mixer_cycle_time":{"name":"Cyclustijd mengklep HKR2"},
+			"hkr2_mixer_runtime_factor":{"name":"Looptijdfactor mengklep HKR2"},
+			"hkr2_day_temp_time_limit":{"name":"Temperatuurtijdlimiet dagbedrijf HKR2"},
+			"hkr2_day_duration_time_limit":{"name":"Duur tijdslimiet dagbedrijf HKR2"},
+			"hkr2_setback_temp_time_limit":{"name":"Temperatuurtijdlimiet verlaagd bedrijf HKR2"},
+			"hkr2_setback_duration_time_limit":{"name":"Duur tijdslimiet verlaagd bedrijf HKR2"},
+			"hkr2_mixer_start_phase":{"name":"Startfase mengklep HKR2"},
+			"hkr3_status_raw":{"name":"Ruwe HKR3-statuswaarde (betekenis onduidelijk)"},
+			"hkr3_room_influence":{"name":"Ruimte-invloed HKR3"},
+			"hkr3_start_overshoot":{"name":"Opstartovershoot HKR3"},
+			"hkr3_preheat_time":{"name":"Voorlooptijd HKR3"},
+			"hkr3_flow_temp_max":{"name":"Maximale aanvoertemperatuur HKR3"},
+			"hkr3_flow_temp_min":{"name":"Minimale aanvoertemperatuur HKR3"},
+			"hkr3_offset":{"name":"Aanvoertemperatuuroffset HKR3"},
+			"hkr3_offset_correction":{"name":"Aanvoeroffsetcorrectie HKR3"},
+			"hkr3_averaging_period":{"name":"Middelingsperiode buitentemperatuur HKR3"},
+			"hkr3_room_temp_shutoff_hysteresis":{"name":"Uitschakelhysterese ruimtetemperatuur HKR3"},
+			"hkr3_outdoor_temp_max":{"name":"Maximale uitschakelgrens buitentemperatuur HKR3"},
+			"hkr3_outdoor_temp_max_shutoff_hysteresis":{"name":"Bovenste uitschakelhysterese buitentemperatuur HKR3"},
+			"hkr3_outdoor_temp_min":{"name":"Minimale uitschakelgrens buitentemperatuur HKR3"},
+			"hkr3_outdoor_temp_min_shutoff_hysteresis":{"name":"Onderste uitschakelhysterese buitentemperatuur HKR3"},
+			"hkr3_frost_outdoor_temp":{"name":"Vorstbeveiliging buitentemperatuur HKR3"},
+			"hkr3_frost_room_temp":{"name":"Vorstbeveiliging ruimtetemperatuur HKR3"},
+			"hkr3_mixer_total_runtime":{"name":"Totale looptijd mengklep HKR3"},
+			"hkr3_mixer_cycle_time":{"name":"Cyclustijd mengklep HKR3"},
+			"hkr3_mixer_runtime_factor":{"name":"Looptijdfactor mengklep HKR3"},
+			"hkr3_day_temp_time_limit":{"name":"Temperatuurtijdlimiet dagbedrijf HKR3"},
+			"hkr3_day_duration_time_limit":{"name":"Duur tijdslimiet dagbedrijf HKR3"},
+			"hkr3_setback_temp_time_limit":{"name":"Temperatuurtijdlimiet verlaagd bedrijf HKR3"},
+			"hkr3_setback_duration_time_limit":{"name":"Duur tijdslimiet verlaagd bedrijf HKR3"},
+			"hkr3_mixer_start_phase":{"name":"Startfase mengklep HKR3"},
 			"storage_reference_temp_s3":{
 				"name":"Opslagreferentietemperatuur (S3)"
 			},
@@ -762,6 +841,15 @@
 			"hkr3_pump_a5":{
 				"name":"HKR3 Pomp (A5)"
 			},
+			"hkr1_room_temp_shutoff_enabled":{"name":"Uitschakeling op ruimtetemperatuur HKR1 actief"},
+			"hkr1_outdoor_temp_max_shutoff_enabled":{"name":"Uitschakeling op maximale buitentemperatuur HKR1 actief"},
+			"hkr1_outdoor_temp_min_shutoff_enabled":{"name":"Uitschakeling op minimale buitentemperatuur HKR1 actief"},
+			"hkr2_room_temp_shutoff_enabled":{"name":"Uitschakeling op ruimtetemperatuur HKR2 actief"},
+			"hkr2_outdoor_temp_max_shutoff_enabled":{"name":"Uitschakeling op maximale buitentemperatuur HKR2 actief"},
+			"hkr2_outdoor_temp_min_shutoff_enabled":{"name":"Uitschakeling op minimale buitentemperatuur HKR2 actief"},
+			"hkr3_room_temp_shutoff_enabled":{"name":"Uitschakeling op ruimtetemperatuur HKR3 actief"},
+			"hkr3_outdoor_temp_max_shutoff_enabled":{"name":"Uitschakeling op maximale buitentemperatuur HKR3 actief"},
+			"hkr3_outdoor_temp_min_shutoff_enabled":{"name":"Uitschakeling op minimale buitentemperatuur HKR3 actief"},
 			"hkr3_mixer_heating_circuit_open_a6":{
 				"name":"HKR3 menger verwarmingsgroep open (A6)"
 			},

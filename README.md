@@ -19,6 +19,8 @@ Solvis GmbH is a German manufacturer of innovative and energy-efficient heating 
 
 This integration provides full support for [SolvisControl 3 (SC3)](https://www.solvis.de/solviscontrol/) devices with an enabled Modbus interface, offering seamless integration with Home Assistant.  
 
+SC3 installations can select their storage tank and compatible equipment from the 2026 product matrix: SolvisLeo, SolvisBen, SolvisMax, SolvisLino, SolvisLea Pro, SolvisPia, gas/oil boilers, district heating, solar thermal, SolvisTim 3/6 kW, SolvisTom, water-bearing fireplaces/pellet boilers, and fresh-water modules. The storage-type choices are filtered against all selected products; combinations without a shared compatible storage family are rejected. Solar thermal with SolvisLeo and a water-bearing fireplace/pellet boiler with SolvisBen are listed as conditional by the matrix. SolvisTim 6 kW requires SolvisMax, and SolvisTim 3 kW is supported on SolvisMax models from 09/2020. Product selection identifies the installation and preselects related existing component options; it does not add product-specific registers. Available entities still depend on the enabled SC3 components and firmware. SolvisTom 9 kW has the firmware limitation noted below.
+
 [SolvisControl 2 (SC2)](https://www.solvis.de/solvisremote-ben-max/) devices have limited, unverified support. SC2 requires a [SolvisRemote](https://www.solvis.de/solvisremote-ben-max/) module for Modbus communication, and functionality is available only from firmware version MA205.
 
 Older Solvis control units (e.g., SC1) and devices without Modbus support are not compatible.

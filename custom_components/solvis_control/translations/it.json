@@ -23,12 +23,14 @@
 				"description": "Selezionare la versione del controllo di sistema e gli intervalli di tempo in cui i dati devono essere interrogati.",
 				"data_description": {
 					"device_version": "Versione del controllo centralizzato dell'impianto di riscaldamento.",
+					"system_products": "I prodotti e i moduli selezionati vengono mostrati nel modello del dispositivo. I tipi di accumulo sono filtrati in base a tutti i componenti selezionati; le combinazioni incompatibili vengono rifiutate. La matrice indica come condizionali il solare termico con SolvisLeo e il camino ad acqua/caldaia a pellet con SolvisBen.",
 					"poll_rate_default": "Deve essere un multiplo dell'intervallo di polling elevato.",
 					"poll_rate_slow": "Deve essere un multiplo dell'intervallo di polling predefinito.",
 					"poll_rate_high": "Deve essere di almeno 2 secondi"
 				},
 				"data":{
 					"device_version": "controllo del sistema",
+					"system_products": "Prodotti e moduli Solvis installati",
 					"poll_rate_default": "Intervallo di polling predefinito (in s)",
 					"poll_rate_slow": "Intervallo di polling basso (in s)",
 					"poll_rate_high": "Intervallo di polling elevato (in s)"
@@ -51,7 +53,7 @@
 					"hkr2": "Rilevato automaticamente. Può essere (disattivato) manualmente",
 					"hkr3": "Rilevato automaticamente. Può essere (disattivato) manualmente",
 					"solar collector": "Collettori solari SolvisCala Eco, SolvisCala, SolvisFera, SolvisLuna",
-					"heat pump": "Pompe di calore SolvisLea, SolvisPia, SolvisMia",
+					"heat pump": "Pompe di calore SolvisLea, SolvisLea Pro, SolvisPia, SolvisMia",
 					"heat_meter": "centralina di registrazione della quantità di calore WME-HKS-BEN, WME-WM",
 					"pv2heat": "riscaldatore PV2 SolvisTim e SolvisTom"
 				}
@@ -103,7 +105,9 @@
 			"poll_rate_invalid_slow": "L'intervallo di polling basso deve essere un multiplo L'intervallo di polling standard.",
 			"poll_rate_invalid_high": "L'intervallo di polling predefinito deve essere un multiplo dell'intervallo di polling massimo.",
 			"poll_rate_invalid_order": "L'intervallo di polling predefinito deve essere inferiore all'intervallo di polling basso e maggiore all'intervallo di polling alto.",
-			"only_one_temperature_sensor": "È possibile selezionare solo una variante di accesso per i sensori della temperatura ambiente (lettura o scrittura)"
+			"only_one_temperature_sensor": "È possibile selezionare solo una variante di accesso per i sensori della temperatura ambiente (lettura o scrittura)",
+			"solvis_products_require_sc3": "I prodotti e i moduli Solvis richiedono SolvisControl 3.",
+			"solvis_products_incompatible": "Secondo la matrice dei prodotti, i prodotti selezionati non sono compatibili con un accumulo comune."
 		}
 	},
 	"options":{
@@ -128,12 +132,14 @@
 				"description": "Selezionare la versione del sistema do controllo e gli intervalli di tempo in cui i dati devono essere interrogati.",
 				"data_description": {
 					"device_version": "Versione del controllo centralizzato dell'impianto di riscaldamento.",
+					"system_products": "I prodotti e i moduli selezionati vengono mostrati nel modello del dispositivo. I tipi di accumulo sono filtrati in base a tutti i componenti selezionati; le combinazioni incompatibili vengono rifiutate. La matrice indica come condizionali il solare termico con SolvisLeo e il camino ad acqua/caldaia a pellet con SolvisBen.",
 					"poll_rate_default": "Deve essere un multiplo dell'intervallo di polling elevato.",
 					"poll_rate_slow": "Deve essere un multiplo dell'intervallo di polling predefinito.",
 					"poll_rate_high": "Deve essere di almeno 2 secondi"
 				},
 				"data":{
 					"device_version": "controllo del sistema",
+					"system_products": "Prodotti e moduli Solvis installati",
 					"poll_rate_default": "Intervallo di polling predefinito (in s)",
 					"poll_rate_slow": "Intervallo di polling basso (in s)",
 					"poll_rate_high": "Intervallo di polling elevato (in s)"
@@ -156,7 +162,7 @@
 					"hkr2": "Rilevato automaticamente. Può essere (disattivato) manualmente",
 					"hkr3": "Rilevato automaticamente. Può essere (disattivato) manualmente",
 					"solar collector": "Collettori solari SolvisCala Eco, SolvisCala, SolvisFera, SolvisLuna",
-					"heat pump": "Pompe di calore SolvisLea, SolvisPia, SolvisMia",
+					"heat pump": "Pompe di calore SolvisLea, SolvisLea Pro, SolvisPia, SolvisMia",
 					"heat_meter": "centralina di registrazione della quantità di calore WME-HKS-BEN, WME-WM",
 					"room_temperature_sensor": "Selezionare se il valore dei sensori della temperatura ambiente deve essere solo letto (predefinito)",
 					"write_room_temperature_sensor": "Selezionare se il valore dei sensori della temperatura ambiente deve essere scritto.",
@@ -209,7 +215,8 @@
 			"poll_rate_invalid_slow": "Il polling rate basso deve essere un multiplo del polling rate standard.",
 			"poll_rate_invalid_high": "L'intervallo di polling predefinito deve essere un multiplo dell'intervallo di polling massimo.",
 			"poll_rate_invalid_order": "L'intervallo di polling predefinito deve essere inferiore all'intervallo di polling basso e maggiore all'intervallo di polling alto.",
-			"only_one_temperature_sensor": "È possibile selezionare solo una variante di accesso per i sensori della temperatura ambiente (lettura o scrittura)"
+			"only_one_temperature_sensor": "È possibile selezionare solo una variante di accesso per i sensori della temperatura ambiente (lettura o scrittura)",
+					"solvis_products_require_sc3": "SolvisBen, SolvisMax, SolvisLeo, SolvisLino, SolvisLea Pro, SolvisPia, SolvisTim e SolvisTom richiedono SolvisControl 3."
 		}
 	},
 	"entity":{
@@ -579,6 +586,78 @@
 			"solar_primary_regulator_d":{"name":"Regolatore D solare primario"},
 			"solar_primary_max_startup_time":{"name":"Tempo massimo avvio solare primario"},
 			"solar_primary_min_shutdown_criteria_time":{"name":"Tempo minimo criterio arresto solare primario"},
+			"hkr1_status_raw":{"name":"Valore grezzo stato HKR1 (significato non chiaro)"},
+			"hkr1_room_influence":{"name":"Influenza ambiente HKR1"},
+			"hkr1_start_overshoot":{"name":"Sovraelongazione avvio HKR1"},
+			"hkr1_preheat_time":{"name":"Anticipo HKR1"},
+			"hkr1_flow_temp_max":{"name":"Temperatura massima di mandata HKR1"},
+			"hkr1_flow_temp_min":{"name":"Temperatura minima di mandata HKR1"},
+			"hkr1_offset":{"name":"Offset temperatura di mandata HKR1"},
+			"hkr1_offset_correction":{"name":"Correzione offset mandata HKR1"},
+			"hkr1_averaging_period":{"name":"Periodo media temperatura esterna HKR1"},
+			"hkr1_room_temp_shutoff_hysteresis":{"name":"Isteresi arresto temperatura ambiente HKR1"},
+			"hkr1_outdoor_temp_max":{"name":"Limite massimo arresto temperatura esterna HKR1"},
+			"hkr1_outdoor_temp_max_shutoff_hysteresis":{"name":"Isteresi limite superiore temperatura esterna HKR1"},
+			"hkr1_outdoor_temp_min":{"name":"Limite minimo arresto temperatura esterna HKR1"},
+			"hkr1_outdoor_temp_min_shutoff_hysteresis":{"name":"Isteresi limite inferiore temperatura esterna HKR1"},
+			"hkr1_frost_outdoor_temp":{"name":"Temperatura esterna antigelo HKR1"},
+			"hkr1_frost_room_temp":{"name":"Temperatura ambiente antigelo HKR1"},
+			"hkr1_mixer_total_runtime":{"name":"Durata totale miscelatore HKR1"},
+			"hkr1_mixer_cycle_time":{"name":"Tempo ciclo miscelatore HKR1"},
+			"hkr1_mixer_runtime_factor":{"name":"Fattore durata miscelatore HKR1"},
+			"hkr1_day_temp_time_limit":{"name":"Limite temperatura fascia diurna HKR1"},
+			"hkr1_day_duration_time_limit":{"name":"Durata limite fascia diurna HKR1"},
+			"hkr1_setback_temp_time_limit":{"name":"Limite temperatura ridotta HKR1"},
+			"hkr1_setback_duration_time_limit":{"name":"Durata limite ridotta HKR1"},
+			"hkr1_mixer_start_phase":{"name":"Fase iniziale miscelatore HKR1"},
+			"hkr2_status_raw":{"name":"Valore grezzo stato HKR2 (significato non chiaro)"},
+			"hkr2_room_influence":{"name":"Influenza ambiente HKR2"},
+			"hkr2_start_overshoot":{"name":"Sovraelongazione avvio HKR2"},
+			"hkr2_preheat_time":{"name":"Anticipo HKR2"},
+			"hkr2_flow_temp_max":{"name":"Temperatura massima di mandata HKR2"},
+			"hkr2_flow_temp_min":{"name":"Temperatura minima di mandata HKR2"},
+			"hkr2_offset":{"name":"Offset temperatura di mandata HKR2"},
+			"hkr2_offset_correction":{"name":"Correzione offset mandata HKR2"},
+			"hkr2_averaging_period":{"name":"Periodo media temperatura esterna HKR2"},
+			"hkr2_room_temp_shutoff_hysteresis":{"name":"Isteresi arresto temperatura ambiente HKR2"},
+			"hkr2_outdoor_temp_max":{"name":"Limite massimo arresto temperatura esterna HKR2"},
+			"hkr2_outdoor_temp_max_shutoff_hysteresis":{"name":"Isteresi limite superiore temperatura esterna HKR2"},
+			"hkr2_outdoor_temp_min":{"name":"Limite minimo arresto temperatura esterna HKR2"},
+			"hkr2_outdoor_temp_min_shutoff_hysteresis":{"name":"Isteresi limite inferiore temperatura esterna HKR2"},
+			"hkr2_frost_outdoor_temp":{"name":"Temperatura esterna antigelo HKR2"},
+			"hkr2_frost_room_temp":{"name":"Temperatura ambiente antigelo HKR2"},
+			"hkr2_mixer_total_runtime":{"name":"Durata totale miscelatore HKR2"},
+			"hkr2_mixer_cycle_time":{"name":"Tempo ciclo miscelatore HKR2"},
+			"hkr2_mixer_runtime_factor":{"name":"Fattore durata miscelatore HKR2"},
+			"hkr2_day_temp_time_limit":{"name":"Limite temperatura fascia diurna HKR2"},
+			"hkr2_day_duration_time_limit":{"name":"Durata limite fascia diurna HKR2"},
+			"hkr2_setback_temp_time_limit":{"name":"Limite temperatura ridotta HKR2"},
+			"hkr2_setback_duration_time_limit":{"name":"Durata limite ridotta HKR2"},
+			"hkr2_mixer_start_phase":{"name":"Fase iniziale miscelatore HKR2"},
+			"hkr3_status_raw":{"name":"Valore grezzo stato HKR3 (significato non chiaro)"},
+			"hkr3_room_influence":{"name":"Influenza ambiente HKR3"},
+			"hkr3_start_overshoot":{"name":"Sovraelongazione avvio HKR3"},
+			"hkr3_preheat_time":{"name":"Anticipo HKR3"},
+			"hkr3_flow_temp_max":{"name":"Temperatura massima di mandata HKR3"},
+			"hkr3_flow_temp_min":{"name":"Temperatura minima di mandata HKR3"},
+			"hkr3_offset":{"name":"Offset temperatura di mandata HKR3"},
+			"hkr3_offset_correction":{"name":"Correzione offset mandata HKR3"},
+			"hkr3_averaging_period":{"name":"Periodo media temperatura esterna HKR3"},
+			"hkr3_room_temp_shutoff_hysteresis":{"name":"Isteresi arresto temperatura ambiente HKR3"},
+			"hkr3_outdoor_temp_max":{"name":"Limite massimo arresto temperatura esterna HKR3"},
+			"hkr3_outdoor_temp_max_shutoff_hysteresis":{"name":"Isteresi limite superiore temperatura esterna HKR3"},
+			"hkr3_outdoor_temp_min":{"name":"Limite minimo arresto temperatura esterna HKR3"},
+			"hkr3_outdoor_temp_min_shutoff_hysteresis":{"name":"Isteresi limite inferiore temperatura esterna HKR3"},
+			"hkr3_frost_outdoor_temp":{"name":"Temperatura esterna antigelo HKR3"},
+			"hkr3_frost_room_temp":{"name":"Temperatura ambiente antigelo HKR3"},
+			"hkr3_mixer_total_runtime":{"name":"Durata totale miscelatore HKR3"},
+			"hkr3_mixer_cycle_time":{"name":"Tempo ciclo miscelatore HKR3"},
+			"hkr3_mixer_runtime_factor":{"name":"Fattore durata miscelatore HKR3"},
+			"hkr3_day_temp_time_limit":{"name":"Limite temperatura fascia diurna HKR3"},
+			"hkr3_day_duration_time_limit":{"name":"Durata limite fascia diurna HKR3"},
+			"hkr3_setback_temp_time_limit":{"name":"Limite temperatura ridotta HKR3"},
+			"hkr3_setback_duration_time_limit":{"name":"Durata limite ridotta HKR3"},
+			"hkr3_mixer_start_phase":{"name":"Fase iniziale miscelatore HKR3"},
 			"storage_reference_temp_s3":{
 				"name":"(S3) puffer riferimento"
 			},
@@ -762,6 +841,15 @@
 			"hkr3_pump_a5":{
 				"name":"(A5) pompa circuito HKR3"
 			},
+			"hkr1_room_temp_shutoff_enabled":{"name":"Arresto HKR1 con temperatura ambiente attivo"},
+			"hkr1_outdoor_temp_max_shutoff_enabled":{"name":"Arresto HKR1 con temperatura esterna massima attivo"},
+			"hkr1_outdoor_temp_min_shutoff_enabled":{"name":"Arresto HKR1 con temperatura esterna minima attivo"},
+			"hkr2_room_temp_shutoff_enabled":{"name":"Arresto HKR2 con temperatura ambiente attivo"},
+			"hkr2_outdoor_temp_max_shutoff_enabled":{"name":"Arresto HKR2 con temperatura esterna massima attivo"},
+			"hkr2_outdoor_temp_min_shutoff_enabled":{"name":"Arresto HKR2 con temperatura esterna minima attivo"},
+			"hkr3_room_temp_shutoff_enabled":{"name":"Arresto HKR3 con temperatura ambiente attivo"},
+			"hkr3_outdoor_temp_max_shutoff_enabled":{"name":"Arresto HKR3 con temperatura esterna massima attivo"},
+			"hkr3_outdoor_temp_min_shutoff_enabled":{"name":"Arresto HKR3 con temperatura esterna minima attivo"},
 			"hkr3_mixer_heating_circuit_open_a6":{
 				"name":"(A6) miscelatore circuito HKR3 apre"
 			},

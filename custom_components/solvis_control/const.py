@@ -16,11 +16,12 @@ CONF_PORT = "port"
 MAC = "mac"
 
 DEVICE_VERSION = "device_version"
+CONF_SYSTEM_PRODUCTS = "system_products"
 POLL_RATE_DEFAULT = "poll_rate_default"
 POLL_RATE_SLOW = "poll_rate_slow"
 POLL_RATE_HIGH = "poll_rate_high"
 
-LATEST_SW_VERSION_SC3 = "3.20.16"
+LATEST_SW_VERSION_SC3 = "3.24.00"
 LATEST_SW_VERSION_SC2 = "2.05.08"
 LATEST_SW_VERSION = LATEST_SW_VERSION_SC3
 
@@ -55,6 +56,43 @@ class SolvisDeviceVersion(IntEnum):
 
     SC2 = 2
     SC3 = 1
+
+
+SOLVIS_SYSTEM_PRODUCTS = {
+    "solvis_ben": "SolvisBen",
+    "solvis_max": "SolvisMax",
+    "solvis_leo": "SolvisLeo",
+    "solvis_lino": "SolvisLino",
+    "solvis_lea_pro": "SolvisLea Pro",
+    "solvis_pia": "SolvisPia",
+    "solvis_gas_burner": "Gas-Brennwert",
+    "solvis_oil_burner": "Öl-Brennwert",
+    "solvis_district_heating": "Fernwärme",
+    "solvis_solar_thermal": "Solarthermie",
+    "solvis_tim": "SolvisTim 3 kW",
+    "solvis_tim_6kw": "SolvisTim 6 kW",
+    "solvis_tom": "SolvisTom",
+    "solvis_fireplace_pellet": "Kaminofen / Pelletkessel",
+    "solvis_fresh_water": "Frischwassersystem",
+}
+
+SOLVIS_PRODUCT_STORAGE_FAMILIES: dict[str, tuple[str, ...]] = {
+    "solvis_ben": ("SolvisBen",),
+    "solvis_max": ("SolvisMax",),
+    "solvis_lino": ("SolvisMax",),
+    "solvis_leo": ("SolvisLeo",),
+    "solvis_lea_pro": ("SolvisLeo", "SolvisBen", "SolvisMax"),
+    "solvis_pia": ("SolvisLeo", "SolvisBen", "SolvisMax"),
+    "solvis_gas_burner": ("SolvisBen", "SolvisMax"),
+    "solvis_oil_burner": ("SolvisBen", "SolvisMax"),
+    "solvis_district_heating": ("SolvisMax",),
+    "solvis_solar_thermal": ("SolvisLeo", "SolvisBen", "SolvisMax"),
+    "solvis_tim": ("SolvisLeo", "SolvisBen", "SolvisMax"),
+    "solvis_tim_6kw": ("SolvisMax",),
+    "solvis_tom": ("SolvisLeo", "SolvisBen", "SolvisMax"),
+    "solvis_fireplace_pellet": ("SolvisBen", "SolvisMax"),
+    "solvis_fresh_water": ("SolvisLeo", "SolvisBen", "SolvisMax"),
+}
 
 
 @dataclass
@@ -1481,16 +1519,16 @@ _VACATION_NUMBER_FIELDS = (
     ("vacation_home_duration", 1, "d", (0, 31), 1, None, 1),
     ("vacation_home_heating_start", 2, "h", (0, 23.75), 0.25, None, 0.25),
     ("vacation_home_heating_stop", 3, "h", (0, 23.75), 0.25, None, 0.25),
-    ("vacation_away_temp", 10, "°C", (0, 30), 1, "temperature", 1),
-    ("vacation_away_return_day", 11, None, (1, 31), 1, None, 1),
-    ("vacation_away_return_month", 12, None, (1, 12), 1, None, 1),
-    ("vacation_away_return_year", 13, None, (2006, 2099), 1, None, 1),
+    ("vacation_away_temp", 4, "°C", (0, 30), 1, "temperature", 1),
+    ("vacation_away_return_day", 5, None, (1, 31), 1, None, 1),
+    ("vacation_away_return_month", 6, None, (1, 12), 1, None, 1),
+    ("vacation_away_return_year", 7, None, (2006, 2099), 1, None, 1),
 )
 
 for _circuit, _base_address, _conf_option in (
-    ("hkr1", 2870, 0),
-    ("hkr2", 3126, 1),
-    ("hkr3", 3382, 2),
+    ("hkr1", 2852, 0),
+    ("hkr2", 3108, 1),
+    ("hkr3", 3364, 2),
 ):
     REGISTERS.extend(
         _sc3_number_field(
@@ -1638,6 +1676,86 @@ def _sc3_warm_water_sensor(
     )
 
 
+def _sc3_hkr_sensor(
+    name: str,
+    address: int,
+    conf_option: int,
+    unit: str | None = None,
+    multiplier: float = 1,
+    precision: int = 0,
+    input_type: int = 0,
+    raw_unsigned: bool = False,
+) -> ModbusFieldConfig:
+    """Create a disabled SC3-only diagnostic entity for a heating circuit."""
+    return ModbusFieldConfig(
+        name=name,
+        address=address,
+        unit=unit,
+        device_class=_sc3_sensor_device_class(unit),
+        state_class=None,
+        multiplier=multiplier,
+        register=2,
+        entity_category="diagnostic",
+        enabled_by_default=False,
+        conf_option=conf_option,
+        supported_version=1,
+        poll_rate=1,
+        input_type=input_type,
+        raw_unsigned=raw_unsigned,
+        suggested_precision=precision,
+    )
+
+
+_SC3_HKR_SENSOR_FIELDS = (
+    (0, "status_raw", None, 1, 0, 0, True),
+    (11, "room_influence", "%", 1, 0, 0, False),
+    (12, "start_overshoot", "%", 1, 0, 0, False),
+    (13, "preheat_time", "min", 1, 0, 0, False),
+    (14, "flow_temp_max", "°C", 1, 0, 0, False),
+    (15, "flow_temp_min", "°C", 1, 0, 0, False),
+    (16, "offset", "K", 1, 0, 0, False),
+    (17, "offset_correction", "K", 1, 0, 0, False),
+    (18, "averaging_period", "min", 1, 0, 0, False),
+    (19, "room_temp_shutoff_enabled", None, 1, 0, 4, False),
+    (20, "room_temp_shutoff_hysteresis", "K", 1, 0, 0, False),
+    (21, "outdoor_temp_max_shutoff_enabled", None, 1, 0, 4, False),
+    (22, "outdoor_temp_max", "°C", 1, 0, 0, False),
+    (23, "outdoor_temp_max_shutoff_hysteresis", "K", 1, 0, 0, False),
+    (24, "outdoor_temp_min_shutoff_enabled", None, 1, 0, 4, False),
+    (25, "outdoor_temp_min", "°C", 1, 0, 0, False),
+    (26, "outdoor_temp_min_shutoff_hysteresis", "K", 1, 0, 0, False),
+    (27, "frost_outdoor_temp", "°C", 1, 0, 0, False),
+    (28, "frost_room_temp", "°C", 1, 0, 0, False),
+    (29, "mixer_total_runtime", "s", 1, 0, 0, False),
+    (30, "mixer_cycle_time", "s", 1, 0, 0, False),
+    (31, "mixer_runtime_factor", "s/K", 0.1, 1, 0, False),
+    (32, "day_temp_time_limit", "°C", 1, 0, 0, False),
+    (33, "day_duration_time_limit", "h", 1, 0, 0, False),
+    (34, "setback_temp_time_limit", "°C", 1, 0, 0, False),
+    (35, "setback_duration_time_limit", "h", 1, 0, 0, False),
+    (44, "mixer_start_phase", "s", 1, 0, 0, False),
+)
+
+for _circuit, _base_address, _conf_option in (
+    ("hkr1", 2816, 0),
+    ("hkr2", 3072, 1),
+    ("hkr3", 3328, 2),
+):
+    REGISTERS.extend(
+        _sc3_hkr_sensor(
+            name=f"{_circuit}_{_suffix}",
+            address=_base_address + _offset,
+            conf_option=_conf_option,
+            unit=_unit,
+            multiplier=_multiplier,
+            precision=_precision,
+            input_type=_input_type,
+            raw_unsigned=_raw_unsigned,
+        )
+        for _offset, _suffix, _unit, _multiplier, _precision, _input_type, _raw_unsigned in _SC3_HKR_SENSOR_FIELDS
+    )
+
+
 REGISTERS.extend(
     _sc3_warm_water_sensor(*field)
     for field in (
@@ -1758,18 +1876,6 @@ _SC3_RAW_REGISTER_RANGES = (
     (2048, 2048),
     (2050, 2054),
     (2560, 2567),
-    (2816, 2816),
-    (2826, 2831),
-    (2832, 2832),
-    (2833, 2860),
-    (3072, 3072),
-    (3082, 3087),
-    (3088, 3088),
-    (3089, 3116),
-    (3328, 3328),
-    (3338, 3343),
-    (3344, 3344),
-    (3345, 3372),
     (3584, 3633),
     (3841, 3844),
     (3846, 3849),
@@ -1831,6 +1937,9 @@ DERIVATIVE_SENSORS: dict[str, dict] = {
 }
 
 STORAGE_TYPE_CONFIG: dict[str, dict] = {
+    "SolvisLeo 180": {
+        "volumes": [100, 80, 0],
+    },
     "SolvisBen Solo": {
         "volumes": [133, 56, 51],
     },

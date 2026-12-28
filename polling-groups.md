@@ -189,6 +189,87 @@
 | hkr3_vacation_away_return_day             | HKR3 Urlaub auswärts bis Tag                    | slow          |
 | hkr3_vacation_away_return_month           | HKR3 Urlaub auswärts bis Monat                  | slow          |
 | hkr3_vacation_away_return_year            | HKR3 Urlaub auswärts bis Jahr                   | slow          |
+| hkr1_status_raw | HKR1 Status Rohwert | slow |
+| hkr1_room_influence | HKR1 Raumeinfluss | slow |
+| hkr1_start_overshoot | HKR1 Einschaltüberhöhung | slow |
+| hkr1_preheat_time | HKR1 Vorhaltezeit | slow |
+| hkr1_flow_temp_max | HKR1 maximale Vorlauftemperatur | slow |
+| hkr1_flow_temp_min | HKR1 minimale Vorlauftemperatur | slow |
+| hkr1_offset | HKR1 Vorlauf-Offset | slow |
+| hkr1_offset_correction | HKR1 Vorlauf-Offsetkorrektur | slow |
+| hkr1_averaging_period | HKR1 Außentemperatur-Mittelwertzeitraum | slow |
+| hkr1_room_temp_shutoff_enabled | HKR1 Raumtemperatur-Abschaltung aktiviert | slow |
+| hkr1_room_temp_shutoff_hysteresis | HKR1 Raumtemperatur-Abschalthysterese | slow |
+| hkr1_outdoor_temp_max_shutoff_enabled | HKR1 Abschaltung bei maximaler Außentemperatur aktiviert | slow |
+| hkr1_outdoor_temp_max | HKR1 maximale Außentemperatur-Abschaltgrenze | slow |
+| hkr1_outdoor_temp_max_shutoff_hysteresis | HKR1 obere Außentemperatur-Abschalthysterese | slow |
+| hkr1_outdoor_temp_min_shutoff_enabled | HKR1 Abschaltung bei minimaler Außentemperatur aktiviert | slow |
+| hkr1_outdoor_temp_min | HKR1 minimale Außentemperatur-Abschaltgrenze | slow |
+| hkr1_outdoor_temp_min_shutoff_hysteresis | HKR1 untere Außentemperatur-Abschalthysterese | slow |
+| hkr1_frost_outdoor_temp | HKR1 Frostschutz-Außentemperatur | slow |
+| hkr1_frost_room_temp | HKR1 Frostschutz-Raumtemperatur | slow |
+| hkr1_mixer_total_runtime | HKR1 Mischer-Gesamtlaufzeit | slow |
+| hkr1_mixer_cycle_time | HKR1 Mischer-Taktzeit | slow |
+| hkr1_mixer_runtime_factor | HKR1 Mischer-Laufzeitfaktor | slow |
+| hkr1_day_temp_time_limit | HKR1 Tagbetrieb Temperatur-Zeitlimit | slow |
+| hkr1_day_duration_time_limit | HKR1 Tagbetrieb Zeitlimitdauer | slow |
+| hkr1_setback_temp_time_limit | HKR1 Absenkbetrieb Temperatur-Zeitlimit | slow |
+| hkr1_setback_duration_time_limit | HKR1 Absenkbetrieb Zeitlimitdauer | slow |
+| hkr1_mixer_start_phase | HKR1 Mischer-Startphase | slow |
+| hkr2_status_raw | HKR2 Status Rohwert | slow |
+| hkr2_room_influence | HKR2 Raumeinfluss | slow |
+| hkr2_start_overshoot | HKR2 Einschaltüberhöhung | slow |
+| hkr2_preheat_time | HKR2 Vorhaltezeit | slow |
+| hkr2_flow_temp_max | HKR2 maximale Vorlauftemperatur | slow |
+| hkr2_flow_temp_min | HKR2 minimale Vorlauftemperatur | slow |
+| hkr2_offset | HKR2 Vorlauf-Offset | slow |
+| hkr2_offset_correction | HKR2 Vorlauf-Offsetkorrektur | slow |
+| hkr2_averaging_period | HKR2 Außentemperatur-Mittelwertzeitraum | slow |
+| hkr2_room_temp_shutoff_enabled | HKR2 Raumtemperatur-Abschaltung aktiviert | slow |
+| hkr2_room_temp_shutoff_hysteresis | HKR2 Raumtemperatur-Abschalthysterese | slow |
+| hkr2_outdoor_temp_max_shutoff_enabled | HKR2 Abschaltung bei maximaler Außentemperatur aktiviert | slow |
+| hkr2_outdoor_temp_max | HKR2 maximale Außentemperatur-Abschaltgrenze | slow |
+| hkr2_outdoor_temp_max_shutoff_hysteresis | HKR2 obere Außentemperatur-Abschalthysterese | slow |
+| hkr2_outdoor_temp_min_shutoff_enabled | HKR2 Abschaltung bei minimaler Außentemperatur aktiviert | slow |
+| hkr2_outdoor_temp_min | HKR2 minimale Außentemperatur-Abschaltgrenze | slow |
+| hkr2_outdoor_temp_min_shutoff_hysteresis | HKR2 untere Außentemperatur-Abschalthysterese | slow |
+| hkr2_frost_outdoor_temp | HKR2 Frostschutz-Außentemperatur | slow |
+| hkr2_frost_room_temp | HKR2 Frostschutz-Raumtemperatur | slow |
+| hkr2_mixer_total_runtime | HKR2 Mischer-Gesamtlaufzeit | slow |
+| hkr2_mixer_cycle_time | HKR2 Mischer-Taktzeit | slow |
+| hkr2_mixer_runtime_factor | HKR2 Mischer-Laufzeitfaktor | slow |
+| hkr2_day_temp_time_limit | HKR2 Tagbetrieb Temperatur-Zeitlimit | slow |
+| hkr2_day_duration_time_limit | HKR2 Tagbetrieb Zeitlimitdauer | slow |
+| hkr2_setback_temp_time_limit | HKR2 Absenkbetrieb Temperatur-Zeitlimit | slow |
+| hkr2_setback_duration_time_limit | HKR2 Absenkbetrieb Zeitlimitdauer | slow |
+| hkr2_mixer_start_phase | HKR2 Mischer-Startphase | slow |
+| hkr3_status_raw | HKR3 Status Rohwert | slow |
+| hkr3_room_influence | HKR3 Raumeinfluss | slow |
+| hkr3_start_overshoot | HKR3 Einschaltüberhöhung | slow |
+| hkr3_preheat_time | HKR3 Vorhaltezeit | slow |
+| hkr3_flow_temp_max | HKR3 maximale Vorlauftemperatur | slow |
+| hkr3_flow_temp_min | HKR3 minimale Vorlauftemperatur | slow |
+| hkr3_offset | HKR3 Vorlauf-Offset | slow |
+| hkr3_offset_correction | HKR3 Vorlauf-Offsetkorrektur | slow |
+| hkr3_averaging_period | HKR3 Außentemperatur-Mittelwertzeitraum | slow |
+| hkr3_room_temp_shutoff_enabled | HKR3 Raumtemperatur-Abschaltung aktiviert | slow |
+| hkr3_room_temp_shutoff_hysteresis | HKR3 Raumtemperatur-Abschalthysterese | slow |
+| hkr3_outdoor_temp_max_shutoff_enabled | HKR3 Abschaltung bei maximaler Außentemperatur aktiviert | slow |
+| hkr3_outdoor_temp_max | HKR3 maximale Außentemperatur-Abschaltgrenze | slow |
+| hkr3_outdoor_temp_max_shutoff_hysteresis | HKR3 obere Außentemperatur-Abschalthysterese | slow |
+| hkr3_outdoor_temp_min_shutoff_enabled | HKR3 Abschaltung bei minimaler Außentemperatur aktiviert | slow |
+| hkr3_outdoor_temp_min | HKR3 minimale Außentemperatur-Abschaltgrenze | slow |
+| hkr3_outdoor_temp_min_shutoff_hysteresis | HKR3 untere Außentemperatur-Abschalthysterese | slow |
+| hkr3_frost_outdoor_temp | HKR3 Frostschutz-Außentemperatur | slow |
+| hkr3_frost_room_temp | HKR3 Frostschutz-Raumtemperatur | slow |
+| hkr3_mixer_total_runtime | HKR3 Mischer-Gesamtlaufzeit | slow |
+| hkr3_mixer_cycle_time | HKR3 Mischer-Taktzeit | slow |
+| hkr3_mixer_runtime_factor | HKR3 Mischer-Laufzeitfaktor | slow |
+| hkr3_day_temp_time_limit | HKR3 Tagbetrieb Temperatur-Zeitlimit | slow |
+| hkr3_day_duration_time_limit | HKR3 Tagbetrieb Zeitlimitdauer | slow |
+| hkr3_setback_temp_time_limit | HKR3 Absenkbetrieb Temperatur-Zeitlimit | slow |
+| hkr3_setback_duration_time_limit | HKR3 Absenkbetrieb Zeitlimitdauer | slow |
+| hkr3_mixer_start_phase | HKR3 Mischer-Startphase | slow |
 | warm_water_mode_raw                       | Warmwasser Modus Rohwert                       | slow          |
 | warm_water_start_delta                    | Warmwasser Einschaltdifferenz                  | slow          |
 | warm_water_delta_response_time             | Warmwasser Differenzzeit                       | slow          |
@@ -276,4 +357,4 @@
 | warm_water_reheat_heatpump_output_absolute  | WW Nachheizen Wärmepumpenleistung absolut      | slow          |
 | `sc3_register_<address>`                 | SC-3 Register-Rohwert (Adresse siehe supported-entities.md) | slow          |
 
-`sc3_register_<address>` steht für die 713 verbleibenden SC3-only-Register aus den in `supported-entities.md` aufgeführten Adressbereichen. Diese Diagnose-Sensoren sind standardmäßig deaktiviert und werden erst nach dem Aktivieren abgefragt. Die benannten Solar- und Warmwasser-Diagnosesensoren sind ebenfalls standardmäßig deaktiviert.
+`sc3_register_<address>` steht für die 608 verbleibenden SC3-only-Register aus den in `supported-entities.md` aufgeführten Adressbereichen. Diese Diagnose-Sensoren sind standardmäßig deaktiviert und werden erst nach dem Aktivieren abgefragt. Die benannten Solar-, Warmwasser- und HKR-Diagnoseentitäten sind ebenfalls standardmäßig deaktiviert.

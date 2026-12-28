@@ -3,8 +3,6 @@
 Version: v2.1.3 # x-release-please-version
 """
 
-"""Solvis integration."""
-
 import json
 import logging
 import os
@@ -37,6 +35,7 @@ from .const import (
     CONF_OPTION_12,
     CONF_OPTION_13,
     CONF_PORT,
+    CONF_SYSTEM_PRODUCTS,
     DATA_COORDINATOR,
     DEVICE_VERSION,
     DOMAIN,
@@ -310,6 +309,12 @@ async def async_migrate_entry(hass, config_entry: ConfigEntry):
         if CONF_HKR3_NAME not in new_data:
             new_data[CONF_HKR3_NAME] = None
         current_minor_version = 6
+
+    if current_version == 2 and current_minor_version == 6:
+        _LOGGER.info(f"Migrating from version {current_version}_{current_minor_version}")
+        new_data.setdefault(CONF_SYSTEM_PRODUCTS, [])
+        current_version = 3
+        current_minor_version = 0
 
     hass.config_entries.async_update_entry(
         config_entry,
