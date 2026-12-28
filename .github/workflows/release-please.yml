@@ -31,7 +31,7 @@ jobs:
 
       - name: Checkout release PR branch
         if: steps.release.outputs.prs_created == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ env.PR_BRANCH }}
           token: ${{ secrets.GITHUB_TOKEN }}
