@@ -1,25 +1,57 @@
+name: release-please
+
 on:
   push:
     branches:
       - main
+      - beta
 
 permissions:
   contents: write
   pull-requests: write
 
-name: release-please
-
 jobs:
   release-please:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Run release-please
-        id: release-please
-        uses: googleapis/release-please-action@v5
+      - uses: googleapis/release-please-action@v4
+        id: release
         with:
-          token: ${{ secrets.MY_RELEASE_PLEASE_TOKEN }}
-          config-file: release-please-config.json
+          token: ${{ secrets.GITHUB_TOKEN }}
+          config-file: ${{ github.ref_name == 'beta' && 'release-please-config.beta.json' || 'release-please-config.json' }}
           manifest-file: .release-please-manifest.json
+
+      - name: Update uv.lock on release PR
+        if: steps.release.outputs.prs_created == 'true'
+        env:
+          PR_JSON: ${{ steps.release.outputs.pr }}
+        run: |
+          BRANCH=$(echo "$PR_JSON" | jq -r '.headBranchName')
+          echo "PR_BRANCH=$BRANCH" >> "$GITHUB_ENV"
+
+      - name: Checkout release PR branch
+        if: steps.release.outputs.prs_created == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PR_BRANCH }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up uv
+        if: steps.release.outputs.prs_created == 'true'
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: false
+
+      - name: Regenerate and commit uv.lock
+        if: steps.release.outputs.prs_created == 'true'
+        run: |
+          uv lock
+          if ! git diff --quiet uv.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add uv.lock
+            git commit -m "chore: update uv.lock for release"
+            git push origin "HEAD:${{ env.PR_BRANCH }}"
+          else
+            echo "uv.lock is already up to date."
+          fi
