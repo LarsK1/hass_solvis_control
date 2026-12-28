@@ -189,6 +189,91 @@
 | hkr3_vacation_away_return_day             | HKR3 Urlaub auswärts bis Tag                    | slow          |
 | hkr3_vacation_away_return_month           | HKR3 Urlaub auswärts bis Monat                  | slow          |
 | hkr3_vacation_away_return_year            | HKR3 Urlaub auswärts bis Jahr                   | slow          |
+| warm_water_mode_raw                       | Warmwasser Modus Rohwert                       | slow          |
+| warm_water_start_delta                    | Warmwasser Einschaltdifferenz                  | slow          |
+| warm_water_delta_response_time             | Warmwasser Differenzzeit                       | slow          |
+| warm_water_stop_delta                      | Warmwasser Abschaltdifferenz                  | slow          |
+| warm_water_min_start_time                  | Warmwasser minimale Startzeit                  | slow          |
+| warm_water_start_limit_delta               | Warmwasser Startbegrenzungsdifferenz           | slow          |
+| warm_water_pump_smoothing                  | Warmwasser Pumpenglättung                      | slow          |
+| warm_water_min_runtime                     | Warmwasser Mindestlaufzeit                     | slow          |
+| warm_water_buffer_min_temp                 | Warmwasser Mindesttemperatur Puffer            | slow          |
+| warm_water_reheat_lockout_time              | Warmwasser Nachheizen Sperrzeit                | slow          |
+| warm_water_reheat_min_runtime               | Warmwasser Nachheizen Mindestlaufzeit          | slow          |
+| warm_water_reheat_stop_delta                | Warmwasser Nachheizen Abschaltdifferenz        | slow          |
+| warm_water_reheat_burner_output              | Warmwasser Nachheizen Brennerleistung          | slow          |
+| warm_water_buffer_start_delta_burner         | Warmwasserpuffer Startdifferenz Brenner        | slow          |
+| warm_water_buffer_stop_delta_burner          | Warmwasserpuffer Abschaltdifferenz Brenner     | slow          |
+| warm_water_mixing_min_temp                  | Warmwasser Mindesttemperatur Vermischung       | slow          |
+| warm_water_flow_min_wss36                   | WW-DFG Mindestdurchfluss WWS36                 | slow          |
+| warm_water_flow_mid_wss36                   | WW-DFG mittlerer Durchfluss WWS36              | slow          |
+| warm_water_flow_max_wss36                   | WW-DFG maximaler Durchfluss WWS36              | slow          |
+| warm_water_station_selection                | Warmwasser Stationsauswahl                     | slow          |
+| warm_water_regulator_i1_output              | Warmwasserregler I1 Leistung                   | slow          |
+| warm_water_regulator_i1_time                | Warmwasserregler I1 Zeit                       | slow          |
+| warm_water_regulator_i1_correction_limit    | Warmwasserregler I1 Korrekturbegrenzung        | slow          |
+| warm_water_regulator_i2                     | Warmwasserregler I2                            | slow          |
+| warm_water_regulator_i2_output              | Warmwasserregler I2 Leistung                   | slow          |
+| warm_water_regulator_i2_time                | Warmwasserregler I2 Zeit                       | slow          |
+| warm_water_regulator_i2_correction_limit    | Warmwasserregler I2 Korrekturbegrenzung        | slow          |
+| warm_water_regulator_i3                     | Warmwasserregler I3                            | slow          |
+| warm_water_regulator_i3_output              | Warmwasserregler I3 Leistung                   | slow          |
+| warm_water_regulator_i3_time                | Warmwasserregler I3 Zeit                       | slow          |
+| warm_water_regulator_i3_correction_limit    | Warmwasserregler I3 Korrekturbegrenzung        | slow          |
+| warm_water_regulator_start_damping          | Warmwasserregler Startdämpfung                 | slow          |
+| warm_water_regulator_d                      | Warmwasserregler D-Anteil                      | slow          |
+| warm_water_regulator_d_time                 | Warmwasserregler D-Zeit                        | slow          |
+| warm_water_regulator_d_influence            | Warmwasserregler D-Eingriff                    | slow          |
+| warm_water_regulator_d_correction_duration  | Warmwasserregler D-Korrekturdauer              | slow          |
+| warm_water_regulator_d_i_correction_flow_increase | WW-Regler D/I-Korrektur bei Durchflusserhöhung | slow       |
+| warm_water_regulator_d_i_correction_flow_decrease | WW-Regler D/I-Korrektur bei Durchflussabsenkung | slow       |
+| warm_water_regulator_d_correction_negative | Warmwasserregler D-Korrektur negativ           | slow          |
+| warm_water_regulator_d_correction_positive | Warmwasserregler D-Korrektur positiv           | slow          |
+| warm_water_regulator_negative_intervention_delta | WW-Regler negative Eingriffsgrenze             | slow       |
+| warm_water_regulator_negative_d_correction_limit | WW-Regler negative D-Korrekturgrenze           | slow       |
+| warm_water_regulator_positive_intervention_delta | WW-Regler positive Eingriffsgrenze             | slow       |
+| warm_water_regulator_positive_d_correction_limit | WW-Regler positive D-Korrekturgrenze           | slow       |
+| warm_water_regulator_gain                   | Warmwasserregler Gesamtverstärkung             | slow          |
+| warm_water_regulator_p                      | Warmwasserregler P-Anteil                      | slow          |
+| warm_water_regulator_p_dynamic              | Warmwasserregler P-Dynamik                     | slow          |
+| warm_water_regulator_p_time                 | Warmwasserregler P-Zeit                        | slow          |
+| warm_water_regulator_i                      | Warmwasserregler I-Anteil                      | slow          |
+| warm_water_regulator_i_time                 | Warmwasserregler I-Zeit                        | slow          |
+| warm_water_regulator_d_flow_correction_limit | WW-Regler D-Korrektur / Durchflussregler       | slow          |
+| warm_water_regulator_i_correction_max       | Warmwasserregler I-Korrektur Maximum           | slow          |
+| warm_water_output_min_wss24                 | WW-DFG Mindestleistung WWS24                   | slow          |
+| warm_water_flow_min_wss24                  | WW-DFG Mindestdurchfluss WWS24                 | slow          |
+| warm_water_output_mid_wss24                 | WW-DFG mittlere Leistung WWS24                 | slow          |
+| warm_water_flow_mid_wss24                 | WW-DFG mittlerer Durchfluss WWS24              | slow          |
+| warm_water_output_max_wss24                 | WW-DFG maximale Leistung WWS24                 | slow          |
+| warm_water_flow_max_wss24                 | WW-DFG maximaler Durchfluss WWS24              | slow          |
+| warm_water_flow_regulator_i_dynamic_1       | WW-DFG I-Dynamik 1                             | slow          |
+| warm_water_flow_regulator_i_dynamic_2       | WW-DFG I-Dynamik 2                             | slow          |
+| warm_water_flow_regulator_i_max_adjustment  | WW-DFG I-Maximalanpassung                      | slow          |
+| warm_water_flow_regulator_curve_correction_disabled | WW-DFG Kennlinienkorrektur deaktiviert | slow       |
+| warm_water_flow_regulator_5k_correction     | WW-DFG Korrektur bei 5 K                       | slow          |
+| warm_water_flow_regulator_postrun           | WW-DFG Nachlaufzeit                            | slow          |
+| warm_water_pulses_per_liter                 | WW-DFG Impulse pro Liter                       | slow          |
+| warm_water_flow_regulator_shutdown_temp     | WW-DFG Abschalttemperatur Regler               | slow          |
+| warm_water_flow_regulator_gain              | WW-DFG Reglerverstärkung                       | slow          |
+| warm_water_flow_regulator_i_dynamic_reduction | WW-DFG dynamische Reduzierung I-Anteil        | slow          |
+| warm_water_flow_regulator_d_increase        | WW-DFG D-Anteil Durchflusserhöhung             | slow          |
+| warm_water_flow_regulator_d_decrease        | WW-DFG D-Anteil Durchflussabsenkung            | slow          |
+| warm_water_flow_regulator_d_time            | WW-DFG D-Anteil Zeit                           | slow          |
+| warm_water_flow_curve_wss24                 | WW-DFG Kennlinie 0,5 l/min WWS24               | slow          |
+| warm_water_flow_curve_wss36                 | WW-DFG Kennlinie 0,5 l/min WWS36               | slow          |
+| warm_water_output_min_wss36                 | WW-DFG Mindestleistung WWS36                   | slow          |
+| warm_water_output_mid_wss36                 | WW-DFG mittlere Leistung WWS36                 | slow          |
+| warm_water_output_max_wss36                 | WW-DFG maximale Leistung WWS36                 | slow          |
+| warm_water_lino3_setpoint_mode              | Warmwasser Sollwertmodus Lino3                 | slow          |
+| warm_water_cycling_limit                    | Warmwasser Taktgrenze                          | slow          |
+| warm_water_shutoff_time_raw                 | Warmwasser Abschaltzeit Rohwert                | slow          |
+| warm_water_cycle_time_raw                   | Warmwasser Taktzeit Rohwert                    | slow          |
+| warm_water_comfort_reheat_zone_3_over_s4    | Warmwasser Komfortnachheizung ZF3 über S4      | slow          |
+| warm_water_reheat_frost_protection_start_temp | WW Nachheizen Frostschutz Starttemperatur      | slow          |
+| warm_water_mia_meter_pulses_per_liter       | Impulsrate Mia-VSG-Platine                     | slow          |
+| warm_water_reheat_heatpump_output_percent   | WW Nachheizen Wärmepumpenleistung prozentual   | slow          |
+| warm_water_reheat_heatpump_output_absolute  | WW Nachheizen Wärmepumpenleistung absolut      | slow          |
 | `sc3_register_<address>`                 | SC-3 Register-Rohwert (Adresse siehe supported-entities.md) | slow          |
 
-`sc3_register_<address>` steht für die 797 verbleibenden SC3-only-Register aus den in `supported-entities.md` aufgeführten Adressbereichen. Diese Diagnose-Sensoren sind standardmäßig deaktiviert und werden erst nach dem Aktivieren abgefragt. Die benannten Solar-Diagnosesensoren sind ebenfalls standardmäßig deaktiviert.
+`sc3_register_<address>` steht für die 713 verbleibenden SC3-only-Register aus den in `supported-entities.md` aufgeführten Adressbereichen. Diese Diagnose-Sensoren sind standardmäßig deaktiviert und werden erst nach dem Aktivieren abgefragt. Die benannten Solar- und Warmwasser-Diagnosesensoren sind ebenfalls standardmäßig deaktiviert.

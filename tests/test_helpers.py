@@ -671,8 +671,8 @@ def test_sc3_raw_registers_are_available_and_disabled_by_default():
     ]
     addresses = {register.address for register in raw_registers}
 
-    assert len(raw_registers) == 797
-    assert len(addresses) == 797
+    assert len(raw_registers) == 713
+    assert len(addresses) == 713
     assert addresses.isdisjoint(
         register.address
         for register in REGISTERS
@@ -724,6 +724,58 @@ def test_sc3_solar_registers_are_named_disabled_sensors():
         & expected_addresses
         == set()
     )
+
+
+def test_sc3_warm_water_registers_are_named_disabled_sensors():
+    """Check all readable warm-water parameter registers are named sensors."""
+    warm_water_addresses = (
+        {2304}
+        | set(range(2306, 2314))
+        | set(range(2315, 2322))
+        | set(range(2323, 2328))
+        | set(range(2328, 2392))
+    )
+    warm_water_registers = {
+        register.address: register
+        for register in REGISTERS
+        if register.address in warm_water_addresses
+    }
+
+    assert set(warm_water_registers) == warm_water_addresses
+    assert len(warm_water_registers) == 85
+    assert all(
+        register.input_type == 0 for register in warm_water_registers.values()
+    )
+    assert all(register.register == 2 for register in warm_water_registers.values())
+    assert all(register.enabled_by_default is False for register in warm_water_registers.values())
+    assert all(register.supported_version == 1 for register in warm_water_registers.values())
+    assert all(register.poll_rate == 1 for register in warm_water_registers.values())
+    assert all(
+        register.entity_category == "diagnostic"
+        for register in warm_water_registers.values()
+    )
+    assert all(
+        register.name.startswith("warm_water_")
+        for register in warm_water_registers.values()
+    )
+    raw_addresses = {
+        register.address
+        for register in REGISTERS
+        if register.name.startswith("sc3_register_")
+    }
+    assert raw_addresses.isdisjoint(warm_water_addresses)
+    assert warm_water_registers[2306].multiplier == 0.1
+    assert warm_water_registers[2354].multiplier == 0.5
+    assert warm_water_registers[2359].multiplier == 0.25
+    assert warm_water_registers[2391].multiplier == 0.1
+    assert warm_water_registers[2318].unit == "%"
+    assert warm_water_registers[2304].unit is None
+    assert warm_water_registers[2327].unit is None
+    assert warm_water_registers[2338].unit is None
+    assert warm_water_registers[2357].unit is None
+    assert warm_water_registers[2367].unit is None
+    assert warm_water_registers[2385].unit is None
+    assert warm_water_registers[2387].unit is None
 
 
 def test_should_skip_register_invalid_device_version():

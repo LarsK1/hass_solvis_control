@@ -138,7 +138,7 @@
 | 1543    | Solar primär Drehzahl min               | 3.0.0              | 2         | 3            | SC3 only, writable                  | 0    | 100   | %        |
 | 1798    | Solar sekundär Drehzahl max             | 3.0.0              | 2         | 3            | SC3 only, writable                  | 0    | 100   | %        |
 | 1799    | Solar sekundär Drehzahl min             | 3.0.0              | 2         | 3            | SC3 only, writable                  | 0    | 100   | %        |
-| 2304    | WW Modus                                |                    |           |              |                                     | 0    | 32767 |          |
+| 2304    | WW Modus                                | 3.0.0              | 0         | 0            | SC3 only; Rohwert ohne Enum; ParamDB remote=false; standardmäßig deaktiviert | 0 | 32767 |          |
 | 2305    | WW Sollwert                             | 0.9                | 2         | 0            |                                     | 10   | 65    | °C       |
 | 2322    | WW Nachheizung Start                    | 1.1.1              | 3         | 0            | SC-3-Datenbankadresse; Spezifikation nennt fälschlich 2328 | 0 | 2 |          |
 | 2817    | HKR1 WW Vorrang                         | 1.0.0              | 3         | 0            |                                     | 0    | 1     | aus/ein  |
@@ -456,7 +456,7 @@
 
 # SC-3 Rohregister
 
-Die folgenden 797 bislang nicht abgebildeten lesbaren Register aus der SC-3-Datenbank werden ab Version 3.0.0 als Diagnose-Sensoren bereitgestellt. Ihre Entity-IDs folgen dem Muster `sc3_register_<address>` und sind standardmäßig deaktiviert, um unnötige Modbus-Abfragen zu vermeiden. Die Werte werden als unskalierte 16-Bit-Rohwerte (0–65535) ausgegeben; da die Quelldatenbank manche Bedeutungen als unklar, eingeschränkt oder abweichend kennzeichnet, werden keine Einheiten oder inhaltlichen Umrechnungen angewendet. Die Solarregister sind stattdessen als benannte Sensoren weiter unten dokumentiert.
+Die folgenden 713 bislang nicht abgebildeten lesbaren Register aus der SC-3-Datenbank werden ab Version 3.0.0 als Diagnose-Sensoren bereitgestellt. Ihre Entity-IDs folgen dem Muster `sc3_register_<address>` und sind standardmäßig deaktiviert, um unnötige Modbus-Abfragen zu vermeiden. Die Werte werden als unskalierte 16-Bit-Rohwerte (0–65535) ausgegeben; da die Quelldatenbank manche Bedeutungen als unklar, eingeschränkt oder abweichend kennzeichnet, werden keine Einheiten oder inhaltlichen Umrechnungen angewendet. Solar- und Warmwasserregister sind stattdessen als benannte Sensoren weiter unten dokumentiert.
 
 | Adressen                                      | Registergruppe (SC-3-Datenbank) | Entity-Muster             | Polling | Hinweis                         |
 | --------------------------------------------- | ------------------------------- | ------------------------- | ------- | ------------------------------- |
@@ -466,7 +466,6 @@ Die folgenden 797 bislang nicht abgebildeten lesbaren Register aus der SC-3-Date
 | 768–786, 788–811, 816–818, 826–827, 829–834, 840–848, 850, 854–857, 870–872, 876–889, 891–950, 952–988 | Wärmeerzeuger 1 | `sc3_register_<address>` | slow | SC3-only, standardmäßig deaktiviert |
 | 1032–1044                                     | Wärmeerzeuger 2                 | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
 | 2048, 2050–2054                               | Zirkulation                     | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
-| 2306–2313, 2315–2321, 2323–2327, 2328, 2329–2391 | Warmwasser                   | `sc3_register_<address>` | slow | 2328: REGEL_I1_ZEIT, nicht Nachheizungsstart |
 | 2560–2567                                     | Heizkreise allgemein            | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
 | 2816, 2827–2831, 2832, 2833–2860               | Heizkreis 1                     | `sc3_register_<address>` | slow    | 2832 ist Offset, nicht Steilheit |
 | 3072, 3083–3087, 3088, 3089–3116               | Heizkreis 2                     | `sc3_register_<address>` | slow    | 3088 ist Offset, nicht Steilheit |
@@ -537,3 +536,95 @@ Die folgenden 53 lesbaren Register aus den Solargruppen der SC-3-Datenbank werde
 | 1802 | `solar_primary_regulator_d` | Solar Primärkreis Regler D | – | Rohwert × 0,01 |
 | 1803 | `solar_primary_max_startup_time` | Solar Primärkreis Maximale Anlaufzeit | s | |
 | 1804 | `solar_primary_min_shutdown_criteria_time` | Solar Primärkreis Mindestzeit Abschaltkriterium | s | |
+
+# SC-3-Warmwasserregister als benannte Sensoren
+
+Die folgenden 85 lesbaren, bislang nicht als Entitäten umgesetzten Warmwasserregister werden ab Version 3.0.0 als SC3-only-Diagnosesensoren angeboten. Sie werden langsam abgefragt und sind standardmäßig deaktiviert. Die Solltemperatur (2305) und der Nachheizungs-Schalter (2322) sind bereits als steuerbare Entitäten vorhanden. Register 2304 hat laut Quelldatenbank keine bekannten Enum-Werte und wird deshalb als Rohwert ausgegeben. Werte mit widersprüchlichen Einheiten werden unskaliert und ohne Einheit ausgegeben; Quelleneinheiten `1 #` werden als dimensionslose Werte ebenfalls ohne Einheit dargestellt. Zwei Register, die in der Tabellenansicht fälschlich als schreibbar markiert sind, bleiben ausdrücklich lesbare Sensoren.
+
+| Adresse | Interner Name | Beschreibung | Einheit / Umrechnung | Hinweis |
+| ------: | ------------- | ------------ | -------------------- | ------- |
+| 2304 | `warm_water_mode_raw` | WW Modus / Status | – | Rohwert 0–32767; keine Enum-Zuordnung in der Datenbank |
+| 2306 | `warm_water_start_delta` | WW Differenz Einschalten | K | Rohwert × 0,1 |
+| 2307 | `warm_water_delta_response_time` | WW Differenz Zeit | s | |
+| 2308 | `warm_water_stop_delta` | WW Differenz Abschalten | K | |
+| 2309 | `warm_water_min_start_time` | WW minimale Startzeit | s | |
+| 2310 | `warm_water_start_limit_delta` | WW Begrenzung Start | K | Rohwert × 0,1 |
+| 2311 | `warm_water_pump_smoothing` | WW Pumpenglättung | – | |
+| 2312 | `warm_water_min_runtime` | WW Mindestlaufzeit | s | |
+| 2313 | `warm_water_buffer_min_temp` | WW Mindesttemperatur Puffer | °C | |
+| 2315 | `warm_water_reheat_lockout_time` | WW Nachheizen Sperrzeit | min | |
+| 2316 | `warm_water_reheat_min_runtime` | WW Nachheizen Mindestlaufzeit | s | |
+| 2317 | `warm_water_reheat_stop_delta` | WW Nachheizen Abschaltdifferenz | K | |
+| 2318 | `warm_water_reheat_burner_output` | WW Nachheizen Brennerleistung | % | ParamDB: 10–100 %; Tabelleneinheit und -bereich fehlerhaft, Tabelle meldet Schreibrecht trotz verweigertem Fernschreiben |
+| 2319 | `warm_water_buffer_start_delta_burner` | WW-Puffer Startdifferenz Brenner | K | |
+| 2320 | `warm_water_buffer_stop_delta_burner` | WW-Puffer Abschaltdifferenz Brenner | K | |
+| 2321 | `warm_water_mixing_min_temp` | WW Mindesttemperatur Vermischung | °C | |
+| 2323 | `warm_water_flow_min_wss36` | WW-DFG Mindestdurchfluss WWS36 | l/min | Rohwert × 0,1 |
+| 2324 | `warm_water_flow_mid_wss36` | WW-DFG mittlerer Durchfluss WWS36 | l/min | Rohwert × 0,1 |
+| 2325 | `warm_water_flow_max_wss36` | WW-DFG maximaler Durchfluss WWS36 | l/min | Rohwert × 0,1 |
+| 2326 | `warm_water_station_selection` | WW Stationsauswahl | – | Tabellenmaximum 3, ParamDB-Maximum 6 |
+| 2327 | `warm_water_regulator_i1_output` | WW-Regler I1 Leistung | – | Quelle: 1 # |
+| 2328 | `warm_water_regulator_i1_time` | WW-Regler I1 Zeit | – | REGEL_I1_ZEIT, Quelle: 1 #; nicht „Nachheizungsstart“ |
+| 2329 | `warm_water_regulator_i1_correction_limit` | WW-Regler I1 Korrekturbegrenzung | – | Quelle: 1 # |
+| 2330 | `warm_water_regulator_i2` | WW-Regler I2 | – | Rohwert × 0,1 |
+| 2331 | `warm_water_regulator_i2_output` | WW-Regler I2 Leistung | – | Quelle: 1 # |
+| 2332 | `warm_water_regulator_i2_time` | WW-Regler I2 Zeit | – | Quelle: 1 # |
+| 2333 | `warm_water_regulator_i2_correction_limit` | WW-Regler I2 Korrekturbegrenzung | – | Quelle: 1 # |
+| 2334 | `warm_water_regulator_i3` | WW-Regler I3 | – | Rohwert × 0,1 |
+| 2335 | `warm_water_regulator_i3_output` | WW-Regler I3 Leistung | – | Quelle: 1 # |
+| 2336 | `warm_water_regulator_i3_time` | WW-Regler I3 Zeit | – | Quelle: 1 # |
+| 2337 | `warm_water_regulator_i3_correction_limit` | WW-Regler I3 Korrekturbegrenzung | – | Quelle: 1 # |
+| 2338 | `warm_water_regulator_start_damping` | WW-Regler Startdämpfung | – | Quelle: 1 # |
+| 2339 | `warm_water_regulator_d` | WW-Regler D-Anteil | – | Quelle: 1 # |
+| 2340 | `warm_water_regulator_d_time` | WW-Regler D-Zeit | – | Quelle: 1 # |
+| 2341 | `warm_water_regulator_d_influence` | WW-Regler D-Eingriff | – | Quelle: 1 # |
+| 2342 | `warm_water_regulator_d_correction_duration` | WW-Regler D-Korrekturdauer | – | Quelle: 1 # |
+| 2343 | `warm_water_regulator_d_i_correction_flow_increase` | WW-Regler D/I-Korrektur bei Durchflusserhöhung | – | Quelle: 1 # |
+| 2344 | `warm_water_regulator_d_i_correction_flow_decrease` | WW-Regler D/I-Korrektur bei Durchflussabsenkung | – | Quelle: 1 # |
+| 2345 | `warm_water_regulator_d_correction_negative` | WW-Regler D-Korrektur negativ | – | Quelle: 1 # |
+| 2346 | `warm_water_regulator_d_correction_positive` | WW-Regler D-Korrektur positiv | – | Quelle: 1 # |
+| 2347 | `warm_water_regulator_negative_intervention_delta` | WW-Regler negative Eingriffsgrenze | K | Rohwert × 0,1 |
+| 2348 | `warm_water_regulator_negative_d_correction_limit` | WW-Regler negative D-Korrekturgrenze | % | |
+| 2349 | `warm_water_regulator_positive_intervention_delta` | WW-Regler positive Eingriffsgrenze | K | Rohwert × 0,1 |
+| 2350 | `warm_water_regulator_positive_d_correction_limit` | WW-Regler positive D-Korrekturgrenze | % | |
+| 2351 | `warm_water_regulator_gain` | WW-Regler Gesamtverstärkung | % | |
+| 2352 | `warm_water_regulator_p` | WW-Regler P-Anteil | – | Rohwert × 0,1 |
+| 2353 | `warm_water_regulator_p_dynamic` | WW-Regler P-Dynamik | % | |
+| 2354 | `warm_water_regulator_p_time` | WW-Regler P-Zeit | s | Rohwert × 0,5 |
+| 2355 | `warm_water_regulator_i` | WW-Regler I-Anteil | – | Rohwert × 0,1 |
+| 2356 | `warm_water_regulator_i_time` | WW-Regler I-Zeit | s | Rohwert × 0,5 |
+| 2357 | `warm_water_regulator_d_flow_correction_limit` | WW-Regler D-Korrektur / Durchflussregler | – | Quelle: 1 #; Bezeichnung in Quelldatenbank und ParamDB weicht ab |
+| 2358 | `warm_water_regulator_i_correction_max` | WW-Regler I-Korrektur Maximum | – | Quelle: 1 #; Bezeichnung in Quelldatenbank und ParamDB weicht ab |
+| 2359 | `warm_water_output_min_wss24` | WW-DFG Mindestleistung WWS24 | % | Rohwert × 0,25 |
+| 2360 | `warm_water_flow_min_wss24` | WW-DFG Mindestdurchfluss WWS24 | l/min | Rohwert × 0,1 |
+| 2361 | `warm_water_output_mid_wss24` | WW-DFG mittlere Leistung WWS24 | % | Rohwert × 0,25 |
+| 2362 | `warm_water_flow_mid_wss24` | WW-DFG mittlerer Durchfluss WWS24 | l/min | Rohwert × 0,1 |
+| 2363 | `warm_water_output_max_wss24` | WW-DFG maximale Leistung WWS24 | % | Rohwert × 0,25 |
+| 2364 | `warm_water_flow_max_wss24` | WW-DFG maximaler Durchfluss WWS24 | l/min | Rohwert × 0,1 |
+| 2365 | `warm_water_flow_regulator_i_dynamic_1` | WW-DFG I-Dynamik 1 | % | |
+| 2366 | `warm_water_flow_regulator_i_dynamic_2` | WW-DFG I-Dynamik 2 | % | |
+| 2367 | `warm_water_flow_regulator_i_max_adjustment` | WW-DFG I-Maximalanpassung | – | Quelle: 1 # |
+| 2368 | `warm_water_flow_regulator_curve_correction_disabled` | WW-DFG Kennlinienkorrektur deaktiviert | – | Wertebereich 0–1 |
+| 2369 | `warm_water_flow_regulator_5k_correction` | WW-DFG Korrektur bei 5 K | K | Rohwert × 0,1 |
+| 2370 | `warm_water_flow_regulator_postrun` | WW-DFG Nachlaufzeit | s | Rohwert × 0,5 |
+| 2371 | `warm_water_pulses_per_liter` | WW-DFG Impulse pro Liter | Impulse/l | |
+| 2372 | `warm_water_flow_regulator_shutdown_temp` | WW-DFG Abschalttemperatur Regler | °C | |
+| 2373 | `warm_water_flow_regulator_gain` | WW-DFG Reglerverstärkung | % | |
+| 2374 | `warm_water_flow_regulator_i_dynamic_reduction` | WW-DFG dynamische Reduzierung I-Anteil | % | |
+| 2375 | `warm_water_flow_regulator_d_increase` | WW-DFG D-Anteil Durchflusserhöhung | – | Rohwert × 0,1; Quelleneinheit unklar |
+| 2376 | `warm_water_flow_regulator_d_decrease` | WW-DFG D-Anteil Durchflussabsenkung | – | Rohwert × 0,1; Quelleneinheit unklar |
+| 2377 | `warm_water_flow_regulator_d_time` | WW-DFG D-Anteil Zeit | s | Rohwert × 0,5 |
+| 2378 | `warm_water_flow_curve_wss24` | WW-DFG Kennlinie 0,5 l/min WWS24 | % | Rohwert × 0,5 |
+| 2379 | `warm_water_flow_curve_wss36` | WW-DFG Kennlinie 0,5 l/min WWS36 | % | Rohwert × 0,5 |
+| 2380 | `warm_water_output_min_wss36` | WW-DFG Mindestleistung WWS36 | % | Rohwert × 0,25 |
+| 2381 | `warm_water_output_mid_wss36` | WW-DFG mittlere Leistung WWS36 | % | Rohwert × 0,25 |
+| 2382 | `warm_water_output_max_wss36` | WW-DFG maximale Leistung WWS36 | % | Rohwert × 0,25 |
+| 2383 | `warm_water_lino3_setpoint_mode` | WW Sollwertmodus Lino3 | – | Wertebereich 0–1 |
+| 2384 | `warm_water_cycling_limit` | WW Taktgrenze | % | |
+| 2385 | `warm_water_shutoff_time_raw` | WW Abschaltzeit | – | Unskalierter Rohwert; Beschreibung nennt 0,25 s-Schritte, ParamDB-Einheit dagegen 1 s |
+| 2386 | `warm_water_cycle_time_raw` | WW Taktzeit | – | Unskalierter Rohwert; Beschreibung nennt 0,25 s-Schritte, ParamDB-Einheit dagegen 1 s |
+| 2387 | `warm_water_comfort_reheat_zone_3_over_s4` | WW Komfortnachheizung ZF3 über S4 | – | Nur lesbar; Tabellenangabe zum Schreibrecht wird laut ParamDB mit „Illegal Function“ abgelehnt |
+| 2388 | `warm_water_reheat_frost_protection_start_temp` | WW Nachheizen Frostschutz Starttemperatur | °C | |
+| 2389 | `warm_water_mia_meter_pulses_per_liter` | Impulsrate Mia-VSG-Platine | Impulse/l | |
+| 2390 | `warm_water_reheat_heatpump_output_percent` | WW Nachheizen Wärmepumpenleistung prozentual | % | |
+| 2391 | `warm_water_reheat_heatpump_output_absolute` | WW Nachheizen Wärmepumpenleistung absolut | kW | Rohwert × 0,1 |
