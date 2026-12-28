@@ -233,10 +233,12 @@ def migrate_entity_registry(hass: HomeAssistant, config_entry: ConfigEntry) -> N
             new_unique_id,
         )
         if conflicting_entity_id and conflicting_entity_id != entity_entry.entity_id:
-            raise ValueError(
-                f"Cannot migrate {entity_entry.entity_id}: unique ID {new_unique_id} "
-                f"is already registered as {conflicting_entity_id}. Resolve the conflict before retrying setup."
+            _LOGGER.warning(
+                "Cannot migrate %s to unique ID %s because it is already registered",
+                entity_entry.entity_id,
+                new_unique_id,
             )
+            continue
 
         entity_registry.async_update_entity(
             entity_entry.entity_id,

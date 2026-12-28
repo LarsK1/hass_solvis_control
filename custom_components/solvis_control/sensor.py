@@ -262,9 +262,18 @@ class SolvisSensor(SolvisEntity, SensorEntity):
         self.state_class = state_class
         self._attr_native_unit_of_measurement = unit_of_measurement
         self.suggested_display_precision = suggested_precision
+        if name.startswith("sc3_register_"):
+            self._attr_translation_key = None
+            self._attr_name = f"SC-3 Register {modbus_address}"
 
     def _update_value(self, value, extra_attrs):
         match self.data_processing:
+            case 5:
+                minutes_since_midnight = int(value)
+                self._attr_native_value = (
+                    f"{minutes_since_midnight // 60:02d}:"
+                    f"{minutes_since_midnight % 60:02d}"
+                )
             case 2:
                 if value != 0:
                     self._attr_native_value = (1 / (value / 60)) * 1000 / 2 / 42

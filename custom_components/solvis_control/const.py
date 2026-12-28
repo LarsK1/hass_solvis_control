@@ -101,6 +101,7 @@ class ModbusFieldConfig:
     # 2: special conversion for S18 on SC2, register 33041
     # 3: special conversion for S17 on SC2, register 33040
     # 4: special conversion for digin_error, register 33045
+    # 5: convert minutes since midnight to HH:MM for SC3 solar time windows
 
     supported_version: int = 0
     # Supported Version
@@ -116,6 +117,8 @@ class ModbusFieldConfig:
     byte_swap: int = 0
     # endianness (byte_order)
     # 0: big endian (default), 1: little endian
+
+    raw_unsigned: bool = False
 
     suggested_precision: int | None = 1
 
@@ -379,8 +382,8 @@ REGISTERS = [
     ModbusFieldConfig(  # S17
         name="solar_volume_flow_s17",
         address=33040,
-        unit="l/h",
-        device_class=None,
+        unit="L/h",
+        device_class="volume_flow_rate",
         state_class=SensorStateClass.MEASUREMENT,
         multiplier=1,
         conf_option=3,
@@ -391,8 +394,8 @@ REGISTERS = [
     ModbusFieldConfig(  # S17
         name="solar_volume_flow_s17",
         address=33040,
-        unit="l/min",
-        device_class=None,
+        unit="L/min",
+        device_class="volume_flow_rate",
         state_class=SensorStateClass.MEASUREMENT,
         multiplier=1,
         conf_option=3,
@@ -403,8 +406,8 @@ REGISTERS = [
     ModbusFieldConfig(  # Volumenstrom Warmwasser S18
         name="warm_water_volume_flow_s18",
         address=33041,
-        unit="l/min",
-        device_class=None,
+        unit="L/min",
+        device_class="volume_flow_rate",
         state_class=SensorStateClass.MEASUREMENT,
         supported_version=1,  # SC3
         poll_time=0,
@@ -412,8 +415,8 @@ REGISTERS = [
     ModbusFieldConfig(  # Volumenstrom Warmwasser S18
         name="warm_water_volume_flow_s18",
         address=33041,
-        unit="l/min",
-        device_class=None,
+        unit="L/min",
+        device_class="volume_flow_rate",
         state_class=SensorStateClass.MEASUREMENT,
         supported_version=2,  # SC2
         data_processing=2,
@@ -1431,6 +1434,379 @@ REGISTERS = [
         input_type=2,
     ),
 ]
+
+
+def _sc3_number_field(
+    name: str,
+    address: int,
+    unit: str | None,
+    range_data: tuple[float | int, float | int],
+    *,
+    conf_option: int = 0,
+    device_class: str | None = None,
+    multiplier: float = 1,
+    step_size: float = 1,
+) -> ModbusFieldConfig:
+    """Create a writable SC3-only holding-register number."""
+    return ModbusFieldConfig(
+        name=name,
+        address=address,
+        unit=unit,
+        device_class=device_class,
+        state_class=SensorStateClass.MEASUREMENT,
+        multiplier=multiplier,
+        register=2,
+        edit=True,
+        range_data=range_data,
+        step_size=step_size,
+        conf_option=conf_option,
+        input_type=2,
+        supported_version=1,
+        poll_rate=1,
+    )
+
+
+REGISTERS.extend(
+    _sc3_number_field(name, address, "%", (0, 100), conf_option=3)
+    for name, address in (
+        ("solar_secondary_pump_speed_max", 1542),
+        ("solar_secondary_pump_speed_min", 1543),
+        ("solar_primary_pump_speed_max", 1798),
+        ("solar_primary_pump_speed_min", 1799),
+    )
+)
+
+_VACATION_NUMBER_FIELDS = (
+    ("vacation_home_temp", 0, "°C", (0, 30), 1, "temperature", 1),
+    ("vacation_home_duration", 1, "d", (0, 31), 1, None, 1),
+    ("vacation_home_heating_start", 2, "h", (0, 23.75), 0.25, None, 0.25),
+    ("vacation_home_heating_stop", 3, "h", (0, 23.75), 0.25, None, 0.25),
+    ("vacation_away_temp", 10, "°C", (0, 30), 1, "temperature", 1),
+    ("vacation_away_return_day", 11, None, (1, 31), 1, None, 1),
+    ("vacation_away_return_month", 12, None, (1, 12), 1, None, 1),
+    ("vacation_away_return_year", 13, None, (2006, 2099), 1, None, 1),
+)
+
+for _circuit, _base_address, _conf_option in (
+    ("hkr1", 2870, 0),
+    ("hkr2", 3126, 1),
+    ("hkr3", 3382, 2),
+):
+    REGISTERS.extend(
+        _sc3_number_field(
+            f"{_circuit}_{_name}",
+            _base_address + _offset,
+            _unit,
+            _range,
+            conf_option=_conf_option,
+            device_class=_device_class,
+            multiplier=_multiplier,
+            step_size=_step,
+        )
+        for _name, _offset, _unit, _range, _step, _device_class, _multiplier in _VACATION_NUMBER_FIELDS
+    )
+
+_SC3_SENSOR_DEVICE_CLASSES = {
+    "°C": "temperature",
+    "K": "temperature_delta",
+    "s": "duration",
+    "min": "duration",
+    "h": "duration",
+    "d": "duration",
+    "L/h": "volume_flow_rate",
+    "L/min": "volume_flow_rate",
+    "bar": "pressure",
+    "V": "voltage",
+    "kW": "power",
+}
+
+
+def _sc3_sensor_device_class(unit: str | None) -> str | None:
+    """Return the Home Assistant device class for a supported SC3 unit."""
+    return _SC3_SENSOR_DEVICE_CLASSES.get(unit)
+
+
+def _sc3_solar_sensor(
+    name: str,
+    address: int,
+    unit: str | None = None,
+    multiplier: float = 1,
+    precision: int = 0,
+    data_processing: int = 0,
+    device_class: str | None = None,
+) -> ModbusFieldConfig:
+    """Create a disabled SC3-only diagnostic sensor for a solar register."""
+    return ModbusFieldConfig(
+        name=name,
+        address=address,
+        unit=unit,
+        device_class=device_class or _sc3_sensor_device_class(unit),
+        state_class=None,
+        multiplier=multiplier,
+        register=2,
+        entity_category="diagnostic",
+        enabled_by_default=False,
+        conf_option=3,
+        supported_version=1,
+        poll_rate=1,
+        data_processing=data_processing,
+        suggested_precision=precision,
+    )
+
+
+REGISTERS.extend(
+    _sc3_solar_sensor(*field)
+    for field in (
+        ("solar_switch_value", 1280),
+        ("solar_collector_max_temp", 1281, "°C", 1, 0, 0, "temperature"),
+        ("solar_collector_max_hysteresis", 1282, "K"),
+        ("solar_reference_hysteresis", 1283, "K"),
+        ("solar_limit_hysteresis", 1284, "K"),
+        ("solar_tube_start_window_1", 1285, None, 1, 0, 5),
+        ("solar_tube_stop_window_1", 1286, None, 1, 0, 5),
+        ("solar_tube_runtime", 1287, "s"),
+        ("solar_tube_start_interval", 1288, "min"),
+        ("solar_tube_interval_factor", 1289, None, 0.1, 1),
+        ("solar_antifreeze_fraction", 1290, "%"),
+        ("solar_heat_meter_pulses_per_liter", 1291, "pulse/L"),
+        ("solar_collector_2_shutdown_delta", 1292, "K"),
+        ("solar_collector_2_shutdown_hysteresis", 1293, "K"),
+        ("solar_surplus_activation_temp", 1294, "°C", 1, 0, 0, "temperature"),
+        ("solar_surplus_heating_circuits_mask", 1295),
+        ("solar_tube_start_window_2", 1296, None, 1, 0, 5),
+        ("solar_tube_stop_window_2", 1297, None, 1, 0, 5),
+        ("solar_parameter_1298_unidentified", 1298),
+        ("solar_surplus_shutdown_sensor", 1299),
+        ("solar_surplus_shutdown_delta", 1300, "K"),
+        ("solar_delta_t_period", 1301, "min"),
+        ("solar_delta_t_sensor_s8_s3", 1302, "K"),
+        ("solar_reference_max_temp", 1303, "°C", 1, 0, 0, "temperature"),
+        ("solar_limit_temp", 1304, "°C", 1, 0, 0, "temperature"),
+        ("solar_pressure_min", 1305, "bar", 0.1, 1, 0, "pressure"),
+        ("solar_pressure_min_calibration_point", 1306, "bar", 0.1, 1, 0, "pressure"),
+        ("solar_pressure_min_voltage", 1307, "V", 0.1, 1, 0, "voltage"),
+        ("solar_pressure_max_calibration_point", 1308, "bar", 0.1, 1, 0, "pressure"),
+        ("solar_pressure_max_voltage", 1309, "V", 0.1, 1, 0, "voltage"),
+        ("solar_tube_post_stagnation_flush", 1310, "min"),
+        ("solar_secondary_start_delta_t_1", 1536, "K"),
+        ("solar_secondary_start_delta_t_2", 1537, "K"),
+        ("solar_secondary_heating_hysteresis", 1538, "K"),
+        ("solar_secondary_hot_water_hysteresis", 1539, "K"),
+        ("solar_secondary_target_delta_t", 1540, "K"),
+        ("solar_secondary_mode", 1541),
+        ("solar_secondary_regulator_p", 1544, None, 0.01, 2),
+        ("solar_secondary_regulator_i", 1545, None, 0.001, 3),
+        ("solar_secondary_regulator_d", 1546, None, 0.01, 2),
+        ("solar_secondary_max_startup_time", 1547, "s"),
+        ("solar_secondary_min_shutdown_criteria_time", 1548, "s"),
+        ("solar_primary_start_delta_t_1", 1792, "K"),
+        ("solar_primary_start_delta_t_2", 1793, "K"),
+        ("solar_primary_min_pump_runtime", 1794),
+        ("solar_primary_absolute_temp", 1795, "K", 1, 0, 0, "temperature"),
+        ("solar_primary_target_delta_t", 1796, "K"),
+        ("solar_primary_mode", 1797),
+        ("solar_primary_regulator_p", 1800, None, 0.01, 2),
+        ("solar_primary_regulator_i", 1801, None, 0.001, 3),
+        ("solar_primary_regulator_d", 1802, None, 0.01, 2),
+        ("solar_primary_max_startup_time", 1803, "s"),
+        ("solar_primary_min_shutdown_criteria_time", 1804, "s"),
+    )
+)
+
+
+def _sc3_warm_water_sensor(
+    name: str,
+    address: int,
+    unit: str | None = None,
+    multiplier: float = 1,
+    precision: int = 0,
+) -> ModbusFieldConfig:
+    """Create a disabled SC3-only diagnostic sensor for a warm-water register."""
+    return ModbusFieldConfig(
+        name=name,
+        address=address,
+        unit=unit,
+        device_class=_sc3_sensor_device_class(unit),
+        state_class=None,
+        multiplier=multiplier,
+        register=2,
+        entity_category="diagnostic",
+        enabled_by_default=False,
+        supported_version=1,
+        poll_rate=1,
+        suggested_precision=precision,
+    )
+
+
+REGISTERS.extend(
+    _sc3_warm_water_sensor(*field)
+    for field in (
+        ("warm_water_mode_raw", 2304),
+        ("warm_water_start_delta", 2306, "K", 0.1, 1),
+        ("warm_water_delta_response_time", 2307, "s"),
+        ("warm_water_stop_delta", 2308, "K"),
+        ("warm_water_min_start_time", 2309, "s"),
+        ("warm_water_start_limit_delta", 2310, "K", 0.1, 1),
+        ("warm_water_pump_smoothing", 2311),
+        ("warm_water_min_runtime", 2312, "s"),
+        ("warm_water_buffer_min_temp", 2313, "°C"),
+        ("warm_water_reheat_lockout_time", 2315, "min"),
+        ("warm_water_reheat_min_runtime", 2316, "s"),
+        ("warm_water_reheat_stop_delta", 2317, "K"),
+        ("warm_water_reheat_burner_output", 2318, "%"),
+        ("warm_water_buffer_start_delta_burner", 2319, "K"),
+        ("warm_water_buffer_stop_delta_burner", 2320, "K"),
+        ("warm_water_mixing_min_temp", 2321, "°C"),
+        ("warm_water_flow_min_wss36", 2323, "L/min", 0.1, 1),
+        ("warm_water_flow_mid_wss36", 2324, "L/min", 0.1, 1),
+        ("warm_water_flow_max_wss36", 2325, "L/min", 0.1, 1),
+        ("warm_water_station_selection", 2326),
+        ("warm_water_regulator_i1_output", 2327),
+        ("warm_water_regulator_i1_time", 2328),
+        ("warm_water_regulator_i1_correction_limit", 2329),
+        ("warm_water_regulator_i2", 2330, None, 0.1, 1),
+        ("warm_water_regulator_i2_output", 2331),
+        ("warm_water_regulator_i2_time", 2332),
+        ("warm_water_regulator_i2_correction_limit", 2333),
+        ("warm_water_regulator_i3", 2334, None, 0.1, 1),
+        ("warm_water_regulator_i3_output", 2335),
+        ("warm_water_regulator_i3_time", 2336),
+        ("warm_water_regulator_i3_correction_limit", 2337),
+        ("warm_water_regulator_start_damping", 2338),
+        ("warm_water_regulator_d", 2339),
+        ("warm_water_regulator_d_time", 2340),
+        ("warm_water_regulator_d_influence", 2341),
+        ("warm_water_regulator_d_correction_duration", 2342),
+        ("warm_water_regulator_d_i_correction_flow_increase", 2343),
+        ("warm_water_regulator_d_i_correction_flow_decrease", 2344),
+        ("warm_water_regulator_d_correction_negative", 2345),
+        ("warm_water_regulator_d_correction_positive", 2346),
+        ("warm_water_regulator_negative_intervention_delta", 2347, "K", 0.1, 1),
+        ("warm_water_regulator_negative_d_correction_limit", 2348, "%"),
+        ("warm_water_regulator_positive_intervention_delta", 2349, "K", 0.1, 1),
+        ("warm_water_regulator_positive_d_correction_limit", 2350, "%"),
+        ("warm_water_regulator_gain", 2351, "%"),
+        ("warm_water_regulator_p", 2352, None, 0.1, 1),
+        ("warm_water_regulator_p_dynamic", 2353, "%"),
+        ("warm_water_regulator_p_time", 2354, "s", 0.5, 1),
+        ("warm_water_regulator_i", 2355, None, 0.1, 1),
+        ("warm_water_regulator_i_time", 2356, "s", 0.5, 1),
+        ("warm_water_regulator_d_flow_correction_limit", 2357),
+        ("warm_water_regulator_i_correction_max", 2358),
+        ("warm_water_output_min_wss24", 2359, "%", 0.25, 2),
+        ("warm_water_flow_min_wss24", 2360, "L/min", 0.1, 1),
+        ("warm_water_output_mid_wss24", 2361, "%", 0.25, 2),
+        ("warm_water_flow_mid_wss24", 2362, "L/min", 0.1, 1),
+        ("warm_water_output_max_wss24", 2363, "%", 0.25, 2),
+        ("warm_water_flow_max_wss24", 2364, "L/min", 0.1, 1),
+        ("warm_water_flow_regulator_i_dynamic_1", 2365, "%"),
+        ("warm_water_flow_regulator_i_dynamic_2", 2366, "%"),
+        ("warm_water_flow_regulator_i_max_adjustment", 2367),
+        ("warm_water_flow_regulator_curve_correction_disabled", 2368),
+        ("warm_water_flow_regulator_5k_correction", 2369, "K", 0.1, 1),
+        ("warm_water_flow_regulator_postrun", 2370, "s", 0.5, 1),
+        ("warm_water_pulses_per_liter", 2371, "pulse/L"),
+        ("warm_water_flow_regulator_shutdown_temp", 2372, "°C"),
+        ("warm_water_flow_regulator_gain", 2373, "%"),
+        ("warm_water_flow_regulator_i_dynamic_reduction", 2374, "%"),
+        ("warm_water_flow_regulator_d_increase", 2375, None, 0.1, 1),
+        ("warm_water_flow_regulator_d_decrease", 2376, None, 0.1, 1),
+        ("warm_water_flow_regulator_d_time", 2377, "s", 0.5, 1),
+        ("warm_water_flow_curve_wss24", 2378, "%", 0.5, 1),
+        ("warm_water_flow_curve_wss36", 2379, "%", 0.5, 1),
+        ("warm_water_output_min_wss36", 2380, "%", 0.25, 2),
+        ("warm_water_output_mid_wss36", 2381, "%", 0.25, 2),
+        ("warm_water_output_max_wss36", 2382, "%", 0.25, 2),
+        ("warm_water_lino3_setpoint_mode", 2383),
+        ("warm_water_cycling_limit", 2384, "%"),
+        ("warm_water_shutoff_time_raw", 2385),
+        ("warm_water_cycle_time_raw", 2386),
+        ("warm_water_comfort_reheat_zone_3_over_s4", 2387),
+        ("warm_water_reheat_frost_protection_start_temp", 2388, "°C"),
+        ("warm_water_mia_meter_pulses_per_liter", 2389, "pulse/L"),
+        ("warm_water_reheat_heatpump_output_percent", 2390, "%"),
+        ("warm_water_reheat_heatpump_output_absolute", 2391, "kW", 0.1, 1),
+    )
+)
+
+_SC3_RAW_REGISTER_RANGES = (
+    (3, 8),
+    (10, 14),
+    (19, 26),
+    (28, 33),
+    (256, 270),
+    (272, 325),
+    (512, 513),
+    (768, 786),
+    (788, 811),
+    (816, 818),
+    (826, 827),
+    (829, 834),
+    (840, 848),
+    (850, 850),
+    (854, 857),
+    (870, 872),
+    (876, 889),
+    (891, 950),
+    (952, 988),
+    (1032, 1044),
+    (1280, 1310),
+    (1536, 1541),
+    (1544, 1548),
+    (1792, 1797),
+    (1800, 1804),
+    (2048, 2048),
+    (2050, 2054),
+    (2560, 2567),
+    (2816, 2816),
+    (2826, 2831),
+    (2832, 2832),
+    (2833, 2860),
+    (3072, 3072),
+    (3082, 3087),
+    (3088, 3088),
+    (3089, 3116),
+    (3328, 3328),
+    (3338, 3343),
+    (3344, 3344),
+    (3345, 3372),
+    (3584, 3633),
+    (3841, 3844),
+    (3846, 3849),
+    (3851, 3854),
+    (3856, 3859),
+    (3861, 3864),
+    (3866, 3870),
+    (4096, 4116),
+    (4352, 4545),
+    (33542, 33542),
+    (33551, 33551),
+    (33554, 33556),
+    (34560, 34567),
+)
+
+_SC3_CONFIGURED_ADDRESSES = {register.address for register in REGISTERS}
+
+REGISTERS.extend(
+    ModbusFieldConfig(
+        name=f"sc3_register_{_address}",
+        address=_address,
+        unit=None,
+        device_class=None,
+        state_class=None,
+        multiplier=1,
+        register=2 if _address < 32768 else 1,
+        entity_category="diagnostic",
+        enabled_by_default=False,
+        supported_version=1,
+        poll_rate=1,
+        raw_unsigned=True,
+        suggested_precision=0,
+    )
+    for _start, _end in _SC3_RAW_REGISTER_RANGES
+    for _address in range(_start, _end + 1)
+    if _address not in _SC3_CONFIGURED_ADDRESSES
+)
 
 DERIVATIVE_SENSORS: dict[str, dict] = {
     "stored_energy_12": {

@@ -108,3 +108,172 @@
 | heatpump_charging_pump_o4                 | Wärmepumpe Ladepumpe (O4)                       | default       |
 | warm_water_pump_o5                        | Warmwasserpumpe (O5)                            | default       |
 | analog_out_o6                             | Analog Out (O6)                                 | default       |
+| solar_primary_pump_speed_max              | Solarpumpe primär Drehzahl max                  | slow          |
+| solar_primary_pump_speed_min              | Solarpumpe primär Drehzahl min                  | slow          |
+| solar_secondary_pump_speed_max            | Solarpumpe sekundär Drehzahl max                | slow          |
+| solar_secondary_pump_speed_min            | Solarpumpe sekundär Drehzahl min                | slow          |
+| solar_switch_value                         | Solar-Switch Wert                                 | slow          |
+| solar_collector_max_temp                   | Solarkollektor Maximaltemperatur                  | slow          |
+| solar_collector_max_hysteresis             | Solarkollektor Maximaltemperatur Hysterese        | slow          |
+| solar_reference_hysteresis                 | Solar Referenztemperatur Hysterese                | slow          |
+| solar_limit_hysteresis                     | Solar Begrenzungstemperatur Hysterese             | slow          |
+| solar_tube_start_window_1                  | Röhrenkollektor Startzeitfenster 1                | slow          |
+| solar_tube_stop_window_1                   | Röhrenkollektor Endzeitfenster 1                  | slow          |
+| solar_tube_runtime                         | Röhrenkollektor Laufzeit                          | slow          |
+| solar_tube_start_interval                  | Röhrenkollektor Startintervall                    | slow          |
+| solar_tube_interval_factor                 | Röhrenkollektor Intervallfaktor                   | slow          |
+| solar_antifreeze_fraction                  | Solar Frostschutzmittelanteil                     | slow          |
+| solar_heat_meter_pulses_per_liter          | Solar Wärmemengenzähler Impulse pro Liter         | slow          |
+| solar_collector_2_shutdown_delta           | Kollektor 2 Abschaltdifferenz                     | slow          |
+| solar_collector_2_shutdown_hysteresis      | Kollektor 2 Abschalthysterese                     | slow          |
+| solar_surplus_activation_temp              | Solarüberschuss Aktivierungstemperatur            | slow          |
+| solar_surplus_heating_circuits_mask        | Solarüberschuss Heizkreis-Bitmaske                | slow          |
+| solar_tube_start_window_2                  | Röhrenkollektor Startzeitfenster 2                | slow          |
+| solar_tube_stop_window_2                   | Röhrenkollektor Endzeitfenster 2                  | slow          |
+| solar_parameter_1298_unidentified          | Solarparameter 1298 (Beschreibung unbekannt)      | slow          |
+| solar_surplus_shutdown_sensor              | Solarüberschuss Abschaltsensor-Auswahl            | slow          |
+| solar_surplus_shutdown_delta               | Solarüberschuss Abschaltdifferenz                 | slow          |
+| solar_delta_t_period                       | Solar Delta-T Zeitraum                            | slow          |
+| solar_delta_t_sensor_s8_s3                 | Solar Delta-T zwischen S8 und S3                  | slow          |
+| solar_reference_max_temp                   | Solar Referenztemperatur Maximalwert              | slow          |
+| solar_limit_temp                           | Solar Begrenzungstemperatur                       | slow          |
+| solar_pressure_min                         | Solar Mindestdruck                                | slow          |
+| solar_pressure_min_calibration_point       | Solar Drucksensor Mindestdruck Kalibrierpunkt     | slow          |
+| solar_pressure_min_voltage                 | Solar Drucksensor Mindestdruck Spannung           | slow          |
+| solar_pressure_max_calibration_point       | Solar Drucksensor Maximaldruck Kalibrierpunkt     | slow          |
+| solar_pressure_max_voltage                 | Solar Drucksensor Maximaldruck Spannung           | slow          |
+| solar_tube_post_stagnation_flush           | Röhrenkollektor Spülzeit nach Stillstand          | slow          |
+| solar_secondary_start_delta_t_1            | Solar Sekundärkreis Start-Delta-T 1               | slow          |
+| solar_secondary_start_delta_t_2            | Solar Sekundärkreis Start-Delta-T 2               | slow          |
+| solar_secondary_heating_hysteresis         | Solar Sekundärkreis Hysterese Heizbetrieb         | slow          |
+| solar_secondary_hot_water_hysteresis       | Solar Sekundärkreis Hysterese Warmwasserbetrieb   | slow          |
+| solar_secondary_target_delta_t             | Solar Sekundärkreis Delta-T Sollwert             | slow          |
+| solar_secondary_mode                       | Solar Sekundärkreis Betriebsart                   | slow          |
+| solar_secondary_regulator_p                | Solar Sekundärkreis Regler P                      | slow          |
+| solar_secondary_regulator_i                | Solar Sekundärkreis Regler I                      | slow          |
+| solar_secondary_regulator_d                | Solar Sekundärkreis Regler D                      | slow          |
+| solar_secondary_max_startup_time           | Solar Sekundärkreis Maximale Anlaufzeit           | slow          |
+| solar_secondary_min_shutdown_criteria_time | Solar Sekundärkreis Mindestzeit Abschaltkriterium | slow          |
+| solar_primary_start_delta_t_1              | Solar Primärkreis Start-Delta-T 1                 | slow          |
+| solar_primary_start_delta_t_2              | Solar Primärkreis Start-Delta-T 2                 | slow          |
+| solar_primary_min_pump_runtime             | Solar Primärkreis Mindestlaufzeit Pumpe           | slow          |
+| solar_primary_absolute_temp                | Solar Primärkreis Absoluttemperatur               | slow          |
+| solar_primary_target_delta_t               | Solar Primärkreis Delta-T Sollwert                | slow          |
+| solar_primary_mode                         | Solar Primärkreis Betriebsart                     | slow          |
+| solar_primary_regulator_p                  | Solar Primärkreis Regler P                        | slow          |
+| solar_primary_regulator_i                  | Solar Primärkreis Regler I                        | slow          |
+| solar_primary_regulator_d                  | Solar Primärkreis Regler D                        | slow          |
+| solar_primary_max_startup_time             | Solar Primärkreis Maximale Anlaufzeit             | slow          |
+| solar_primary_min_shutdown_criteria_time   | Solar Primärkreis Mindestzeit Abschaltkriterium   | slow          |
+| hkr1_vacation_home_temp                   | HKR1 Urlaub zu Hause Temperatur                 | slow          |
+| hkr1_vacation_home_duration               | HKR1 Urlaub zu Hause Dauer                      | slow          |
+| hkr1_vacation_home_heating_start          | HKR1 Urlaub zu Hause Heizen Start               | slow          |
+| hkr1_vacation_home_heating_stop           | HKR1 Urlaub zu Hause Heizen Stop                | slow          |
+| hkr1_vacation_away_temp                   | HKR1 Urlaub auswärts Temperatur                 | slow          |
+| hkr1_vacation_away_return_day             | HKR1 Urlaub auswärts bis Tag                    | slow          |
+| hkr1_vacation_away_return_month           | HKR1 Urlaub auswärts bis Monat                  | slow          |
+| hkr1_vacation_away_return_year            | HKR1 Urlaub auswärts bis Jahr                   | slow          |
+| hkr2_vacation_home_temp                   | HKR2 Urlaub zu Hause Temperatur                 | slow          |
+| hkr2_vacation_home_duration               | HKR2 Urlaub zu Hause Dauer                      | slow          |
+| hkr2_vacation_home_heating_start          | HKR2 Urlaub zu Hause Heizen Start               | slow          |
+| hkr2_vacation_home_heating_stop           | HKR2 Urlaub zu Hause Heizen Stop                | slow          |
+| hkr2_vacation_away_temp                   | HKR2 Urlaub auswärts Temperatur                 | slow          |
+| hkr2_vacation_away_return_day             | HKR2 Urlaub auswärts bis Tag                    | slow          |
+| hkr2_vacation_away_return_month           | HKR2 Urlaub auswärts bis Monat                  | slow          |
+| hkr2_vacation_away_return_year            | HKR2 Urlaub auswärts bis Jahr                   | slow          |
+| hkr3_vacation_home_temp                   | HKR3 Urlaub zu Hause Temperatur                 | slow          |
+| hkr3_vacation_home_duration               | HKR3 Urlaub zu Hause Dauer                      | slow          |
+| hkr3_vacation_home_heating_start          | HKR3 Urlaub zu Hause Heizen Start               | slow          |
+| hkr3_vacation_home_heating_stop           | HKR3 Urlaub zu Hause Heizen Stop                | slow          |
+| hkr3_vacation_away_temp                   | HKR3 Urlaub auswärts Temperatur                 | slow          |
+| hkr3_vacation_away_return_day             | HKR3 Urlaub auswärts bis Tag                    | slow          |
+| hkr3_vacation_away_return_month           | HKR3 Urlaub auswärts bis Monat                  | slow          |
+| hkr3_vacation_away_return_year            | HKR3 Urlaub auswärts bis Jahr                   | slow          |
+| warm_water_mode_raw                       | Warmwasser Modus Rohwert                       | slow          |
+| warm_water_start_delta                    | Warmwasser Einschaltdifferenz                  | slow          |
+| warm_water_delta_response_time             | Warmwasser Differenzzeit                       | slow          |
+| warm_water_stop_delta                      | Warmwasser Abschaltdifferenz                  | slow          |
+| warm_water_min_start_time                  | Warmwasser minimale Startzeit                  | slow          |
+| warm_water_start_limit_delta               | Warmwasser Startbegrenzungsdifferenz           | slow          |
+| warm_water_pump_smoothing                  | Warmwasser Pumpenglättung                      | slow          |
+| warm_water_min_runtime                     | Warmwasser Mindestlaufzeit                     | slow          |
+| warm_water_buffer_min_temp                 | Warmwasser Mindesttemperatur Puffer            | slow          |
+| warm_water_reheat_lockout_time              | Warmwasser Nachheizen Sperrzeit                | slow          |
+| warm_water_reheat_min_runtime               | Warmwasser Nachheizen Mindestlaufzeit          | slow          |
+| warm_water_reheat_stop_delta                | Warmwasser Nachheizen Abschaltdifferenz        | slow          |
+| warm_water_reheat_burner_output              | Warmwasser Nachheizen Brennerleistung          | slow          |
+| warm_water_buffer_start_delta_burner         | Warmwasserpuffer Startdifferenz Brenner        | slow          |
+| warm_water_buffer_stop_delta_burner          | Warmwasserpuffer Abschaltdifferenz Brenner     | slow          |
+| warm_water_mixing_min_temp                  | Warmwasser Mindesttemperatur Vermischung       | slow          |
+| warm_water_flow_min_wss36                   | WW-DFG Mindestdurchfluss WWS36                 | slow          |
+| warm_water_flow_mid_wss36                   | WW-DFG mittlerer Durchfluss WWS36              | slow          |
+| warm_water_flow_max_wss36                   | WW-DFG maximaler Durchfluss WWS36              | slow          |
+| warm_water_station_selection                | Warmwasser Stationsauswahl                     | slow          |
+| warm_water_regulator_i1_output              | Warmwasserregler I1 Leistung                   | slow          |
+| warm_water_regulator_i1_time                | Warmwasserregler I1 Zeit                       | slow          |
+| warm_water_regulator_i1_correction_limit    | Warmwasserregler I1 Korrekturbegrenzung        | slow          |
+| warm_water_regulator_i2                     | Warmwasserregler I2                            | slow          |
+| warm_water_regulator_i2_output              | Warmwasserregler I2 Leistung                   | slow          |
+| warm_water_regulator_i2_time                | Warmwasserregler I2 Zeit                       | slow          |
+| warm_water_regulator_i2_correction_limit    | Warmwasserregler I2 Korrekturbegrenzung        | slow          |
+| warm_water_regulator_i3                     | Warmwasserregler I3                            | slow          |
+| warm_water_regulator_i3_output              | Warmwasserregler I3 Leistung                   | slow          |
+| warm_water_regulator_i3_time                | Warmwasserregler I3 Zeit                       | slow          |
+| warm_water_regulator_i3_correction_limit    | Warmwasserregler I3 Korrekturbegrenzung        | slow          |
+| warm_water_regulator_start_damping          | Warmwasserregler Startdämpfung                 | slow          |
+| warm_water_regulator_d                      | Warmwasserregler D-Anteil                      | slow          |
+| warm_water_regulator_d_time                 | Warmwasserregler D-Zeit                        | slow          |
+| warm_water_regulator_d_influence            | Warmwasserregler D-Eingriff                    | slow          |
+| warm_water_regulator_d_correction_duration  | Warmwasserregler D-Korrekturdauer              | slow          |
+| warm_water_regulator_d_i_correction_flow_increase | WW-Regler D/I-Korrektur bei Durchflusserhöhung | slow       |
+| warm_water_regulator_d_i_correction_flow_decrease | WW-Regler D/I-Korrektur bei Durchflussabsenkung | slow       |
+| warm_water_regulator_d_correction_negative | Warmwasserregler D-Korrektur negativ           | slow          |
+| warm_water_regulator_d_correction_positive | Warmwasserregler D-Korrektur positiv           | slow          |
+| warm_water_regulator_negative_intervention_delta | WW-Regler negative Eingriffsgrenze             | slow       |
+| warm_water_regulator_negative_d_correction_limit | WW-Regler negative D-Korrekturgrenze           | slow       |
+| warm_water_regulator_positive_intervention_delta | WW-Regler positive Eingriffsgrenze             | slow       |
+| warm_water_regulator_positive_d_correction_limit | WW-Regler positive D-Korrekturgrenze           | slow       |
+| warm_water_regulator_gain                   | Warmwasserregler Gesamtverstärkung             | slow          |
+| warm_water_regulator_p                      | Warmwasserregler P-Anteil                      | slow          |
+| warm_water_regulator_p_dynamic              | Warmwasserregler P-Dynamik                     | slow          |
+| warm_water_regulator_p_time                 | Warmwasserregler P-Zeit                        | slow          |
+| warm_water_regulator_i                      | Warmwasserregler I-Anteil                      | slow          |
+| warm_water_regulator_i_time                 | Warmwasserregler I-Zeit                        | slow          |
+| warm_water_regulator_d_flow_correction_limit | WW-Regler D-Korrektur / Durchflussregler       | slow          |
+| warm_water_regulator_i_correction_max       | Warmwasserregler I-Korrektur Maximum           | slow          |
+| warm_water_output_min_wss24                 | WW-DFG Mindestleistung WWS24                   | slow          |
+| warm_water_flow_min_wss24                  | WW-DFG Mindestdurchfluss WWS24                 | slow          |
+| warm_water_output_mid_wss24                 | WW-DFG mittlere Leistung WWS24                 | slow          |
+| warm_water_flow_mid_wss24                 | WW-DFG mittlerer Durchfluss WWS24              | slow          |
+| warm_water_output_max_wss24                 | WW-DFG maximale Leistung WWS24                 | slow          |
+| warm_water_flow_max_wss24                 | WW-DFG maximaler Durchfluss WWS24              | slow          |
+| warm_water_flow_regulator_i_dynamic_1       | WW-DFG I-Dynamik 1                             | slow          |
+| warm_water_flow_regulator_i_dynamic_2       | WW-DFG I-Dynamik 2                             | slow          |
+| warm_water_flow_regulator_i_max_adjustment  | WW-DFG I-Maximalanpassung                      | slow          |
+| warm_water_flow_regulator_curve_correction_disabled | WW-DFG Kennlinienkorrektur deaktiviert | slow       |
+| warm_water_flow_regulator_5k_correction     | WW-DFG Korrektur bei 5 K                       | slow          |
+| warm_water_flow_regulator_postrun           | WW-DFG Nachlaufzeit                            | slow          |
+| warm_water_pulses_per_liter                 | WW-DFG Impulse pro Liter                       | slow          |
+| warm_water_flow_regulator_shutdown_temp     | WW-DFG Abschalttemperatur Regler               | slow          |
+| warm_water_flow_regulator_gain              | WW-DFG Reglerverstärkung                       | slow          |
+| warm_water_flow_regulator_i_dynamic_reduction | WW-DFG dynamische Reduzierung I-Anteil        | slow          |
+| warm_water_flow_regulator_d_increase        | WW-DFG D-Anteil Durchflusserhöhung             | slow          |
+| warm_water_flow_regulator_d_decrease        | WW-DFG D-Anteil Durchflussabsenkung            | slow          |
+| warm_water_flow_regulator_d_time            | WW-DFG D-Anteil Zeit                           | slow          |
+| warm_water_flow_curve_wss24                 | WW-DFG Kennlinie 0,5 l/min WWS24               | slow          |
+| warm_water_flow_curve_wss36                 | WW-DFG Kennlinie 0,5 l/min WWS36               | slow          |
+| warm_water_output_min_wss36                 | WW-DFG Mindestleistung WWS36                   | slow          |
+| warm_water_output_mid_wss36                 | WW-DFG mittlere Leistung WWS36                 | slow          |
+| warm_water_output_max_wss36                 | WW-DFG maximale Leistung WWS36                 | slow          |
+| warm_water_lino3_setpoint_mode              | Warmwasser Sollwertmodus Lino3                 | slow          |
+| warm_water_cycling_limit                    | Warmwasser Taktgrenze                          | slow          |
+| warm_water_shutoff_time_raw                 | Warmwasser Abschaltzeit Rohwert                | slow          |
+| warm_water_cycle_time_raw                   | Warmwasser Taktzeit Rohwert                    | slow          |
+| warm_water_comfort_reheat_zone_3_over_s4    | Warmwasser Komfortnachheizung ZF3 über S4      | slow          |
+| warm_water_reheat_frost_protection_start_temp | WW Nachheizen Frostschutz Starttemperatur      | slow          |
+| warm_water_mia_meter_pulses_per_liter       | Impulsrate Mia-VSG-Platine                     | slow          |
+| warm_water_reheat_heatpump_output_percent   | WW Nachheizen Wärmepumpenleistung prozentual   | slow          |
+| warm_water_reheat_heatpump_output_absolute  | WW Nachheizen Wärmepumpenleistung absolut      | slow          |
+| `sc3_register_<address>`                 | SC-3 Register-Rohwert (Adresse siehe supported-entities.md) | slow          |
+
+`sc3_register_<address>` steht für die 713 verbleibenden SC3-only-Register aus den in `supported-entities.md` aufgeführten Adressbereichen. Diese Diagnose-Sensoren sind standardmäßig deaktiviert und werden erst nach dem Aktivieren abgefragt. Die benannten Solar- und Warmwasser-Diagnosesensoren sind ebenfalls standardmäßig deaktiviert.

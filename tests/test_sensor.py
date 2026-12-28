@@ -19,6 +19,7 @@ from custom_components.solvis_control.const import (
 from custom_components.solvis_control.coordinator import SolvisModbusCoordinator
 from custom_components.solvis_control.sensor import (
     SolvisDerivativeSensor,
+    SolvisSensor,
     async_setup_entry,
 )
 from homeassistant.components.sensor import SensorStateClass
@@ -96,6 +97,22 @@ async def test_handle_coordinator_update_default(mock_solvis_sensor):
     with patch("custom_components.solvis_control.entity.process_coordinator_data", return_value=(True, test_value, {"raw_value": test_value})):
         mock_solvis_sensor._handle_coordinator_update()
     assert mock_solvis_sensor._attr_native_value == test_value
+
+
+@pytest.mark.parametrize(
+    ("minutes", "expected"), [(0, "00:00"), (525, "08:45"), (1425, "23:45")]
+)
+def test_solar_time_window_sensor_formats_minutes_since_midnight(
+    minutes, expected
+):
+    """Check SC3 solar time-window registers are exposed as HH:MM."""
+    sensor = object.__new__(SolvisSensor)
+    sensor.data_processing = 5
+    sensor._response_key = "test"
+
+    sensor._update_value(minutes, {})
+
+    assert sensor._attr_native_value == expected
 
 
 @pytest.mark.asyncio

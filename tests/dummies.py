@@ -169,6 +169,7 @@ class DummyRegister:
         multiplier=1.0,
         absolute_value=False,
         byte_swap=False,
+        raw_unsigned=False,
     ):
         self.name = name
         self.address = address
@@ -180,6 +181,7 @@ class DummyRegister:
         self.multiplier = multiplier
         self.absolute_value = absolute_value
         self.byte_swap = byte_swap
+        self.raw_unsigned = raw_unsigned
 
 
 def dummy_srp(packet, timeout, verbose):

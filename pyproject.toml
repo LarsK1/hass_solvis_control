@@ -792,6 +792,8 @@ mark-parentheses = false
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "async_timeout".msg = "use asyncio.timeout instead"
 "pytz".msg = "use zoneinfo instead"
+"tests".msg = "You should not import tests"
+"voluptuous".msg = "use probatio instead"
 "httpx".msg = "use httpx2 instead"
 "httpcore".msg = "use httpcore2 instead"
 "homeassistant.helpers.config_validation.ensure_list".msg = "use probatio.EnsureList() instead"

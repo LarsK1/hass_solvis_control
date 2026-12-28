@@ -16,14 +16,14 @@ from modbus_connection import (
 )
 import pytest
 
-from custom_components.solvis_control.const import DEVICE_VERSION, DOMAIN
+from custom_components.solvis_control.const import DEVICE_VERSION
 from custom_components.solvis_control.coordinator import (
     SolvisModbusCoordinator,
     _parse_version_parts,
 )
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import UpdateFailed
-from tests.dummies import DummyEntity, DummyEntityRegistry, DummyRegister
+from tests.dummies import DummyConfigEntry, DummyEntity, DummyEntityRegistry, DummyRegister
 
 
 @pytest.mark.parametrize("version", [None, ""])
@@ -95,6 +95,43 @@ async def test_signed_conversion(dummy_coordinator, patch_registers, raw, byte_s
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("raw", "expected"), [(1, 0.001), (123, 0.123)])
+async def test_scaled_register_preserves_declared_precision(
+    monkeypatch, raw, expected
+):
+    register = DummyRegister(
+        "scaled_sensor",
+        100,
+        conf_option=0,
+        supported_version=1,
+        poll_rate=0,
+        poll_time=0,
+        multiplier=0.001,
+    )
+    register.suggested_precision = 3
+    monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [register])
+
+    modbus = MagicMock(spec_set=ModbusUnit)
+    modbus.read_input_registers.return_value = [raw]
+    config_entry = DummyConfigEntry()
+    config_entry.runtime_data["modbus"] = modbus
+    monkeypatch.setattr(er, "async_get", lambda hass: DummyEntityRegistry())
+    coordinator = object.__new__(SolvisModbusCoordinator)
+    coordinator.config_entry = config_entry
+    coordinator.hass = MagicMock()
+    coordinator.modbus = modbus
+    coordinator.supported_version = config_entry.data[DEVICE_VERSION]
+    coordinator.poll_rate_high = config_entry.data["poll_rate_high"]
+    coordinator.poll_rate_default = config_entry.data["poll_rate_default"]
+    coordinator.poll_rate_slow = config_entry.data["poll_rate_slow"]
+    coordinator.data = None
+
+    data = await coordinator._async_update_data()
+
+    assert data[register.name] == expected
+
+
+@pytest.mark.asyncio
 async def test_holding_register_read(dummy_coordinator, patch_registers):
     patch_registers.register = 2
     dummy_coordinator.modbus.read_holding_registers.return_value = [42]
@@ -102,6 +139,37 @@ async def test_holding_register_read(dummy_coordinator, patch_registers):
     assert (await dummy_coordinator._async_update_data())[patch_registers.name] == 42
     dummy_coordinator.modbus.read_holding_registers.assert_awaited_once_with(address=100, count=1)
     dummy_coordinator.modbus.read_input_registers.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_async_update_data_skips_disabled_entity(dummy_coordinator, monkeypatch):
+    dummy_register = DummyRegister(
+        "disabled_sensor", 200, 0, 1, poll_rate=0, poll_time=0
+    )
+    entity = DummyEntity(
+        "dummy_entry_200_1_disabled_sensor", "sensor.disabled_sensor", disabled=True
+    )
+    monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [dummy_register])
+    monkeypatch.setattr(
+        er,
+        "async_get",
+        lambda hass: DummyEntityRegistry({entity.entity_id: entity}),
+    )
+
+    data = await dummy_coordinator._async_update_data()
+
+    assert "disabled_sensor" not in data
+    dummy_coordinator.modbus.read_input_registers.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_unsigned_raw_register_preserves_high_bit(dummy_coordinator, patch_registers):
+    patch_registers.raw_unsigned = True
+    dummy_coordinator.modbus.read_input_registers.return_value = [65535]
+
+    data = await dummy_coordinator._async_update_data()
+
+    assert data[patch_registers.name] == 65535
 
 
 @pytest.mark.asyncio
@@ -325,14 +393,61 @@ async def test_skip_disabled_entity(dummy_coordinator, monkeypatch):
         byte_swap=0,
     )
     monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [dummy_register])
-    dummy_registry = DummyEntityRegistry({"entity.one": DummyEntity("unique_1", "entity.one", disabled=True)})
-    entity_id = f"{DOMAIN}.{dummy_register.name}"
-    dummy_registry.entities = {entity_id: MagicMock(disabled=True)}
+    entity = DummyEntity(
+        "dummy_entry_500_1_disabled_sensor",
+        "sensor.disabled_sensor",
+        disabled=True,
+    )
+    dummy_registry = DummyEntityRegistry({entity.entity_id: entity})
     monkeypatch.setattr(er, "async_get", lambda hass: dummy_registry)
     data = await dummy_coordinator._async_update_data()
 
     assert dummy_register.name not in data
     dummy_coordinator.modbus.read_input_registers.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_skip_disabled_entity_without_config_entry_id(monkeypatch):
+    dummy_register = DummyRegister(
+        name="disabled_sensor",
+        address=500,
+        conf_option=0,
+        supported_version=1,
+        poll_rate=0,
+        poll_time=0,
+        reg=1,
+        multiplier=1.0,
+        absolute_value=False,
+        byte_swap=0,
+    )
+    monkeypatch.setattr(
+        "custom_components.solvis_control.coordinator.REGISTERS", [dummy_register]
+    )
+    modbus = MagicMock(spec_set=ModbusUnit)
+    config_entry = DummyConfigEntry()
+    config_entry.runtime_data["modbus"] = modbus
+    config_entry.entry_id = ""
+    coordinator = object.__new__(SolvisModbusCoordinator)
+    coordinator.config_entry = config_entry
+    coordinator.hass = MagicMock()
+    coordinator.modbus = modbus
+    coordinator.supported_version = config_entry.data[DEVICE_VERSION]
+    coordinator.poll_rate_high = config_entry.data["poll_rate_high"]
+    coordinator.poll_rate_default = config_entry.data["poll_rate_default"]
+    coordinator.poll_rate_slow = config_entry.data["poll_rate_slow"]
+    coordinator.data = None
+    entity = DummyEntity(
+        "500_1_disabled_sensor",
+        "sensor.disabled_sensor",
+        disabled=True,
+    )
+    dummy_registry = DummyEntityRegistry({entity.entity_id: entity})
+    monkeypatch.setattr(er, "async_get", lambda hass: dummy_registry)
+
+    data = await coordinator._async_update_data()
+
+    assert dummy_register.name not in data
+    modbus.read_input_registers.assert_not_awaited()
 
 
 @pytest.mark.asyncio
