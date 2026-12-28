@@ -56,6 +56,18 @@ _PLATFORM_BY_INPUT_TYPE = {
     5: "update",
 }
 
+_LEGACY_VACATION_BASES = {"hkr1": 2870, "hkr2": 3126, "hkr3": 3382}
+_LEGACY_VACATION_OFFSETS = {
+    "vacation_home_temp": 0,
+    "vacation_home_duration": 1,
+    "vacation_home_heating_start": 2,
+    "vacation_home_heating_stop": 3,
+    "vacation_away_temp": 10,
+    "vacation_away_return_day": 11,
+    "vacation_away_return_month": 12,
+    "vacation_away_return_year": 13,
+}
+
 
 def generate_device_info(entry: ConfigEntry, host: str, name: str) -> DeviceInfo:
     """Generate device info."""
@@ -214,7 +226,7 @@ async def remove_old_entities(
 
 
 def migrate_entity_registry(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
-    """Make Solvis entity registry IDs unique to their config entry."""
+    """Scope Solvis entity IDs to their config entry and migrate changed registers."""
     entity_registry = er.async_get(hass)
     entry_prefix = f"{config_entry.entry_id}_"
 
@@ -225,19 +237,59 @@ def migrate_entity_registry(hass: HomeAssistant, config_entry: ConfigEntry) -> N
         if (platform := _PLATFORM_BY_INPUT_TYPE.get(register.input_type)) is not None
     }
 
+    for register in REGISTERS:
+        platform = _PLATFORM_BY_INPUT_TYPE.get(register.input_type)
+        if platform is None:
+            continue
+
+        register_unique_id = generate_unique_id(
+            register.address,
+            register.supported_version,
+            register.name,
+        )
+        target_unique_id = f"{entry_prefix}{register_unique_id}"
+        if platform == "sensor" and register.name.startswith(("hkr1_", "hkr2_", "hkr3_")):
+            old_raw_name = f"sc3_register_{register.address}"
+            old_raw_unique_id = generate_unique_id(
+                register.address,
+                register.supported_version,
+                old_raw_name,
+            )
+            legacy_ids[(platform, old_raw_unique_id)] = target_unique_id
+
+        for circuit, base_address in _LEGACY_VACATION_BASES.items():
+            prefix = f"{circuit}_"
+            if not register.name.startswith(prefix):
+                continue
+            vacation_field = register.name.removeprefix(prefix)
+            if vacation_field not in _LEGACY_VACATION_OFFSETS:
+                continue
+
+            old_address = base_address + _LEGACY_VACATION_OFFSETS[vacation_field]
+            old_unique_id = generate_unique_id(
+                old_address,
+                register.supported_version,
+                register.name,
+            )
+            legacy_ids[(platform, old_unique_id)] = target_unique_id
+
     for entity_entry in tuple(entity_registry.entities.values()):
         if entity_entry.config_entry_id != config_entry.entry_id or entity_entry.platform != DOMAIN:
             continue
-        if entity_entry.unique_id.startswith(entry_prefix):
-            continue
 
-        new_unique_id = legacy_ids.get((entity_entry.domain, entity_entry.unique_id))
-        if new_unique_id is None and entity_entry.domain == "sensor":
+        is_entry_scoped = entity_entry.unique_id.startswith(entry_prefix)
+        legacy_unique_id = (
+            entity_entry.unique_id.removeprefix(entry_prefix)
+            if is_entry_scoped
+            else entity_entry.unique_id
+        )
+        new_unique_id = legacy_ids.get((entity_entry.domain, legacy_unique_id))
+        if new_unique_id is None and not is_entry_scoped and entity_entry.domain == "sensor":
             for name in DERIVATIVE_SENSORS:
-                if entity_entry.unique_id.endswith(f"_{name}"):
+                if legacy_unique_id.endswith(f"_{name}"):
                     new_unique_id = f"{entry_prefix}{name}"
                     break
-        if new_unique_id is None:
+        if new_unique_id is None or new_unique_id == entity_entry.unique_id:
             continue
 
         conflicting_entity_id = entity_registry.async_get_entity_id(

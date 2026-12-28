@@ -492,6 +492,160 @@ async def test_migrate_entity_registry_skips_unknown_and_conflicting_ids(hass):
     assert registry.async_get(unknown_entity.entity_id).unique_id == "legacy_unrecognized_sensor"
 
 
+@pytest.mark.asyncio
+async def test_migrate_entity_registry_preserves_corrected_vacation_entities(hass):
+    """Corrected vacation addresses keep existing entity IDs and registry settings."""
+    config_entry = ConfigEntry(
+        version=3,
+        minor_version=0,
+        domain=DOMAIN,
+        title="Vacation migration",
+        data={},
+        source=SOURCE_IGNORE,
+        entry_id="vacation_entry",
+        unique_id="vacation_entry",
+        options={},
+        discovery_keys={},
+        subentries_data={},
+    )
+    await hass.config_entries.async_add(config_entry)
+
+    legacy_bases = {"hkr1": 2870, "hkr2": 3126, "hkr3": 3382}
+    legacy_offsets = {
+        "vacation_home_temp": 0,
+        "vacation_home_duration": 1,
+        "vacation_home_heating_start": 2,
+        "vacation_home_heating_stop": 3,
+        "vacation_away_temp": 10,
+        "vacation_away_return_day": 11,
+        "vacation_away_return_month": 12,
+        "vacation_away_return_year": 13,
+    }
+    registry = er.async_get(hass)
+    old_entities = {}
+    for circuit, base in legacy_bases.items():
+        for field, offset in legacy_offsets.items():
+            name = f"{circuit}_{field}"
+            register = next(register for register in REGISTERS if register.name == name)
+            old_unique_id = helpers.generate_unique_id(
+                base + offset,
+                register.supported_version,
+                name,
+            )
+            entity = registry.async_get_or_create(
+                "number",
+                DOMAIN,
+                f"vacation_entry_{old_unique_id}",
+                config_entry=config_entry,
+                original_name=name,
+            )
+            old_entities[name] = (entity.entity_id, register)
+
+    first_entity_id = old_entities["hkr1_vacation_home_temp"][0]
+    registry.async_update_entity(
+        first_entity_id,
+        name="My vacation temperature",
+        disabled_by=RegistryEntryDisabler.USER,
+    )
+
+    helpers.migrate_entity_registry(hass, config_entry)
+
+    for name, (entity_id, register) in old_entities.items():
+        entity = registry.async_get(entity_id)
+        expected_unique_id = f"vacation_entry_{helpers.generate_unique_id(register.address, register.supported_version, name)}"
+        assert entity is not None
+        assert entity.unique_id == expected_unique_id
+    migrated_customized_entity = registry.async_get(first_entity_id)
+    assert migrated_customized_entity.name == "My vacation temperature"
+    assert migrated_customized_entity.disabled_by == RegistryEntryDisabler.USER
+
+
+@pytest.mark.asyncio
+async def test_migrate_entity_registry_preserves_raw_hkr_sensor_settings(hass, monkeypatch):
+    """Renamed HKR raw sensors retain their entity IDs and registry settings."""
+    config_entry = ConfigEntry(
+        version=3,
+        minor_version=0,
+        domain=DOMAIN,
+        title="HKR migration",
+        data={},
+        source=SOURCE_IGNORE,
+        entry_id="hkr_entry",
+        unique_id="hkr_entry",
+        options={},
+        discovery_keys={},
+        subentries_data={},
+    )
+    await hass.config_entries.async_add(config_entry)
+
+    raw_addresses = {
+        address
+        for base in (2816, 3072, 3328)
+        for address in {base} | set(range(base + 11, base + 36)) | {base + 44}
+    }
+    registers = [
+        register
+        for register in REGISTERS
+        if register.supported_version == 1
+        and register.input_type == 0
+        and register.address in raw_addresses
+    ]
+    assert len(registers) == 72
+
+    registry = er.async_get(hass)
+    old_entities = []
+    for register in registers:
+        old_raw_name = f"sc3_register_{register.address}"
+        old_raw_unique_id = helpers.generate_unique_id(
+            register.address,
+            register.supported_version,
+            old_raw_name,
+        )
+        old_entity = registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"hkr_entry_{old_raw_unique_id}",
+            config_entry=config_entry,
+            original_name=old_raw_name,
+        )
+        old_entities.append((old_entity.entity_id, register))
+
+    room_influence_id = next(
+        entity_id
+        for entity_id, register in old_entities
+        if register.name == "hkr1_room_influence"
+    )
+    registry.async_update_entity(
+        room_influence_id,
+        name="My room influence",
+        disabled_by=RegistryEntryDisabler.USER,
+    )
+    unsupported_register = MagicMock(input_type=99, address=0, supported_version=1, name="unsupported")
+    monkeypatch.setattr(helpers, "REGISTERS", [*REGISTERS, unsupported_register])
+
+    helpers.migrate_entity_registry(hass, config_entry)
+
+    for entity_id, register in old_entities:
+        migrated_entity = registry.async_get(entity_id)
+        expected_unique_id = (
+            "hkr_entry_"
+            f"{helpers.generate_unique_id(register.address, register.supported_version, register.name)}"
+        )
+        assert migrated_entity.unique_id == expected_unique_id
+
+    migrated_entity = registry.async_get(room_influence_id)
+    room_influence = next(
+        register for _entity_id, register in old_entities if register.name == "hkr1_room_influence"
+    )
+    expected_room_influence_id = (
+        "hkr_entry_"
+        f"{helpers.generate_unique_id(room_influence.address, room_influence.supported_version, room_influence.name)}"
+    )
+    assert migrated_entity.unique_id == expected_room_influence_id
+    assert migrated_entity.name == "My room influence"
+    assert migrated_entity.disabled_by == RegistryEntryDisabler.USER
+
+
 # # # Tests for generate_unique_id # # #
 
 
