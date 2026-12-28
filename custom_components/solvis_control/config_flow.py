@@ -37,6 +37,7 @@ from .const import (
     CONF_OPTION_12,
     CONF_OPTION_13,
     CONF_PORT,
+    CONF_SYSTEM_PRODUCTS,
     DATA_COORDINATOR,
     DEVICE_VERSION,
     DOMAIN,
@@ -44,8 +45,10 @@ from .const import (
     POLL_RATE_DEFAULT,
     POLL_RATE_HIGH,
     POLL_RATE_SLOW,
+    SOLVIS_PRODUCT_STORAGE_FAMILIES,
     STORAGE_TYPE_CONFIG,
     SolvisDeviceVersion,
+    SOLVIS_SYSTEM_PRODUCTS,
 )
 from .utils.helpers import fetch_modbus_value, get_mac
 
@@ -62,6 +65,17 @@ SolvisVersionSelect = selector.SelectSelector(
             ),
         ],
         mode=selector.SelectSelectorMode.DROPDOWN,
+    )
+)
+
+SolvisSystemProductSelect = selector.SelectSelector(
+    selector.SelectSelectorConfig(
+        options=[
+            selector.SelectOptionDict(value=value, label=label)
+            for value, label in SOLVIS_SYSTEM_PRODUCTS.items()
+        ],
+        multiple=True,
+        mode=selector.SelectSelectorMode.LIST,
     )
 )
 
@@ -105,6 +119,30 @@ def validate_poll_rates(data):
     return data
 
 
+def validate_system_products(data: ConfigType) -> None:
+    """Ensure product labels are only used with the supported SC3 controller."""
+    products = data.get(CONF_SYSTEM_PRODUCTS, [])
+    if isinstance(products, str):
+        products = [products]
+    if products and data.get(DEVICE_VERSION) not in (1, "1", "SC3"):
+        raise vol.Invalid(cv.string("solvis_products_require_sc3"))
+    if get_compatible_storage_families(products) == set():
+        raise vol.Invalid(cv.string("solvis_products_incompatible"))
+
+
+def apply_system_product_defaults(data: ConfigType) -> None:
+    """Preselect related component options for the selected Solvis products."""
+    products = data.get(CONF_SYSTEM_PRODUCTS, [])
+    if isinstance(products, str):
+        products = [products]
+    if any(product in products for product in ("solvis_leo", "solvis_lea_pro", "solvis_pia")):
+        data[CONF_OPTION_4] = True
+    if "solvis_solar_thermal" in products:
+        data[CONF_OPTION_3] = True
+    if any(product in products for product in ("solvis_tim", "solvis_tim_6kw", "solvis_tom")):
+        data[CONF_OPTION_8] = True
+
+
 def get_host_schema_config(data: ConfigType) -> Schema:
     return vol.Schema(
         {
@@ -129,6 +167,7 @@ def get_solvis_devices(data: ConfigType) -> Schema:
     return vol.Schema(
         {
             vol.Required(DEVICE_VERSION, default=str(SolvisDeviceVersion.SC3)): SolvisVersionSelect,
+            vol.Optional(CONF_SYSTEM_PRODUCTS, default=data.get(CONF_SYSTEM_PRODUCTS, [])): SolvisSystemProductSelect,
             vol.Required(POLL_RATE_HIGH, default=10): vol.All(vol.Coerce(int), vol.Range(min=2)),
             vol.Required(POLL_RATE_DEFAULT, default=30): vol.All(vol.Coerce(int), vol.Range(min=2)),
             vol.Required(POLL_RATE_SLOW, default=300): vol.All(vol.Coerce(int), vol.Range(min=10)),
@@ -141,6 +180,7 @@ def get_solvis_devices_options(data: ConfigType) -> Schema:
     return vol.Schema(
         {
             vol.Required(DEVICE_VERSION, default=str(SolvisDeviceVersion.SC3)): SolvisVersionSelect,
+            vol.Optional(CONF_SYSTEM_PRODUCTS, default=data.get(CONF_SYSTEM_PRODUCTS, [])): SolvisSystemProductSelect,
             vol.Required(POLL_RATE_HIGH, default=data.get(POLL_RATE_HIGH, 10)): vol.All(vol.Coerce(int), vol.Range(min=2)),
             vol.Required(POLL_RATE_DEFAULT, default=data.get(POLL_RATE_DEFAULT, 30)): vol.All(vol.Coerce(int), vol.Range(min=2)),
             vol.Required(POLL_RATE_SLOW, default=data.get(POLL_RATE_SLOW, 300)): vol.All(vol.Coerce(int), vol.Range(min=10)),
@@ -224,9 +264,46 @@ def get_solvis_hkr_names(data: dict) -> vol.Schema:
     return vol.Schema(schema_fields)
 
 
+def get_compatible_storage_families(system_products: list[str] | str | None) -> set[str] | None:
+    """Return storage families compatible with every selected product."""
+    if isinstance(system_products, str):
+        system_products = [system_products]
+
+    compatible_families = None
+    for product in system_products or []:
+        product_families = SOLVIS_PRODUCT_STORAGE_FAMILIES.get(product)
+        if product_families is None:
+            continue
+        if compatible_families is None:
+            compatible_families = set(product_families)
+        else:
+            compatible_families.intersection_update(product_families)
+
+    return compatible_families
+
+
+def get_storage_type_options(system_products: list[str] | str | None) -> list[str]:
+    """Return storage types compatible with all selected Solvis products."""
+    storage_families = get_compatible_storage_families(system_products)
+    if storage_families is None:
+        return list(STORAGE_TYPE_CONFIG)
+
+    return [
+        storage_type
+        for storage_type in STORAGE_TYPE_CONFIG
+        if any(storage_type.startswith(family) for family in storage_families)
+    ]
+
+
 def get_storage_type_schema(data: ConfigType) -> Schema:
+    storage_types = get_storage_type_options(data.get(CONF_SYSTEM_PRODUCTS))
+    if not storage_types:
+        storage_types = list(STORAGE_TYPE_CONFIG)
+    selected_storage_type = data.get(CONF_OPTION_13)
+    if selected_storage_type not in storage_types:
+        selected_storage_type = storage_types[0]
     schema_fields = {
-        vol.Required(CONF_OPTION_13, default=data.get(CONF_OPTION_13)): vol.In(list(STORAGE_TYPE_CONFIG.keys())),
+        vol.Required(CONF_OPTION_13, default=selected_storage_type): vol.In(storage_types),
     }
 
     burner_power_max = data.get(CONF_BURNER_POWER_THERMAL_MAX)
@@ -239,8 +316,8 @@ def get_storage_type_schema(data: ConfigType) -> Schema:
 
 
 class SolvisConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    VERSION = 2
-    MINOR_VERSION = 6
+    VERSION = 3
+    MINOR_VERSION = 0
 
     def __init__(self) -> None:
         """Init the ConfigFlow."""
@@ -331,6 +408,8 @@ class SolvisConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             try:
                 self.data.update(user_input)
                 validate_poll_rates(self.data)
+                validate_system_products(self.data)
+                apply_system_product_defaults(self.data)
                 return await self.async_step_features()  # next step: features
             except vol.Invalid as exc:
                 errors["base"] = str(exc)
@@ -447,8 +526,8 @@ class SolvisConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class SolvisOptionsFlow(config_entries.OptionsFlow):
-    VERSION = 2
-    MINOR_VERSION = 6
+    VERSION = 3
+    MINOR_VERSION = 0
 
     def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
         """Init the ConfigFlow."""
@@ -553,6 +632,8 @@ class SolvisOptionsFlow(config_entries.OptionsFlow):
             try:
                 self.data.update(user_input)
                 validate_poll_rates(self.data)
+                validate_system_products(self.data)
+                apply_system_product_defaults(self.data)
                 return await self.async_step_features()
 
             except vol.Invalid as exc:

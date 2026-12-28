@@ -23,12 +23,14 @@
 				"description": "Selezionare la versione del controllo di sistema e gli intervalli di tempo in cui i dati devono essere interrogati.",
 				"data_description": {
 					"device_version": "Versione del controllo centralizzato dell'impianto di riscaldamento.",
+					"system_products": "I prodotti e i moduli selezionati vengono mostrati nel modello del dispositivo. I tipi di accumulo sono filtrati in base a tutti i componenti selezionati; le combinazioni incompatibili vengono rifiutate. La matrice indica come condizionali il solare termico con SolvisLeo e il camino ad acqua/caldaia a pellet con SolvisBen.",
 					"poll_rate_default": "Deve essere un multiplo dell'intervallo di polling elevato.",
 					"poll_rate_slow": "Deve essere un multiplo dell'intervallo di polling predefinito.",
 					"poll_rate_high": "Deve essere di almeno 2 secondi"
 				},
 				"data":{
 					"device_version": "controllo del sistema",
+					"system_products": "Prodotti e moduli Solvis installati",
 					"poll_rate_default": "Intervallo di polling predefinito (in s)",
 					"poll_rate_slow": "Intervallo di polling basso (in s)",
 					"poll_rate_high": "Intervallo di polling elevato (in s)"
@@ -51,7 +53,7 @@
 					"hkr2": "Rilevato automaticamente. Può essere (disattivato) manualmente",
 					"hkr3": "Rilevato automaticamente. Può essere (disattivato) manualmente",
 					"solar collector": "Collettori solari SolvisCala Eco, SolvisCala, SolvisFera, SolvisLuna",
-					"heat pump": "Pompe di calore SolvisLea, SolvisPia, SolvisMia",
+					"heat pump": "Pompe di calore SolvisLea, SolvisLea Pro, SolvisPia, SolvisMia",
 					"heat_meter": "centralina di registrazione della quantità di calore WME-HKS-BEN, WME-WM",
 					"pv2heat": "riscaldatore PV2 SolvisTim e SolvisTom"
 				}
@@ -103,7 +105,9 @@
 			"poll_rate_invalid_slow": "L'intervallo di polling basso deve essere un multiplo L'intervallo di polling standard.",
 			"poll_rate_invalid_high": "L'intervallo di polling predefinito deve essere un multiplo dell'intervallo di polling massimo.",
 			"poll_rate_invalid_order": "L'intervallo di polling predefinito deve essere inferiore all'intervallo di polling basso e maggiore all'intervallo di polling alto.",
-			"only_one_temperature_sensor": "È possibile selezionare solo una variante di accesso per i sensori della temperatura ambiente (lettura o scrittura)"
+			"only_one_temperature_sensor": "È possibile selezionare solo una variante di accesso per i sensori della temperatura ambiente (lettura o scrittura)",
+			"solvis_products_require_sc3": "I prodotti e i moduli Solvis richiedono SolvisControl 3.",
+			"solvis_products_incompatible": "Secondo la matrice dei prodotti, i prodotti selezionati non sono compatibili con un accumulo comune."
 		}
 	},
 	"options":{
@@ -128,12 +132,14 @@
 				"description": "Selezionare la versione del sistema do controllo e gli intervalli di tempo in cui i dati devono essere interrogati.",
 				"data_description": {
 					"device_version": "Versione del controllo centralizzato dell'impianto di riscaldamento.",
+					"system_products": "I prodotti e i moduli selezionati vengono mostrati nel modello del dispositivo. I tipi di accumulo sono filtrati in base a tutti i componenti selezionati; le combinazioni incompatibili vengono rifiutate. La matrice indica come condizionali il solare termico con SolvisLeo e il camino ad acqua/caldaia a pellet con SolvisBen.",
 					"poll_rate_default": "Deve essere un multiplo dell'intervallo di polling elevato.",
 					"poll_rate_slow": "Deve essere un multiplo dell'intervallo di polling predefinito.",
 					"poll_rate_high": "Deve essere di almeno 2 secondi"
 				},
 				"data":{
 					"device_version": "controllo del sistema",
+					"system_products": "Prodotti e moduli Solvis installati",
 					"poll_rate_default": "Intervallo di polling predefinito (in s)",
 					"poll_rate_slow": "Intervallo di polling basso (in s)",
 					"poll_rate_high": "Intervallo di polling elevato (in s)"
@@ -156,7 +162,7 @@
 					"hkr2": "Rilevato automaticamente. Può essere (disattivato) manualmente",
 					"hkr3": "Rilevato automaticamente. Può essere (disattivato) manualmente",
 					"solar collector": "Collettori solari SolvisCala Eco, SolvisCala, SolvisFera, SolvisLuna",
-					"heat pump": "Pompe di calore SolvisLea, SolvisPia, SolvisMia",
+					"heat pump": "Pompe di calore SolvisLea, SolvisLea Pro, SolvisPia, SolvisMia",
 					"heat_meter": "centralina di registrazione della quantità di calore WME-HKS-BEN, WME-WM",
 					"room_temperature_sensor": "Selezionare se il valore dei sensori della temperatura ambiente deve essere solo letto (predefinito)",
 					"write_room_temperature_sensor": "Selezionare se il valore dei sensori della temperatura ambiente deve essere scritto.",
@@ -209,7 +215,8 @@
 			"poll_rate_invalid_slow": "Il polling rate basso deve essere un multiplo del polling rate standard.",
 			"poll_rate_invalid_high": "L'intervallo di polling predefinito deve essere un multiplo dell'intervallo di polling massimo.",
 			"poll_rate_invalid_order": "L'intervallo di polling predefinito deve essere inferiore all'intervallo di polling basso e maggiore all'intervallo di polling alto.",
-			"only_one_temperature_sensor": "È possibile selezionare solo una variante di accesso per i sensori della temperatura ambiente (lettura o scrittura)"
+			"only_one_temperature_sensor": "È possibile selezionare solo una variante di accesso per i sensori della temperatura ambiente (lettura o scrittura)",
+					"solvis_products_require_sc3": "SolvisBen, SolvisMax, SolvisLeo, SolvisLino, SolvisLea Pro, SolvisPia, SolvisTim e SolvisTom richiedono SolvisControl 3."
 		}
 	},
 	"entity":{
