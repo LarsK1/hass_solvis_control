@@ -221,9 +221,15 @@ class SolvisModbusCoordinator(DataUpdateCoordinator):
                     )[0]
                 )
 
-                _LOGGER.debug(f"[{register.name} | {register.address}] Raw value: {data_from_register}")
+                _LOGGER.debug(
+                    "[%s | %s] Raw value: %s",
+                    register.name,
+                    register.address,
+                    data_from_register,
+                )
 
-                value = round(data_from_register * register.multiplier, 2)
+                precision = max(2, getattr(register, "suggested_precision", 0) or 0)
+                value = round(data_from_register * register.multiplier, precision)
                 parsed_data[register.name] = abs(value) if register.absolute_value else value
 
             except (struct.error, TypeError, ValueError) as err:

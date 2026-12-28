@@ -1469,10 +1469,10 @@ def _sc3_number_field(
 REGISTERS.extend(
     _sc3_number_field(name, address, "%", (0, 100), conf_option=3)
     for name, address in (
-        ("solar_primary_pump_speed_max", 1542),
-        ("solar_primary_pump_speed_min", 1543),
-        ("solar_secondary_pump_speed_max", 1798),
-        ("solar_secondary_pump_speed_min", 1799),
+        ("solar_secondary_pump_speed_max", 1542),
+        ("solar_secondary_pump_speed_min", 1543),
+        ("solar_primary_pump_speed_max", 1798),
+        ("solar_primary_pump_speed_min", 1799),
     )
 )
 

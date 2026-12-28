@@ -134,10 +134,10 @@
 | ------- | --------------------------------------- | ------------------ | --------- | ------------ | ----------------------------------- | ---- | ----- | -------- |
 | 838     | WP hybrid Warmwasser Bivalenztemperatur | 2.0.0              | 0         | 4            | #173, read only!                    | -20  | 40    | °C       |
 | 839     | WP hybrid Heizung Bivalenztemperatur    | 2.0.0              | 0         | 4            | #173, read only!                    | -20  | 20    | °C       |
-| 1542    | Solar primär Drehzahl max               | 3.0.0              | 2         | 3            | SC3 only, writable                  | 0    | 100   | %        |
-| 1543    | Solar primär Drehzahl min               | 3.0.0              | 2         | 3            | SC3 only, writable                  | 0    | 100   | %        |
-| 1798    | Solar sekundär Drehzahl max             | 3.0.0              | 2         | 3            | SC3 only, writable                  | 0    | 100   | %        |
-| 1799    | Solar sekundär Drehzahl min             | 3.0.0              | 2         | 3            | SC3 only, writable                  | 0    | 100   | %        |
+| 1542    | Solar sekundär Drehzahl max             | 3.0.0              | 2         | 3            | SC3 only, writable                  | 0    | 100   | %        |
+| 1543    | Solar sekundär Drehzahl min             | 3.0.0              | 2         | 3            | SC3 only, writable                  | 0    | 100   | %        |
+| 1798    | Solar primär Drehzahl max               | 3.0.0              | 2         | 3            | SC3 only, writable                  | 0    | 100   | %        |
+| 1799    | Solar primär Drehzahl min               | 3.0.0              | 2         | 3            | SC3 only, writable                  | 0    | 100   | %        |
 | 2304    | WW Modus                                | 3.0.0              | 0         | 0            | SC3 only; Rohwert ohne Enum; ParamDB remote=false; standardmäßig deaktiviert | 0 | 32767 |          |
 | 2305    | WW Sollwert                             | 0.9                | 2         | 0            |                                     | 10   | 65    | °C       |
 | 2322    | WW Nachheizung Start                    | 1.1.1              | 3         | 0            | SC-3-Datenbankadresse; Spezifikation nennt fälschlich 2328 | 0 | 2 |          |

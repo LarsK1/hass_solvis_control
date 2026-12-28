@@ -23,7 +23,7 @@ from custom_components.solvis_control.coordinator import (
 )
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import UpdateFailed
-from tests.dummies import DummyEntity, DummyEntityRegistry, DummyRegister
+from tests.dummies import DummyConfigEntry, DummyEntity, DummyEntityRegistry, DummyRegister
 
 
 @pytest.mark.parametrize("version", [None, ""])
@@ -92,6 +92,43 @@ async def test_signed_conversion(dummy_coordinator, patch_registers, raw, byte_s
     data = await dummy_coordinator._async_update_data()
 
     assert data[patch_registers.name] == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("raw", "expected"), [(1, 0.001), (123, 0.123)])
+async def test_scaled_register_preserves_declared_precision(
+    monkeypatch, raw, expected
+):
+    register = DummyRegister(
+        "scaled_sensor",
+        100,
+        conf_option=0,
+        supported_version=1,
+        poll_rate=0,
+        poll_time=0,
+        multiplier=0.001,
+    )
+    register.suggested_precision = 3
+    monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [register])
+
+    modbus = MagicMock(spec_set=ModbusUnit)
+    modbus.read_input_registers.return_value = [raw]
+    config_entry = DummyConfigEntry()
+    config_entry.runtime_data["modbus"] = modbus
+    monkeypatch.setattr(er, "async_get", lambda hass: DummyEntityRegistry())
+    coordinator = object.__new__(SolvisModbusCoordinator)
+    coordinator.config_entry = config_entry
+    coordinator.hass = MagicMock()
+    coordinator.modbus = modbus
+    coordinator.supported_version = config_entry.data[DEVICE_VERSION]
+    coordinator.poll_rate_high = config_entry.data["poll_rate_high"]
+    coordinator.poll_rate_default = config_entry.data["poll_rate_default"]
+    coordinator.poll_rate_slow = config_entry.data["poll_rate_slow"]
+    coordinator.data = None
+
+    data = await coordinator._async_update_data()
+
+    assert data[register.name] == expected
 
 
 @pytest.mark.asyncio

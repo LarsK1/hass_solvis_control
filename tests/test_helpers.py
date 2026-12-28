@@ -807,6 +807,25 @@ def test_sensor_device_classes_match_supported_measurement_units():
         assert register.device_class == device_class
 
 
+def test_sc3_solar_pump_speed_limits_match_circuits():
+    """Check writable pump limits belong to the solar circuit at their address."""
+    registers_by_name = {
+        register.name: register
+        for register in REGISTERS
+        if register.supported_version == 1 and register.input_type == 2
+    }
+    expected_addresses = {
+        "solar_secondary_pump_speed_max": 1542,
+        "solar_secondary_pump_speed_min": 1543,
+        "solar_primary_pump_speed_max": 1798,
+        "solar_primary_pump_speed_min": 1799,
+    }
+
+    assert {
+        name: registers_by_name[name].address for name in expected_addresses
+    } == expected_addresses
+
+
 def test_should_skip_register_invalid_device_version():
     entry_data = {DEVICE_VERSION: "invalid", CONF_OPTION_1: True}
     reg = DummyRegister("sensor", 10, 0, 2)  # supported_version=2
