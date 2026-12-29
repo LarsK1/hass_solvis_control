@@ -719,6 +719,90 @@ async def test_migrate_entity_registry_preserves_raw_component_sensor_settings(h
         assert migrated_entity.disabled_by == RegistryEntryDisabler.USER
 
 
+@pytest.mark.asyncio
+async def test_migrate_entity_registry_enables_opted_in_raw_sensors(hass):
+    """Opting in enables eligible raw sensors without overriding other disable reasons."""
+    config_entry = ConfigEntry(
+        version=3,
+        minor_version=0,
+        domain=DOMAIN,
+        title="Unknown sensors",
+        data={
+            DEVICE_VERSION: "1",
+            CONF_UNKNOWN_SENSORS: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_solar_thermal"],
+        },
+        source=SOURCE_IGNORE,
+        entry_id="unknown_sensors_entry",
+        unique_id="unknown_sensors_entry",
+        options={},
+        discovery_keys={},
+        subentries_data={},
+    )
+    await hass.config_entries.async_add(config_entry)
+
+    registers_by_address = {
+        register.address: register
+        for register in REGISTERS
+        if register.name.startswith("sc3_register_")
+    }
+    eligible_register = next(
+        register
+        for register in registers_by_address.values()
+        if register.required_products
+        and not helpers.should_skip_register(config_entry.data, register)
+    )
+    ineligible_register = registers_by_address[768]
+    user_disabled_register = next(
+        register
+        for register in registers_by_address.values()
+        if register.address != eligible_register.address
+        and not helpers.should_skip_register(config_entry.data, register)
+    )
+
+    registry = er.async_get(hass)
+    entities = {}
+    for register in (eligible_register, ineligible_register, user_disabled_register):
+        unique_id = helpers.generate_unique_id(
+            register.address,
+            register.supported_version,
+            register.name,
+        )
+        entity = registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"{config_entry.entry_id}_{unique_id}",
+            config_entry=config_entry,
+            original_name=register.name,
+        )
+        entities[register.address] = entity.entity_id
+
+    registry.async_update_entity(
+        entities[eligible_register.address],
+        disabled_by=RegistryEntryDisabler.INTEGRATION,
+    )
+    registry.async_update_entity(
+        entities[ineligible_register.address],
+        disabled_by=RegistryEntryDisabler.INTEGRATION,
+    )
+    registry.async_update_entity(
+        entities[user_disabled_register.address],
+        disabled_by=RegistryEntryDisabler.USER,
+    )
+
+    helpers.migrate_entity_registry(hass, config_entry)
+
+    assert registry.async_get(entities[eligible_register.address]).disabled_by is None
+    assert (
+        registry.async_get(entities[ineligible_register.address]).disabled_by
+        == RegistryEntryDisabler.INTEGRATION
+    )
+    assert (
+        registry.async_get(entities[user_disabled_register.address]).disabled_by
+        == RegistryEntryDisabler.USER
+    )
+
+
 # # # Tests for generate_unique_id # # #
 
 

@@ -44,6 +44,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.entity_registry import RegistryEntryDisabler
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 _LOGGER = logging.getLogger(__name__)
@@ -314,6 +315,26 @@ def migrate_entity_registry(hass: HomeAssistant, config_entry: ConfigEntry) -> N
             entity_entry.entity_id,
             new_unique_id=new_unique_id,
         )
+
+    if config_entry.data.get(CONF_UNKNOWN_SENSORS, False):
+        eligible_raw_sensor_ids = {
+            f"{entry_prefix}{generate_unique_id(register.address, register.supported_version, register.name)}"
+            for register in REGISTERS
+            if register.name.startswith("sc3_register_")
+            and not should_skip_register(config_entry.data, register)
+        }
+        for entity_entry in tuple(entity_registry.entities.values()):
+            if (
+                entity_entry.config_entry_id == config_entry.entry_id
+                and entity_entry.platform == DOMAIN
+                and entity_entry.domain == "sensor"
+                and entity_entry.unique_id in eligible_raw_sensor_ids
+                and entity_entry.disabled_by == RegistryEntryDisabler.INTEGRATION
+            ):
+                entity_registry.async_update_entity(
+                    entity_entry.entity_id,
+                    disabled_by=None,
+                )
 
 
 def generate_unique_id(modbus_address: int, supported_version: int, name: str) -> str:
