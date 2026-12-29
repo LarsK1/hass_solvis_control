@@ -98,6 +98,17 @@ SOLVIS_PRODUCT_STORAGE_FAMILIES: dict[str, tuple[str, ...]] = {
     "solvis_fresh_water": ("SolvisLeo", "SolvisBen", "SolvisMax"),
 }
 
+SOLVIS_HEATPUMP_PRODUCTS = ("solvis_leo", "solvis_lea_pro", "solvis_mia", "solvis_pia")
+SOLVIS_BURNER_PRODUCTS = ("solvis_gas_burner", "solvis_oil_burner")
+SOLVIS_SOLID_FUEL_PRODUCTS = ("solvis_lino", "solvis_bruno", "solvis_fireplace_pellet")
+SOLVIS_PV2HEAT_PRODUCTS = ("solvis_tim", "solvis_tim_6kw", "solvis_tom")
+SOLVIS_SECONDARY_HEAT_SOURCE_PRODUCTS = (
+    *SOLVIS_BURNER_PRODUCTS,
+    *SOLVIS_SOLID_FUEL_PRODUCTS,
+    "solvis_district_heating",
+)
+SOLVIS_SOLAR_PRODUCTS = ("solvis_solar_thermal",)
+
 
 @dataclass
 class ModbusFieldConfig:
@@ -167,6 +178,9 @@ class ModbusFieldConfig:
     required_products: tuple[str, ...] = ()
     # At least one of these selected system products is required
 
+    required_product_groups: tuple[tuple[str, ...], ...] = ()
+    # Each group requires at least one selected product; all groups must match
+
 
 # Naming Scheme
 # [heating_circuit]_[parameter]_[solvis_name]
@@ -206,6 +220,7 @@ REGISTERS = [
         entity_category="diagnostic",
         poll_time=0,
         multiplier=1,
+        required_products=SOLVIS_BURNER_PRODUCTS,
     ),
     ModbusFieldConfig(  # Analog Out 2 Status
         name="solar_pump_primary_o2_status",
@@ -217,6 +232,7 @@ REGISTERS = [
         poll_time=0,
         conf_option=3,
         multiplier=1,
+        required_products=SOLVIS_SOLAR_PRODUCTS,
     ),
     ModbusFieldConfig(  # Analog Out 3 Status
         name="solar_pump_secondary_o3_status",
@@ -228,6 +244,7 @@ REGISTERS = [
         poll_time=0,
         conf_option=3,
         multiplier=1,
+        required_products=SOLVIS_SOLAR_PRODUCTS,
     ),
     ModbusFieldConfig(  # Analog Out 4 Status
         name="heatpump_charging_pump_o4_status",
@@ -239,6 +256,7 @@ REGISTERS = [
         poll_time=0,
         conf_option=4,
         multiplier=1,
+        required_products=SOLVIS_HEATPUMP_PRODUCTS,
     ),
     ModbusFieldConfig(  # Analog Out 5 Status
         name="warm_water_pump_o5_status",
@@ -328,6 +346,7 @@ REGISTERS = [
         state_class=SensorStateClass.MEASUREMENT,
         conf_option=3,
         poll_time=0,
+        required_products=SOLVIS_SOLAR_PRODUCTS,
     ),
     ModbusFieldConfig(
         name="solar_return_secondary_temp_s6",
@@ -337,6 +356,7 @@ REGISTERS = [
         state_class=SensorStateClass.MEASUREMENT,
         conf_option=3,
         poll_time=0,
+        required_products=SOLVIS_SOLAR_PRODUCTS,
     ),
     ModbusFieldConfig(
         name="solar_flow_primary_temp_s7",
@@ -346,6 +366,7 @@ REGISTERS = [
         state_class=SensorStateClass.MEASUREMENT,
         conf_option=3,
         poll_time=0,
+        required_products=SOLVIS_SOLAR_PRODUCTS,
     ),
     ModbusFieldConfig(
         name="solar_collector_temp_s8",
@@ -355,6 +376,7 @@ REGISTERS = [
         state_class=SensorStateClass.MEASUREMENT,
         conf_option=3,
         poll_time=0,
+        required_products=SOLVIS_SOLAR_PRODUCTS,
     ),
     ModbusFieldConfig(  # Heizungspuffertemperatur unten
         name="heating_buffer_lower_temp_s9",
@@ -406,6 +428,7 @@ REGISTERS = [
         state_class=SensorStateClass.MEASUREMENT,
         enabled_by_default=False,
         poll_time=0,
+        required_products=(*SOLVIS_HEATPUMP_PRODUCTS, *SOLVIS_SECONDARY_HEAT_SOURCE_PRODUCTS),
     ),
     ModbusFieldConfig(  # Kaltwassertemperatur
         name="cold_water_temp_s15",
@@ -435,6 +458,7 @@ REGISTERS = [
         poll_time=0,
         suggested_precision=0,
         supported_version=1,  # SC3
+        required_products=SOLVIS_SOLAR_PRODUCTS,
     ),
     ModbusFieldConfig(  # S17
         name="solar_volume_flow_s17",
@@ -502,6 +526,7 @@ REGISTERS = [
         poll_time=0,
         input_type=4,
         conf_option=4,
+        required_products=SOLVIS_HEATPUMP_PRODUCTS,
     ),
     ModbusFieldConfig(  # A03 Pumpe HKR 1
         name="hkr1_pump_a3",
@@ -618,6 +643,7 @@ REGISTERS = [
         poll_time=0,
         input_type=4,
         supported_version=1,
+        required_products=SOLVIS_SECONDARY_HEAT_SOURCE_PRODUCTS,
     ),
     ModbusFieldConfig(  # A12 Brennerstatus
         name="burner_status_a12",  # maybe also valve for remote heat, depending on config
@@ -641,6 +667,7 @@ REGISTERS = [
         conf_option=4,
         poll_time=0,
         input_type=4,
+        required_products=SOLVIS_HEATPUMP_PRODUCTS,
     ),
     ModbusFieldConfig(  # Umschaltventil Wärmepumpe A14
         name="heatpump_switching_valve_a14",
@@ -653,6 +680,7 @@ REGISTERS = [
         byte_swap=1,
         multiplier=1,
         input_type=4,
+        required_products=SOLVIS_HEATPUMP_PRODUCTS,
     ),
     ModbusFieldConfig(
         name="burner_modulation_o1",
@@ -665,6 +693,7 @@ REGISTERS = [
         input_type=0,
         poll_time=0,
         suggested_precision=0,
+        required_products=SOLVIS_BURNER_PRODUCTS,
     ),  #  Added with #144
     ModbusFieldConfig(
         name="solar_pump_primary_o2",
@@ -677,6 +706,7 @@ REGISTERS = [
         input_type=0,
         poll_time=0,
         suggested_precision=0,
+        required_products=SOLVIS_SOLAR_PRODUCTS,
     ),  #  Added with #144
     ModbusFieldConfig(
         name="solar_pump_secondary_o3",
@@ -689,6 +719,7 @@ REGISTERS = [
         input_type=0,
         poll_time=0,
         suggested_precision=0,
+        required_products=SOLVIS_SOLAR_PRODUCTS,
     ),  #  Added with #144
     ModbusFieldConfig(
         name="heatpump_charging_pump_o4",
@@ -701,6 +732,7 @@ REGISTERS = [
         input_type=0,
         poll_time=0,
         suggested_precision=0,
+        required_products=SOLVIS_HEATPUMP_PRODUCTS,
     ),  #  Added with #144
     ModbusFieldConfig(
         name="warm_water_pump_o5",
@@ -739,6 +771,7 @@ REGISTERS = [
         suggested_precision=0,
         poll_rate=1,
         conf_option=3,
+        required_products=SOLVIS_SOLAR_PRODUCTS,
     ),
     ModbusFieldConfig(  # Wärmemenge Wärmeerzeuger 1 / Wärmepumpe - see #115, #173, #314
         name="heatpump_energy_thermal",
@@ -752,6 +785,7 @@ REGISTERS = [
         poll_time=0,
         suggested_precision=0,
         conf_option=4,
+        required_products=SOLVIS_HEATPUMP_PRODUCTS,
     ),
     ModbusFieldConfig(  # Wärmemenge Wärmeerzeuger 2 / Brenner - see #116, #173
         name="burner_energy_thermal",
@@ -764,6 +798,7 @@ REGISTERS = [
         multiplier=10,
         suggested_precision=0,
         poll_rate=1,
+        required_products=SOLVIS_SECONDARY_HEAT_SOURCE_PRODUCTS,
     ),
     ModbusFieldConfig(  # To be verified: Wärmemenge PV2Heat - see #54, #173
         name="pv2heat_energy",
@@ -775,6 +810,7 @@ REGISTERS = [
         multiplier=10,  # Solvis doc states "1"
         suggested_precision=0,
         conf_option=8,
+        required_products=SOLVIS_PV2HEAT_PRODUCTS,
     ),
     ModbusFieldConfig(  # Wärmemenge Warmwasser - see #173
         name="warm_water_energy",
@@ -811,6 +847,7 @@ REGISTERS = [
         poll_time=0,
         poll_rate=2,
         supported_version=1,
+        required_products=SOLVIS_SECONDARY_HEAT_SOURCE_PRODUCTS,
     ),
     ModbusFieldConfig(  # aktuelle Leistung Wärmeerzeuger 2 (elektrisch)
         name="heat_generator_2_power_electric",
@@ -822,6 +859,7 @@ REGISTERS = [
         poll_time=0,
         poll_rate=2,
         supported_version=1,
+        required_products=SOLVIS_SECONDARY_HEAT_SOURCE_PRODUCTS,
     ),
     ModbusFieldConfig(  # to be verified: PV2Heat Leistung elektrisch
         name="pv2heat_power_electric",
@@ -833,6 +871,7 @@ REGISTERS = [
         edit=False,
         poll_time=0,
         conf_option=8,
+        required_products=SOLVIS_PV2HEAT_PRODUCTS,
     ),
     ModbusFieldConfig(  # aktuelle Leistung Warmwasser (thermisch)
         name="warm_water_power",
@@ -868,6 +907,7 @@ REGISTERS = [
         poll_rate=1,
         suggested_precision=0,
         supported_version=1,
+        required_products=SOLVIS_SOLAR_PRODUCTS,
     ),
     ModbusFieldConfig(  # Laufzeit Solarpumpe 2
         name="solar_pump_secondary_runtime",
@@ -882,6 +922,7 @@ REGISTERS = [
         poll_rate=1,
         suggested_precision=0,
         supported_version=1,
+        required_products=SOLVIS_SOLAR_PRODUCTS,
     ),
     ModbusFieldConfig(  # Meldungen Anzahl
         name="messages_number",
@@ -908,6 +949,7 @@ REGISTERS = [
         poll_time=0,
         poll_rate=1,
         conf_option=4,
+        required_product_groups=(SOLVIS_HEATPUMP_PRODUCTS, SOLVIS_BURNER_PRODUCTS),
     ),
     ModbusFieldConfig(  # WP hybrid Heizung Bivalenztemperatur
         name="heatpump_hybrid_heating_bivalence_temp",
@@ -922,6 +964,7 @@ REGISTERS = [
         poll_time=0,
         poll_rate=1,
         conf_option=4,
+        required_product_groups=(SOLVIS_HEATPUMP_PRODUCTS, SOLVIS_BURNER_PRODUCTS),
     ),
     ModbusFieldConfig(  # Warmwasser Solltemperatur
         name="warm_water_target_temp",
@@ -1383,6 +1426,7 @@ REGISTERS = [
         conf_option=3,
         poll_time=0,
         supported_version=1,
+        required_products=SOLVIS_SOLAR_PRODUCTS,
     ),
     ModbusFieldConfig(  # Wärmepumenleistung - Leistungsabgabe thermisch
         name="heatpump_power_output_thermal",
@@ -1394,6 +1438,7 @@ REGISTERS = [
         edit=False,
         conf_option=4,
         poll_time=0,
+        required_products=SOLVIS_HEATPUMP_PRODUCTS,
     ),
     ModbusFieldConfig(  # elektrische Wärmepumenleistung - Leistungsaufnahme elektrisch
         name="heatpump_power_input_electric",
@@ -1405,6 +1450,7 @@ REGISTERS = [
         edit=False,
         conf_option=4,
         poll_time=0,
+        required_products=SOLVIS_HEATPUMP_PRODUCTS,
     ),
     ModbusFieldConfig(  # Raumtemperatur_HKR1 type sensor > READ
         name="hkr1_room_temp",
@@ -1491,6 +1537,7 @@ def _sc3_number_field(
     device_class: str | None = None,
     multiplier: float = 1,
     step_size: float = 1,
+    required_products: tuple[str, ...] = (),
 ) -> ModbusFieldConfig:
     """Create a writable SC3-only holding-register number."""
     return ModbusFieldConfig(
@@ -1508,11 +1555,19 @@ def _sc3_number_field(
         input_type=2,
         supported_version=1,
         poll_rate=1,
+        required_products=required_products,
     )
 
 
 REGISTERS.extend(
-    _sc3_number_field(name, address, "%", (0, 100), conf_option=3)
+    _sc3_number_field(
+        name,
+        address,
+        "%",
+        (0, 100),
+        conf_option=3,
+        required_products=SOLVIS_SOLAR_PRODUCTS,
+    )
     for name, address in (
         ("solar_secondary_pump_speed_max", 1542),
         ("solar_secondary_pump_speed_min", 1543),
@@ -1597,6 +1652,7 @@ def _sc3_solar_sensor(
         poll_rate=1,
         data_processing=data_processing,
         suggested_precision=precision,
+        required_products=SOLVIS_SOLAR_PRODUCTS,
     )
 
 
@@ -1854,8 +1910,8 @@ REGISTERS.extend(
         ("warm_water_comfort_reheat_zone_3_over_s4", 2387),
         ("warm_water_reheat_frost_protection_start_temp", 2388, "°C"),
         ("warm_water_mia_meter_pulses_per_liter", 2389, "pulse/L", 1, 0, ("solvis_mia",), 4),
-        ("warm_water_reheat_heatpump_output_percent", 2390, "%", 1, 0, (), 4),
-        ("warm_water_reheat_heatpump_output_absolute", 2391, "kW", 0.1, 1, (), 4),
+        ("warm_water_reheat_heatpump_output_percent", 2390, "%", 1, 0, SOLVIS_HEATPUMP_PRODUCTS, 4),
+        ("warm_water_reheat_heatpump_output_absolute", 2391, "kW", 0.1, 1, SOLVIS_HEATPUMP_PRODUCTS, 4),
     )
 )
 
@@ -1869,6 +1925,7 @@ def _sc3_component_sensor(
     raw_unsigned: bool = False,
     conf_option: int = 0,
     required_products: tuple[str, ...] = (),
+    required_product_groups: tuple[tuple[str, ...], ...] = (),
 ) -> ModbusFieldConfig:
     """Create a disabled SC3 diagnostic sensor for a tagged component register."""
     return ModbusFieldConfig(
@@ -1887,6 +1944,7 @@ def _sc3_component_sensor(
         raw_unsigned=raw_unsigned,
         suggested_precision=precision,
         required_products=required_products,
+        required_product_groups=required_product_groups,
     )
 
 
@@ -2053,24 +2111,25 @@ def _sc3_component_required_products(name: str) -> tuple[str, ...]:
         return ("solvis_mia",)
     if name.startswith("solvis_lea_"):
         return ("solvis_lea_pro",)
+    if name.startswith(("heatpump_",)):
+        return SOLVIS_HEATPUMP_PRODUCTS
     if name.startswith("burner_"):
-        return ("solvis_gas_burner", "solvis_oil_burner")
+        return SOLVIS_BURNER_PRODUCTS
     if name.startswith("solid_fuel_boiler_"):
-        return (
-            "solvis_lino",
-            "solvis_fireplace_pellet",
-            "solvis_gas_burner",
-            "solvis_oil_burner",
-        )
+        return (*SOLVIS_SOLID_FUEL_PRODUCTS, *SOLVIS_BURNER_PRODUCTS)
     if name == "lino_charging_pump_regulation_time":
         return ("solvis_lino",)
-    if name.startswith(("foreign_boiler_", "lino_or_foreign_boiler_", "external_heat_request_")):
-        return (
-            "solvis_lino",
-            "solvis_fireplace_pellet",
-            "solvis_gas_burner",
-            "solvis_oil_burner",
-        )
+    if name.startswith(("foreign_boiler_", "lino_or_foreign_boiler_")):
+        return (*SOLVIS_SOLID_FUEL_PRODUCTS, *SOLVIS_BURNER_PRODUCTS)
+    if name.startswith("external_heat_request_"):
+        return SOLVIS_SECONDARY_HEAT_SOURCE_PRODUCTS
+    return ()
+
+
+def _sc3_component_required_product_groups(name: str) -> tuple[tuple[str, ...], ...]:
+    """Return product groups that must all be represented for a register."""
+    if name.startswith("heatpump_hybrid_"):
+        return (SOLVIS_HEATPUMP_PRODUCTS, SOLVIS_BURNER_PRODUCTS)
     return ()
 
 
@@ -2080,6 +2139,7 @@ for _field in _SC3_HEATPUMP_SENSOR_FIELDS:
             *_field,
             conf_option=4,
             required_products=_sc3_component_required_products(_field[0]),
+            required_product_groups=_sc3_component_required_product_groups(_field[0]),
         )
     )
 
@@ -2154,6 +2214,24 @@ _SC3_RAW_REGISTER_RANGES = (
     (34560, 34567),
 )
 
+
+def _sc3_raw_register_required_products(address: int) -> tuple[str, ...]:
+    """Return product dependencies for still-unnamed component registers."""
+    if 768 <= address <= 786 or 788 <= address <= 809:
+        return SOLVIS_BURNER_PRODUCTS
+    if 810 <= address <= 889 or 891 <= address <= 950 or 952 <= address <= 988:
+        return SOLVIS_HEATPUMP_PRODUCTS
+    if 1032 <= address <= 1044:
+        return SOLVIS_SOLID_FUEL_PRODUCTS
+    if (
+        1280 <= address <= 1310
+        or 1536 <= address <= 1548
+        or 1792 <= address <= 1804
+    ):
+        return SOLVIS_SOLAR_PRODUCTS
+    return ()
+
+
 _SC3_CONFIGURED_ADDRESSES = {register.address for register in REGISTERS}
 
 REGISTERS.extend(
@@ -2171,6 +2249,7 @@ REGISTERS.extend(
         poll_rate=1,
         raw_unsigned=True,
         suggested_precision=0,
+        required_products=_sc3_raw_register_required_products(_address),
     )
     for _start, _end in _SC3_RAW_REGISTER_RANGES
     for _address in range(_start, _end + 1)
@@ -2196,6 +2275,7 @@ DERIVATIVE_SENSORS: dict[str, dict] = {
         "suggested_display_precision": 1,
         "compute_mode": "burner_power_thermal",
         "required_config_key": CONF_BURNER_POWER_THERMAL_MAX,
+        "required_products": SOLVIS_BURNER_PRODUCTS,
     },
 }
 

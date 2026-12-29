@@ -15,7 +15,9 @@ import pytest
 from custom_components.solvis_control.const import (
     CONF_OPTION_1,
     CONF_OPTION_2,
+    CONF_OPTION_3,
     CONF_OPTION_4,
+    CONF_OPTION_8,
     CONF_SYSTEM_PRODUCTS,
     DATA_COORDINATOR,
     DEVICE_VERSION,
@@ -876,7 +878,11 @@ def test_should_load_product_specific_registers_for_matching_product():
         registers["warm_water_reheat_burner_output"],
     ) is False
     assert helpers.should_skip_register(
-        {DEVICE_VERSION: "1", CONF_OPTION_4: True},
+        {
+            DEVICE_VERSION: "1",
+            CONF_OPTION_4: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_lea_pro"],
+        },
         registers["warm_water_reheat_heatpump_output_percent"],
     ) is False
     assert helpers.should_skip_register(
@@ -887,6 +893,109 @@ def test_should_load_product_specific_registers_for_matching_product():
         {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: ["solvis_lino"]},
         registers["warm_water_lino3_setpoint_mode"],
     ) is False
+
+
+def test_product_requirements_cover_existing_and_raw_component_registers():
+    registers = {register.name: register for register in REGISTERS}
+
+    assert helpers.should_skip_register(
+        {
+            DEVICE_VERSION: "1",
+            CONF_OPTION_4: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_mia"],
+        },
+        registers["heatpump_energy_thermal"],
+    ) is False
+    assert helpers.should_skip_register(
+        {
+            DEVICE_VERSION: "1",
+            CONF_OPTION_4: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_max"],
+        },
+        registers["heatpump_energy_thermal"],
+    ) is True
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: ["solvis_mia"]},
+        registers["burner_energy_thermal"],
+    ) is True
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: ["solvis_gas_burner"]},
+        registers["burner_energy_thermal"],
+    ) is False
+    assert helpers.should_skip_register(
+        {
+            DEVICE_VERSION: "1",
+            CONF_OPTION_3: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_solar_thermal"],
+        },
+        registers["solar_energy"],
+    ) is False
+    assert helpers.should_skip_register(
+        {
+            DEVICE_VERSION: "1",
+            CONF_OPTION_8: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_tim"],
+        },
+        registers["pv2heat_energy"],
+    ) is False
+    assert helpers.should_skip_register(
+        {
+            DEVICE_VERSION: "1",
+            CONF_OPTION_4: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_mia"],
+        },
+        registers["heatpump_hybrid_heating_bivalence_temp"],
+    ) is True
+    assert helpers.should_skip_register(
+        {
+            DEVICE_VERSION: "1",
+            CONF_OPTION_4: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_mia", "solvis_gas_burner"],
+        },
+        registers["heatpump_hybrid_heating_bivalence_temp"],
+    ) is False
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: ["solvis_lino"]},
+        registers["sc3_register_1032"],
+    ) is False
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: ["solvis_mia"]},
+        registers["sc3_register_1032"],
+    ) is True
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: ["solvis_gas_burner"]},
+        registers["sc3_register_768"],
+    ) is False
+
+
+def test_all_component_register_families_have_product_requirements():
+    product_specific_prefixes = (
+        "solvis_lea_",
+        "solvis_mia_",
+        "heatpump_",
+        "burner_",
+        "solid_fuel_boiler_",
+        "foreign_boiler_",
+        "lino_",
+        "lino_or_foreign_boiler_",
+        "external_heat_request_",
+        "solar_",
+        "pv2heat_",
+        "warm_water_mia_",
+        "warm_water_lino3_",
+        "warm_water_reheat_burner_",
+        "warm_water_reheat_heatpump_",
+    )
+    missing_requirements = [
+        register.name
+        for register in REGISTERS
+        if register.supported_version != 2
+        and register.name.startswith(product_specific_prefixes)
+        and not register.required_products
+        and not register.required_product_groups
+    ]
+
+    assert missing_requirements == []
 
 
 def test_sc3_solar_and_vacation_numbers_are_supported():
@@ -987,6 +1096,7 @@ def test_sc3_tagged_component_registers_are_named_disabled_and_documented():
     )
     assert registers_by_name["solid_fuel_boiler_minimum_temperature"].required_products == (
         "solvis_lino",
+        "solvis_bruno",
         "solvis_fireplace_pellet",
         "solvis_gas_burner",
         "solvis_oil_burner",
