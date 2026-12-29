@@ -135,7 +135,7 @@ def apply_system_product_defaults(data: ConfigType) -> None:
     products = data.get(CONF_SYSTEM_PRODUCTS, [])
     if isinstance(products, str):
         products = [products]
-    if any(product in products for product in ("solvis_leo", "solvis_lea_pro", "solvis_pia")):
+    if any(product in products for product in ("solvis_leo", "solvis_lea_pro", "solvis_mia", "solvis_pia")):
         data[CONF_OPTION_4] = True
     if "solvis_solar_thermal" in products:
         data[CONF_OPTION_3] = True

@@ -76,6 +76,23 @@ def test_entity_initialization(dummy_entity):
     assert dummy_entity.poll_rate is False
 
 
+def test_sc3_diagnostic_names_fall_back_to_readable_register_names(dummy_coordinator, mock_device_info):
+    entity = DummySolvisEntity(
+        coordinator=dummy_coordinator,
+        device_info=mock_device_info,
+        host="test_host",
+        name="solvis_mia_defrost_interval",
+        modbus_address=913,
+        supported_version=1,
+        enabled_by_default=False,
+    )
+
+    entity._set_dynamic_name({})
+
+    assert entity._attr_name == "Solvis Mia Defrost Interval"
+    assert entity._attr_translation_key is None
+
+
 def test_unique_ids_are_scoped_to_config_entry(mock_coordinator, mock_device_info):
     """Equivalent entities from separate Solvis entries have distinct registry IDs."""
     mock_coordinator.config_entry = MagicMock(entry_id="first_entry")

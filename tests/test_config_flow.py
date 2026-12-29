@@ -273,6 +273,25 @@ async def test_system_product_defaults_accept_single_product_string():
 
 
 @pytest.mark.asyncio
+async def test_solvis_mia_selection_enables_heatpump_component():
+    flow = SolvisConfigFlow()
+    flow.async_step_features = AsyncMock(return_value="features")
+
+    result = await flow.async_step_device(
+        {
+            DEVICE_VERSION: str(SolvisDeviceVersion.SC3),
+            CONF_SYSTEM_PRODUCTS: ["solvis_mia"],
+            POLL_RATE_HIGH: 10,
+            POLL_RATE_DEFAULT: 30,
+            POLL_RATE_SLOW: 300,
+        }
+    )
+
+    assert result == "features"
+    assert flow.data[CONF_OPTION_4] is True
+
+
+@pytest.mark.asyncio
 async def test_options_flow_preserves_explicitly_disabled_product_component():
     config_entry = Mock(
         entry_id="test_entry_id",
@@ -307,12 +326,14 @@ def test_system_products_require_sc3():
 
 
 def test_system_product_choices_include_all_supported_products():
-    assert set(SOLVIS_SYSTEM_PRODUCTS) == set(SOLVIS_PRODUCT_STORAGE_FAMILIES)
+    assert set(SOLVIS_PRODUCT_STORAGE_FAMILIES) == set(SOLVIS_SYSTEM_PRODUCTS)
     assert set(SOLVIS_SYSTEM_PRODUCTS.values()) == {
         "SolvisBen",
         "SolvisLeo",
         "SolvisLea Pro",
         "SolvisLino",
+        "SolvisBruno",
+        "SolvisMia",
         "SolvisMax",
         "SolvisPia",
         "SolvisTim 3 kW",
@@ -332,7 +353,9 @@ def test_system_product_choices_include_all_supported_products():
     [
         (["solvis_ben"], ("SolvisBen",)),
         (["solvis_max"], ("SolvisMax",)),
-        (["solvis_lino"], ("SolvisMax",)),
+        (["solvis_lino"], ("SolvisBen", "SolvisMax")),
+        (["solvis_bruno"], ("SolvisBen", "SolvisMax")),
+        (["solvis_mia"], ("SolvisBen", "SolvisMax")),
         (["solvis_leo"], ("SolvisLeo",)),
         (["solvis_lea_pro"], ("SolvisLeo", "SolvisBen", "SolvisMax")),
         (["solvis_pia"], ("SolvisLeo", "SolvisBen", "SolvisMax")),
@@ -391,7 +414,7 @@ def test_incompatible_product_combination_is_rejected():
 
 def test_storage_type_schema_drops_incompatible_existing_selection():
     schema = get_storage_type_schema(
-        {CONF_SYSTEM_PRODUCTS: ["solvis_lino"], CONF_OPTION_13: "SolvisBen Solo"}
+        {CONF_SYSTEM_PRODUCTS: ["solvis_district_heating"], CONF_OPTION_13: "SolvisBen Solo"}
     )
 
     assert schema({})[CONF_OPTION_13] == "SolvisMax 457 Solo/WP"

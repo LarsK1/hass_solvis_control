@@ -63,7 +63,9 @@ SOLVIS_SYSTEM_PRODUCTS = {
     "solvis_max": "SolvisMax",
     "solvis_leo": "SolvisLeo",
     "solvis_lino": "SolvisLino",
+    "solvis_bruno": "SolvisBruno",
     "solvis_lea_pro": "SolvisLea Pro",
+    "solvis_mia": "SolvisMia",
     "solvis_pia": "SolvisPia",
     "solvis_gas_burner": "Gas-Brennwert",
     "solvis_oil_burner": "Öl-Brennwert",
@@ -79,9 +81,11 @@ SOLVIS_SYSTEM_PRODUCTS = {
 SOLVIS_PRODUCT_STORAGE_FAMILIES: dict[str, tuple[str, ...]] = {
     "solvis_ben": ("SolvisBen",),
     "solvis_max": ("SolvisMax",),
-    "solvis_lino": ("SolvisMax",),
+    "solvis_lino": ("SolvisBen", "SolvisMax"),
+    "solvis_bruno": ("SolvisBen", "SolvisMax"),
     "solvis_leo": ("SolvisLeo",),
     "solvis_lea_pro": ("SolvisLeo", "SolvisBen", "SolvisMax"),
+    "solvis_mia": ("SolvisBen", "SolvisMax"),
     "solvis_pia": ("SolvisLeo", "SolvisBen", "SolvisMax"),
     "solvis_gas_burner": ("SolvisBen", "SolvisMax"),
     "solvis_oil_burner": ("SolvisBen", "SolvisMax"),
@@ -159,6 +163,9 @@ class ModbusFieldConfig:
     raw_unsigned: bool = False
 
     suggested_precision: int | None = 1
+
+    required_products: tuple[str, ...] = ()
+    # At least one of these selected system products is required
 
 
 # Naming Scheme
@@ -1555,6 +1562,7 @@ _SC3_SENSOR_DEVICE_CLASSES = {
     "L/min": "volume_flow_rate",
     "bar": "pressure",
     "V": "voltage",
+    "mV": "voltage",
     "kW": "power",
 }
 
@@ -1658,6 +1666,8 @@ def _sc3_warm_water_sensor(
     unit: str | None = None,
     multiplier: float = 1,
     precision: int = 0,
+    required_products: tuple[str, ...] = (),
+    conf_option: int = 0,
 ) -> ModbusFieldConfig:
     """Create a disabled SC3-only diagnostic sensor for a warm-water register."""
     return ModbusFieldConfig(
@@ -1670,9 +1680,11 @@ def _sc3_warm_water_sensor(
         register=2,
         entity_category="diagnostic",
         enabled_by_default=False,
+        conf_option=conf_option,
         supported_version=1,
         poll_rate=1,
         suggested_precision=precision,
+        required_products=required_products,
     )
 
 
@@ -1771,9 +1783,9 @@ REGISTERS.extend(
         ("warm_water_reheat_lockout_time", 2315, "min"),
         ("warm_water_reheat_min_runtime", 2316, "s"),
         ("warm_water_reheat_stop_delta", 2317, "K"),
-        ("warm_water_reheat_burner_output", 2318, "%"),
-        ("warm_water_buffer_start_delta_burner", 2319, "K"),
-        ("warm_water_buffer_stop_delta_burner", 2320, "K"),
+        ("warm_water_reheat_burner_output", 2318, "%", 1, 0, ("solvis_gas_burner", "solvis_oil_burner")),
+        ("warm_water_buffer_start_delta_burner", 2319, "K", 1, 0, ("solvis_gas_burner", "solvis_oil_burner")),
+        ("warm_water_buffer_stop_delta_burner", 2320, "K", 1, 0, ("solvis_gas_burner", "solvis_oil_burner")),
         ("warm_water_mixing_min_temp", 2321, "°C"),
         ("warm_water_flow_min_wss36", 2323, "L/min", 0.1, 1),
         ("warm_water_flow_mid_wss36", 2324, "L/min", 0.1, 1),
@@ -1835,17 +1847,268 @@ REGISTERS.extend(
         ("warm_water_output_min_wss36", 2380, "%", 0.25, 2),
         ("warm_water_output_mid_wss36", 2381, "%", 0.25, 2),
         ("warm_water_output_max_wss36", 2382, "%", 0.25, 2),
-        ("warm_water_lino3_setpoint_mode", 2383),
+        ("warm_water_lino3_setpoint_mode", 2383, None, 1, 0, ("solvis_lino",)),
         ("warm_water_cycling_limit", 2384, "%"),
         ("warm_water_shutoff_time_raw", 2385),
         ("warm_water_cycle_time_raw", 2386),
         ("warm_water_comfort_reheat_zone_3_over_s4", 2387),
         ("warm_water_reheat_frost_protection_start_temp", 2388, "°C"),
-        ("warm_water_mia_meter_pulses_per_liter", 2389, "pulse/L"),
-        ("warm_water_reheat_heatpump_output_percent", 2390, "%"),
-        ("warm_water_reheat_heatpump_output_absolute", 2391, "kW", 0.1, 1),
+        ("warm_water_mia_meter_pulses_per_liter", 2389, "pulse/L", 1, 0, ("solvis_mia",), 4),
+        ("warm_water_reheat_heatpump_output_percent", 2390, "%", 1, 0, (), 4),
+        ("warm_water_reheat_heatpump_output_absolute", 2391, "kW", 0.1, 1, (), 4),
     )
 )
+
+
+def _sc3_component_sensor(
+    name: str,
+    address: int,
+    unit: str | None = None,
+    multiplier: float = 1,
+    precision: int = 0,
+    raw_unsigned: bool = False,
+    conf_option: int = 0,
+    required_products: tuple[str, ...] = (),
+) -> ModbusFieldConfig:
+    """Create a disabled SC3 diagnostic sensor for a tagged component register."""
+    return ModbusFieldConfig(
+        name=name,
+        address=address,
+        unit=unit,
+        device_class=_sc3_sensor_device_class(unit),
+        state_class=None,
+        multiplier=multiplier,
+        register=2 if address < 32768 else 1,
+        entity_category="diagnostic",
+        enabled_by_default=False,
+        conf_option=conf_option,
+        supported_version=1,
+        poll_rate=1,
+        raw_unsigned=raw_unsigned,
+        suggested_precision=precision,
+        required_products=required_products,
+    )
+
+
+_SC3_HEATPUMP_SENSOR_FIELDS = (
+    ("sc3_seconds_logging_selection", 6),
+    ("solvis_lea_modbus_rtu_address", 19),
+    ("solvis_lea_modbus_parity", 20),
+    ("solvis_lea_modbus_baud_rate", 21),
+    ("solvis_lea_console_logging", 26),
+    ("solvis_lea_hot_water_charging_pump_offset", 810, "K"),
+    ("solvis_lea_charging_pump_afterrun", 811, "s"),
+    ("solvis_lea_max_return_temperature", 816, "°C"),
+    ("solvis_lea_hot_water_support_after", 817, "min"),
+    ("solvis_lea_heating_support_after", 818, "min"),
+    ("solvis_lea_compressor_idle_time", 826, "s"),
+    ("solvis_lea_minimum_heatpump_output", 827, "kW"),
+    ("solvis_lea_hot_water_heatpump_output", 829, "kW"),
+    ("solvis_lea_heatpump_frost_protection_temperature", 830, "°C"),
+    ("solvis_lea_frost_protection_outdoor_temperature", 831, "°C"),
+    ("solvis_lea_heating_charging_pump_offset", 832, "K"),
+    ("solvis_lea_silent_mode", 834),
+    ("solvis_lea_hot_water_buffer_start_delta", 840, "K"),
+    ("solvis_lea_hot_water_buffer_stop_delta", 841, "K"),
+    ("solvis_lea_heating_buffer_start_delta", 842, "K"),
+    ("solvis_lea_heating_buffer_stop_delta", 843, "K"),
+    ("solvis_lea_flags_raw", 844),
+    ("solvis_lea_silent_compressor_speed", 845, "%"),
+    ("solvis_lea_heating_pump_regulator_p", 846, None, 0.01),
+    ("solvis_lea_heating_pump_regulator_i", 847, None, 0.001, 3),
+    ("solvis_lea_heating_pump_regulator_d", 848, None, 0.01),
+    ("solvis_lea_charging_pump_flow_min", 850, "L/min", 0.1, 1),
+    ("solvis_lea_charging_pump_flow_max", 854, "L/min", 0.1, 1),
+    ("solvis_lea_heating_start_flow", 855, "L/min", 0.1, 1),
+    ("solvis_lea_heating_flow_override_max", 856, "L/min", 0.1, 1),
+    ("solvis_lea_heating_temperature_override_max", 857, "K", 0.1, 1),
+    ("solvis_lea_heating_pump_controller_p", 870, None, 0.01),
+    ("solvis_lea_heating_pump_controller_i", 871, None, 0.001, 3),
+    ("solvis_lea_heating_pump_controller_d", 872, None, 0.01),
+    ("solvis_lea_specific_power_offset", 876, "kW", 0.1, 1),
+    ("solvis_lea_temperature_undercoverage", 877, "K", 0.1, 1),
+    ("solvis_lea_electric_heating_efficiency", 878, "%", 0.1, 1),
+    ("solvis_lea_electric_heater_power_1", 879, "kW", 0.1, 1),
+    ("solvis_lea_electric_heater_power_2", 880, "kW", 0.1, 1),
+    ("solvis_lea_electric_heater_power_1_eco", 881, "kW", 0.1, 1),
+    ("solvis_lea_electric_heater_power_2_eco", 882, "kW", 0.1, 1),
+    ("solvis_lea_8kw_bivalence_max_temperature", 883, "°C"),
+    ("solvis_lea_11_14kw_bivalence_max_temperature", 884, "°C"),
+    ("solvis_lea_heating_circuit_step_period_raw", 885),
+    ("solvis_lea_heating_circuit_flow_factor_raw", 886),
+    ("solvis_lea_heating_circuit_flow_change_per_step", 887, "L/min", 0.1, 1),
+    ("solvis_lea_heating_target_offset_raw", 888),
+    ("solvis_lea_type_backup_raw", 889, None, 1, 0, True),
+    ("heatpump_cooling_hkr1_mixer_total_runtime", 906, "s"),
+    ("heatpump_cooling_hkr1_mixer_cycle_time", 907, "s"),
+    ("heatpump_cooling_hkr1_mixer_runtime_factor", 908),
+    ("heatpump_cooling_charging_pump_flow_min", 909, "L/min", 0.1, 1),
+    ("heatpump_cooling_charging_pump_flow_max", 910, "L/min", 0.1, 1),
+    ("heatpump_cooling_charging_pump_pwm_min", 911, "L/min", 0.1, 1),
+    ("heatpump_cooling_charging_pump_pwm_max", 912, "L/min", 0.1, 1),
+    ("solvis_mia_defrost_interval", 913, "min"),
+    ("solvis_mia_defrost_end_condensing_temperature", 914, "°C", 0.01, 2),
+    ("solvis_mia_defrost_relative_delta_threshold", 915, "K", 0.01, 2),
+    ("solvis_mia_defrost_absolute_delta_threshold", 916, "K", 0.01, 2),
+    ("solvis_mia_max_compressor_speed_during_defrost", 917, "rpm"),
+    ("solvis_mia_min_compressor_speed_during_defrost", 918, "rpm"),
+    ("solvis_mia_evaporator_property_index_low_raw", 919, None, 1, 0, True),
+    ("solvis_mia_evaporator_property_index_high_raw", 920, None, 1, 0, True),
+    ("solvis_mia_temperature_threshold_for_standby", 921, "°C", 0.1, 1),
+    ("solvis_mia_max_compressor_speed_heating_cooling", 922, "rpm"),
+    ("solvis_mia_compressor_stop_delay_after_defrost", 923, "s"),
+    ("solvis_mia_four_way_switching_speed", 924, "rpm"),
+    ("solvis_mia_four_way_switching_delta_pressure", 925, "bar", 0.01, 2),
+    ("solvis_mia_defrost_flow_rate", 926, "L/min", 0.1, 1),
+    ("solvis_mia_defrost_slowdown_condensing_temperature", 927, "°C", 0.01, 2),
+    ("solvis_mia_defrost_slowdown_speed", 928, "rpm"),
+    ("solvis_mia_fan_silent_speed_heating_ziehl_abegg", 929, "%"),
+    ("solvis_mia_fan_speed_1_heating_ziehl_abegg", 930, "%"),
+    ("solvis_mia_fan_speed_2_slow_heating_ziehl_abegg", 931, "%"),
+    ("solvis_mia_fan_speed_2_fast_heating_ziehl_abegg", 932, "%"),
+    ("solvis_mia_fan_silent_speed_heating_weiguang", 933, "%"),
+    ("solvis_mia_fan_speed_1_heating_weiguang", 934, "%"),
+    ("solvis_mia_fan_speed_2_slow_heating_weiguang", 935, "%"),
+    ("solvis_mia_fan_speed_2_fast_heating_weiguang", 936, "%"),
+    ("solvis_mia_fan_oem", 937),
+    ("solvis_mia_fan_silent_speed_cooling_ziehl_abegg", 938, "%"),
+    ("solvis_mia_fan_speed_1_cooling_ziehl_abegg", 939, "%"),
+    ("solvis_mia_fan_speed_2_slow_cooling_ziehl_abegg", 940, "%"),
+    ("solvis_mia_fan_speed_2_fast_cooling_ziehl_abegg", 941, "%"),
+    ("solvis_mia_fan_silent_speed_cooling_weiguang", 942, "%"),
+    ("solvis_mia_fan_speed_1_cooling_weiguang", 943, "%"),
+    ("solvis_mia_fan_speed_2_slow_cooling_weiguang", 944, "%"),
+    ("solvis_mia_fan_speed_2_fast_cooling_weiguang", 945, "%"),
+    ("solvis_mia_defrost_relay_lengthening", 947, "min"),
+    ("heatpump_defrost_flow_source_fixed", 948),
+    ("heatpump_regulation_spread_p", 957, None, 0.01),
+    ("heatpump_regulation_spread_i", 958, None, 0.001, 3),
+    ("heatpump_regulation_spread_d", 959, None, 0.01),
+    ("heatpump_regulation_output_p", 960, None, 0.01),
+    ("heatpump_regulation_output_i", 961, None, 0.001, 3),
+    ("heatpump_regulation_output_d", 962, None, 0.01),
+    ("heatpump_regulation_flow_p", 963, None, 0.01),
+    ("heatpump_regulation_flow_i", 964, None, 0.001, 3),
+    ("heatpump_regulation_flow_d", 965, None, 0.01),
+    ("heatpump_expected_power_ramp_slope", 966, "kW/min", 0.1, 1),
+    ("heatpump_setpoint_power_ramp_slope_raw", 967),
+    ("heatpump_heating_rod_power_ramp_slope_raw", 968),
+    ("heatpump_setpoint_flow_ramp_slope_raw", 969),
+    ("heatpump_hot_water_target_spread", 970, "K"),
+    ("heatpump_heating_spread_offset_max", 971, "K"),
+    ("heatpump_power_setpoint_filter_time", 972, "s"),
+    ("heatpump_spread_ramp_slope_raw", 973),
+    ("heatpump_flow_temperature_sensor_correction", 974, "K", 0.1, 1),
+    ("heatpump_return_temperature_sensor_correction", 975, "K", 0.1, 1),
+    ("heatpump_heatloop_integration_factor", 976, "W/(K·s)"),
+    ("heatpump_heatloop_max_power_change_rate", 977, "W/s"),
+    ("heatpump_heating_rod_modbus_command", 3633),
+)
+
+_SC3_BURNER_SENSOR_FIELDS = (
+    ("burner_release_during_lockout", 278),
+    ("burner_heating_buffer_start_delta", 769, "K"),
+    ("burner_heating_buffer_stop_delta", 770, "K"),
+    ("burner_heating_minimum_runtime", 771, "s"),
+    ("burner_stage_2_start_delta", 779, "K"),
+    ("burner_stage_2_stop_delta", 780, "K"),
+    ("burner_modulation_minimum_temperature", 781, "°C"),
+    ("burner_modulation_minimum_voltage", 782, "V", 0.1, 1),
+    ("burner_modulation_maximum_temperature", 783, "°C"),
+    ("burner_modulation_maximum_voltage", 784, "V", 0.1, 1),
+    ("burner_flue_gas_length_compensation", 788, "%"),
+    ("burner_stage_2_enable", 801),
+    ("burner_stage_2_delay", 802, "s"),
+    ("burner_manual_off", 803),
+    ("solid_fuel_boiler_temperature_regulator_p", 1034, "K", 0.01, 2),
+    ("solid_fuel_boiler_temperature_regulator_i", 1035, None, 0.001, 3),
+    ("solid_fuel_boiler_temperature_regulator_d", 1036, None, 0.01),
+    ("solid_fuel_boiler_minimum_temperature", 1037, "°C"),
+    ("solid_fuel_boiler_hysteresis", 1038, "K"),
+    ("solid_fuel_boiler_pump_start_delta", 1039, "K"),
+    ("solid_fuel_boiler_pump_stop_delta", 1040, "K"),
+)
+
+_SC3_SOLID_FUEL_SENSOR_FIELDS = (
+    ("external_heat_request_temperature", 264, "°C"),
+    ("external_heat_request_hysteresis", 265, "K"),
+    ("foreign_boiler_temperature_regulator_p", 793, None, 0.01),
+    ("foreign_boiler_temperature_regulator_i", 794, None, 0.001, 3),
+    ("foreign_boiler_temperature_regulator_d", 795, None, 0.01),
+    ("foreign_boiler_storage_temperature_regulator_p", 796, None, 0.01),
+    ("foreign_boiler_storage_temperature_regulator_i", 797, None, 0.001, 3),
+    ("foreign_boiler_storage_temperature_regulator_d", 798, None, 0.01),
+    ("lino_charging_pump_regulation_time", 833, "s"),
+    ("lino_or_foreign_boiler_minimum_temperature", 1041, "°C"),
+    ("lino_or_foreign_boiler_hysteresis", 1042, "K"),
+    ("lino_or_foreign_boiler_pump_start_delta", 1043, "K"),
+    ("lino_or_foreign_boiler_pump_stop_delta", 1044, "K"),
+    ("external_heat_request_analog_input", 33042, "mV"),
+)
+
+
+def _sc3_component_required_products(name: str) -> tuple[str, ...]:
+    """Return product choices that make a tagged component register relevant."""
+    if name.startswith("solvis_mia_"):
+        return ("solvis_mia",)
+    if name.startswith("solvis_lea_"):
+        return ("solvis_lea_pro",)
+    if name.startswith("burner_"):
+        return ("solvis_gas_burner", "solvis_oil_burner")
+    if name.startswith("solid_fuel_boiler_"):
+        return (
+            "solvis_lino",
+            "solvis_fireplace_pellet",
+            "solvis_gas_burner",
+            "solvis_oil_burner",
+        )
+    if name == "lino_charging_pump_regulation_time":
+        return ("solvis_lino",)
+    if name.startswith(("foreign_boiler_", "lino_or_foreign_boiler_", "external_heat_request_")):
+        return (
+            "solvis_lino",
+            "solvis_fireplace_pellet",
+            "solvis_gas_burner",
+            "solvis_oil_burner",
+        )
+    return ()
+
+
+for _field in _SC3_HEATPUMP_SENSOR_FIELDS:
+    REGISTERS.append(
+        _sc3_component_sensor(
+            *_field,
+            conf_option=4,
+            required_products=_sc3_component_required_products(_field[0]),
+        )
+    )
+
+for _field in _SC3_BURNER_SENSOR_FIELDS:
+    REGISTERS.append(
+        _sc3_component_sensor(
+            *_field,
+            required_products=_sc3_component_required_products(_field[0]),
+        )
+    )
+
+for _field in _SC3_SOLID_FUEL_SENSOR_FIELDS:
+    REGISTERS.append(
+        _sc3_component_sensor(
+            *_field,
+            required_products=_sc3_component_required_products(_field[0]),
+        )
+    )
+
+SC3_TAGGED_SENSOR_NAMES = frozenset(
+    field[0]
+    for fields in (
+        _SC3_HEATPUMP_SENSOR_FIELDS,
+        _SC3_BURNER_SENSOR_FIELDS,
+        _SC3_SOLID_FUEL_SENSOR_FIELDS,
+    )
+    for field in fields
+)
+
 
 _SC3_RAW_REGISTER_RANGES = (
     (3, 8),
