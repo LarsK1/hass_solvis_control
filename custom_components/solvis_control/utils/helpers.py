@@ -249,7 +249,11 @@ def migrate_entity_registry(hass: HomeAssistant, config_entry: ConfigEntry) -> N
             register.name,
         )
         target_unique_id = f"{entry_prefix}{register_unique_id}"
-        if platform == "sensor" and register.name.startswith(("hkr1_", "hkr2_", "hkr3_")):
+        if (
+            platform == "sensor"
+            and register.supported_version == 1
+            and not register.name.startswith("sc3_register_")
+        ):
             old_raw_name = f"sc3_register_{register.address}"
             old_raw_unique_id = generate_unique_id(
                 register.address,
@@ -391,8 +395,9 @@ def should_skip_register(entry_data: dict, register) -> bool:
     """
     if register.name.startswith("sc3_register_") and not entry_data.get(CONF_UNKNOWN_SENSORS, False):
         return True
-    required_products = getattr(register, "required_products", ())
-    required_product_groups = getattr(register, "required_product_groups", ())
+    is_sc2 = entry_data.get(DEVICE_VERSION) in (2, "2")
+    required_products = () if is_sc2 else getattr(register, "required_products", ())
+    required_product_groups = () if is_sc2 else getattr(register, "required_product_groups", ())
     if required_products:
         selected_products = entry_data.get(CONF_SYSTEM_PRODUCTS, [])
         if isinstance(selected_products, str):

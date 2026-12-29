@@ -1943,7 +1943,7 @@ def _sc3_component_sensor(
         supported_version=1,
         poll_rate=1,
         raw_unsigned=raw_unsigned,
-        suggested_precision=precision,
+        suggested_precision=max(precision, 2 if multiplier == 0.01 else 0),
         required_products=required_products,
         required_product_groups=required_product_groups,
     )
@@ -2230,6 +2230,12 @@ def _sc3_raw_register_required_products(address: int) -> tuple[str, ...]:
         or 1792 <= address <= 1804
     ):
         return SOLVIS_SOLAR_PRODUCTS
+    if 3841 <= address <= 3844:
+        return SOLVIS_BURNER_PRODUCTS
+    if 3846 <= address <= 3849 or 3851 <= address <= 3854:
+        return SOLVIS_SOLAR_PRODUCTS
+    if 3856 <= address <= 3859:
+        return SOLVIS_HEATPUMP_PRODUCTS
     return ()
 
 

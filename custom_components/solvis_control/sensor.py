@@ -21,6 +21,7 @@ from .const import (
     CONF_SYSTEM_PRODUCTS,
     DATA_COORDINATOR,
     DERIVATIVE_SENSORS,
+    DEVICE_VERSION,
     DOMAIN,
     STORAGE_TYPE_CONFIG,
 )
@@ -34,7 +35,7 @@ _LOGGER = logging.getLogger(__name__)
 def _required_products_selected(entry: ConfigEntry, cfg: dict) -> bool:
     """Return whether the selected products support a derivative sensor."""
     required_products = cfg.get("required_products", ())
-    if not required_products:
+    if not required_products or entry.data.get(DEVICE_VERSION) in (2, "2"):
         return True
     selected_products = entry.data.get(CONF_SYSTEM_PRODUCTS, [])
     if isinstance(selected_products, str):

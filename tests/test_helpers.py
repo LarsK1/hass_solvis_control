@@ -656,6 +656,69 @@ async def test_migrate_entity_registry_preserves_raw_hkr_sensor_settings(hass, m
     assert migrated_entity.disabled_by == RegistryEntryDisabler.USER
 
 
+@pytest.mark.asyncio
+async def test_migrate_entity_registry_preserves_raw_component_sensor_settings(hass):
+    """Newly named component sensors keep settings from their former raw entities."""
+    config_entry = ConfigEntry(
+        version=3,
+        minor_version=0,
+        domain=DOMAIN,
+        title="Component migration",
+        data={},
+        source=SOURCE_IGNORE,
+        entry_id="component_entry",
+        unique_id="component_entry",
+        options={},
+        discovery_keys={},
+        subentries_data={},
+    )
+    await hass.config_entries.async_add(config_entry)
+
+    registers_by_name = {register.name: register for register in REGISTERS}
+    registers = [
+        registers_by_name[name]
+        for name in (
+            "solvis_mia_defrost_interval",
+            "solid_fuel_boiler_temperature_regulator_p",
+            "external_heat_request_analog_input",
+        )
+    ]
+    registry = er.async_get(hass)
+    old_entities = []
+    for register in registers:
+        old_raw_name = f"sc3_register_{register.address}"
+        old_raw_unique_id = helpers.generate_unique_id(
+            register.address,
+            register.supported_version,
+            old_raw_name,
+        )
+        entity = registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"component_entry_{old_raw_unique_id}",
+            config_entry=config_entry,
+            original_name=old_raw_name,
+        )
+        entity = registry.async_update_entity(
+            entity.entity_id,
+            name=f"Customized {register.name}",
+            disabled_by=RegistryEntryDisabler.USER,
+        )
+        old_entities.append((entity.entity_id, register))
+
+    helpers.migrate_entity_registry(hass, config_entry)
+
+    for entity_id, register in old_entities:
+        migrated_entity = registry.async_get(entity_id)
+        expected_unique_id = (
+            "component_entry_"
+            f"{helpers.generate_unique_id(register.address, register.supported_version, register.name)}"
+        )
+        assert migrated_entity.unique_id == expected_unique_id
+        assert migrated_entity.name == f"Customized {register.name}"
+        assert migrated_entity.disabled_by == RegistryEntryDisabler.USER
+
+
 # # # Tests for generate_unique_id # # #
 
 
@@ -983,6 +1046,47 @@ def test_product_requirements_cover_existing_and_raw_component_registers():
     ) is False
 
 
+def test_sc2_registers_keep_legacy_behavior_without_product_selection():
+    registers = {register.name: register for register in REGISTERS}
+
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "2", CONF_OPTION_3: True}, registers["solar_energy"]
+    ) is False
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: 2}, registers["burner_modulation_o1"]
+    ) is False
+
+
+def test_sc3_raw_analog_output_registers_require_matching_products():
+    registers = {register.address: register for register in REGISTERS}
+    burner_products = ("solvis_gas_burner", "solvis_oil_burner")
+    heatpump_products = ("solvis_leo", "solvis_lea_pro", "solvis_mia", "solvis_pia")
+
+    for address in range(3841, 3845):
+        assert registers[address].required_products == burner_products
+    for address in (*range(3846, 3850), *range(3851, 3855)):
+        assert registers[address].required_products == ("solvis_solar_thermal",)
+    for address in range(3856, 3860):
+        assert registers[address].required_products == heatpump_products
+
+    assert helpers.should_skip_register(
+        {
+            DEVICE_VERSION: "1",
+            CONF_UNKNOWN_SENSORS: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_mia"],
+        },
+        registers[3846],
+    ) is True
+    assert helpers.should_skip_register(
+        {
+            DEVICE_VERSION: "1",
+            CONF_UNKNOWN_SENSORS: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_solar_thermal"],
+        },
+        registers[3846],
+    ) is False
+
+
 def test_all_component_register_families_have_product_requirements():
     product_specific_prefixes = (
         "solvis_lea_",
@@ -1011,6 +1115,12 @@ def test_all_component_register_families_have_product_requirements():
     ]
 
     assert missing_requirements == []
+
+
+def test_sc3_coefficient_registers_preserve_two_decimal_precision():
+    registers_by_address = {register.address: register for register in REGISTERS}
+    for address in (846, 848, 870, 872, 957, 959, 960, 962, 963, 965):
+        assert registers_by_address[address].suggested_precision >= 2
 
 
 def test_unknown_sc3_registers_are_opt_in_and_keep_product_filters():
