@@ -1,6 +1,6 @@
 """Module to integrate solvis heaters to.
 
-Version: v2.1.3 # x-release-please-version
+Version: v3.0.0-beta # x-release-please-version
 """
 
 import json

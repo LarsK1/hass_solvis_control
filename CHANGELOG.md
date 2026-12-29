@@ -1,5 +1,30 @@
 # Changelog
 
+## [3.0.0-beta](https://github.com/LarsK1/hass_solvis_control/compare/v2.2.0...v3.0.0-beta) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* Modernize Solvis Control from HA 26.12 ([#406](https://github.com/LarsK1/hass_solvis_control/issues/406))
+
+### Features
+
+* add SC3 heating circuit diagnostic sensors ([71c7156](https://github.com/LarsK1/hass_solvis_control/commit/71c71566e1035f583a35084a82e74380a9680598))
+* add SC3 heating circuit diagnostic sensors ([33b2217](https://github.com/LarsK1/hass_solvis_control/commit/33b2217a978dac385daed8c0eb12a9b10510d015))
+* add SC3 register and sensor support ([8e0a213](https://github.com/LarsK1/hass_solvis_control/commit/8e0a213e268e256391b73f6dba2a181feb65a020))
+* add SC3 system product selection ([b6ff272](https://github.com/LarsK1/hass_solvis_control/commit/b6ff27229122e9e0af04abeee5a46bf3c7bac4e1))
+* add SC3 system product selection ([#422](https://github.com/LarsK1/hass_solvis_control/issues/422)) ([af1ca59](https://github.com/LarsK1/hass_solvis_control/commit/af1ca59a4ce85554317dbf76261094ca7843873a))
+* add SC3 warm-water diagnostic sensors ([b93262d](https://github.com/LarsK1/hass_solvis_control/commit/b93262db75aaa7ebf317b506725bb932135adad0))
+* added new registers for HKR1-3 ([#415](https://github.com/LarsK1/hass_solvis_control/issues/415)) ([6f2f053](https://github.com/LarsK1/hass_solvis_control/commit/6f2f053cc69bf98b49775a03a47f6bec4bb01e02))
+* Modernize Solvis Control from HA 26.12 ([#406](https://github.com/LarsK1/hass_solvis_control/issues/406)) ([0216c73](https://github.com/LarsK1/hass_solvis_control/commit/0216c73fd06cd3e18eebe058a817224e8bd156fd))
+
+
+### Bug Fixes
+
+* added_device class to sensors ([2361b5f](https://github.com/LarsK1/hass_solvis_control/commit/2361b5fffbd3ece940486ac0be477c6fd905b0a2))
+* correct SC3 solar pump register mapping ([412bf18](https://github.com/LarsK1/hass_solvis_control/commit/412bf18db3cb7a80c2ac32c006d91fee10629ff2))
+* preserve system product component settings ([6948b4a](https://github.com/LarsK1/hass_solvis_control/commit/6948b4adb683ee4fbccb0839ed95f9aed4133ede))
+
 ## [2.2.0](https://github.com/LarsK1/hass_solvis_control/compare/v2.1.3...v2.2.0) (2026-12-27)
 
 

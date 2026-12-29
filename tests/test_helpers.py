@@ -1,6 +1,6 @@
 """Tests for Solvis Control Helpers.
 
-Version: v2.1.0 # x-release-please-version
+Version: v3.0.0-beta # x-release-please-version
 """
 
 import asyncio

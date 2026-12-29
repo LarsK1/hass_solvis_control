@@ -1,6 +1,6 @@
 """Helper file for various config modules.
 
-Version: v2.1.3 # x-release-please-version
+Version: v3.0.0-beta # x-release-please-version
 """
 
 from decimal import Decimal

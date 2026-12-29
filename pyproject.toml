@@ -1,6 +1,6 @@
 [project]
 name = "hass-solvis-control"
-version = "3.0.0"
+version = "3.0.0-beta"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.14.2"
