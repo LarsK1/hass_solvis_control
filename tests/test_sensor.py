@@ -11,6 +11,7 @@ from custom_components.solvis_control.const import (
     CONF_BURNER_POWER_THERMAL_MAX,
     CONF_HOST,
     CONF_OPTION_13,
+    CONF_SYSTEM_PRODUCTS,
     DATA_COORDINATOR,
     DOMAIN,
     STORAGE_TYPE_CONFIG,
@@ -20,10 +21,24 @@ from custom_components.solvis_control.coordinator import SolvisModbusCoordinator
 from custom_components.solvis_control.sensor import (
     SolvisDerivativeSensor,
     SolvisSensor,
+    _required_products_selected,
     async_setup_entry,
 )
 from homeassistant.components.sensor import SensorStateClass
 from homeassistant.helpers.device_registry import DeviceInfo
+
+
+def test_derived_burner_sensor_requires_a_selected_burner():
+    entry = MagicMock(data={CONF_SYSTEM_PRODUCTS: ["solvis_mia"]})
+
+    assert _required_products_selected(
+        entry, {"required_products": ("solvis_gas_burner", "solvis_oil_burner")}
+    ) is False
+
+    entry.data[CONF_SYSTEM_PRODUCTS].append("solvis_gas_burner")
+    assert _required_products_selected(
+        entry, {"required_products": ("solvis_gas_burner", "solvis_oil_burner")}
+    ) is True
 
 
 def test_sensor_initialization(mock_solvis_sensor):
@@ -188,6 +203,7 @@ async def test_async_setup_entry_existing_entities_handling_sensor(hass, mock_co
 async def test_async_setup_entry_adds_burner_power_thermal_when_configured(hass, mock_config_entry):
     mock_config_entry.data[CONF_OPTION_13] = next(iter(STORAGE_TYPE_CONFIG.keys()))
     mock_config_entry.data[CONF_BURNER_POWER_THERMAL_MAX] = 18.0
+    mock_config_entry.data[CONF_SYSTEM_PRODUCTS] = ["solvis_gas_burner"]
     coordinator = AsyncMock()
     coordinator.supported_version = None
     coordinator.async_add_listener = lambda _callback: None

@@ -389,6 +389,7 @@ def should_skip_register(entry_data: dict, register) -> bool:
     Returns True, if the register should be skipped, else False.
     """
     required_products = getattr(register, "required_products", ())
+    required_product_groups = getattr(register, "required_product_groups", ())
     if required_products:
         selected_products = entry_data.get(CONF_SYSTEM_PRODUCTS, [])
         if isinstance(selected_products, str):
@@ -402,6 +403,23 @@ def should_skip_register(entry_data: dict, register) -> bool:
                 required_products,
             )
             return True
+    else:
+        selected_products = entry_data.get(CONF_SYSTEM_PRODUCTS, [])
+        if isinstance(selected_products, str):
+            selected_products = [selected_products]
+        selected_products = selected_products or []
+
+    if required_product_groups and not all(
+        any(product in selected_products for product in group)
+        for group in required_product_groups
+    ):
+        _LOGGER.debug(
+            "[%s | %s] Skipping register because not all required product groups are selected: %s",
+            register.name,
+            register.address,
+            required_product_groups,
+        )
+        return True
 
     # check config-options
     if isinstance(register.conf_option, tuple):  # tuple

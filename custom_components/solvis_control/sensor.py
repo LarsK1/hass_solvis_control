@@ -18,6 +18,7 @@ from .const import (
     CONF_HOST,
     CONF_NAME,
     CONF_OPTION_13,
+    CONF_SYSTEM_PRODUCTS,
     DATA_COORDINATOR,
     DERIVATIVE_SENSORS,
     DOMAIN,
@@ -28,6 +29,17 @@ from .entity import SolvisEntity
 from .utils.helpers import async_setup_solvis_entities, generate_device_info
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _required_products_selected(entry: ConfigEntry, cfg: dict) -> bool:
+    """Return whether the selected products support a derivative sensor."""
+    required_products = cfg.get("required_products", ())
+    if not required_products:
+        return True
+    selected_products = entry.data.get(CONF_SYSTEM_PRODUCTS, [])
+    if isinstance(selected_products, str):
+        selected_products = [selected_products]
+    return any(product in (selected_products or []) for product in required_products)
 
 
 class SolvisDerivativeSensor(SolvisEntity, SensorEntity):
@@ -159,7 +171,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     if storage_type is not None:
         for key, cfg in DERIVATIVE_SENSORS.items():
             required_config_key = cfg.get("required_config_key")
-            if required_config_key and entry.data.get(required_config_key) is None:
+            if (required_config_key and entry.data.get(required_config_key) is None) or not _required_products_selected(
+                entry, cfg
+            ):
                 continue
             active_derivative_ids.add(f"{entry.entry_id}_{key}")
 
@@ -194,7 +208,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     sdc_instances: list[SolvisDerivativeSensor] = []
     for key, cfg in DERIVATIVE_SENSORS.items():
         required_config_key = cfg.get("required_config_key")
-        if required_config_key and entry.data.get(required_config_key) is None:
+        if (required_config_key and entry.data.get(required_config_key) is None) or not _required_products_selected(
+            entry, cfg
+        ):
             continue
         sdc_instances.append(
             SolvisDerivativeSensor(
