@@ -17,6 +17,7 @@ from custom_components.solvis_control.config_flow import (
     get_solvis_devices,
     get_solvis_devices_options,
     get_solvis_hkr_names,
+    get_solvis_modules,
     get_solvis_roomtempsensors,
     get_storage_type_options,
     get_storage_type_schema,
@@ -45,6 +46,7 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_13,
     CONF_PORT,
     CONF_SYSTEM_PRODUCTS,
+    CONF_UNKNOWN_SENSORS,
     DATA_COORDINATOR,
     DEVICE_VERSION,
     DOMAIN,
@@ -87,6 +89,7 @@ async def create_test_config_entry(hass) -> ConfigEntry:
         CONF_OPTION_10: False,
         CONF_OPTION_11: False,
         CONF_OPTION_12: False,
+        CONF_UNKNOWN_SENSORS: False,
         "VERSIONSC": "1.23.45",
         "VERSIONNBG": "5.67.89",
         CONF_OPTION_13: list(STORAGE_TYPE_CONFIG.keys())[0],
@@ -172,6 +175,7 @@ async def test_config_flow_full(hass, mock_get_mac, mock_modbus) -> None:
         CONF_OPTION_4: True,
         CONF_OPTION_5: False,
         CONF_OPTION_8: True,
+        CONF_UNKNOWN_SENSORS: False,
     }
     result = await hass.config_entries.flow.async_configure(result["flow_id"], feature_input)
 
@@ -231,6 +235,12 @@ async def test_config_flow_full(hass, mock_get_mac, mock_modbus) -> None:
         CONF_OPTION_12: False,
     }
     assert result["data"] == expected_data
+
+
+def test_unknown_sensor_option_defaults_off_and_preserves_choice():
+    assert get_solvis_modules({})({})[CONF_UNKNOWN_SENSORS] is False
+    assert get_solvis_modules({CONF_UNKNOWN_SENSORS: True})({})[CONF_UNKNOWN_SENSORS] is True
+    assert CONF_UNKNOWN_SENSORS not in get_solvis_modules({DEVICE_VERSION: "2"})({})
 
 
 @pytest.mark.asyncio
@@ -826,7 +836,8 @@ def test_get_solvis_roomtempsensors(input_data, expected_output):
         ),
     ],
 )
-async def test_options_flow_full(hass, mock_get_mac, mock_modbus, conf_option_1, conf_option_2, roomtemp_input, expected_roomtemp_options) -> None:
+@pytest.mark.parametrize("unknown_sensors", [False, True])
+async def test_options_flow_full(hass, mock_get_mac, mock_modbus, conf_option_1, conf_option_2, roomtemp_input, expected_roomtemp_options, unknown_sensors) -> None:
     # Create test config entry
     config_entry = await create_test_config_entry(hass)
 
@@ -865,6 +876,7 @@ async def test_options_flow_full(hass, mock_get_mac, mock_modbus, conf_option_1,
         CONF_OPTION_4: False,
         CONF_OPTION_5: False,
         CONF_OPTION_8: True,
+        CONF_UNKNOWN_SENSORS: unknown_sensors,
     }
     result = await hass.config_entries.options.async_configure(flow_id, feature_input)
     assert result["type"] == FlowResultType.FORM

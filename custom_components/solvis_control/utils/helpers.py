@@ -29,6 +29,7 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_11,
     CONF_OPTION_12,
     CONF_OPTION_13,
+    CONF_UNKNOWN_SENSORS,
     CONF_SYSTEM_PRODUCTS,
     DATA_COORDINATOR,
     DERIVATIVE_SENSORS,
@@ -388,6 +389,8 @@ def should_skip_register(entry_data: dict, register) -> bool:
     """Determine whether a register should be skipped based on products, config options, and version.
     Returns True, if the register should be skipped, else False.
     """
+    if register.name.startswith("sc3_register_") and not entry_data.get(CONF_UNKNOWN_SENSORS, False):
+        return True
     required_products = getattr(register, "required_products", ())
     required_product_groups = getattr(register, "required_product_groups", ())
     if required_products:
@@ -489,7 +492,11 @@ async def async_setup_solvis_entities(
             "device_info": device_info,
             "host": host,
             "name": register.name,
-            "enabled_by_default": register.enabled_by_default,
+            "enabled_by_default": register.enabled_by_default
+            or (
+                register.name.startswith("sc3_register_")
+                and entry.data.get(CONF_UNKNOWN_SENSORS, False)
+            ),
             "modbus_address": register.address,
             "data_processing": register.data_processing,
             "poll_rate": register.poll_rate,

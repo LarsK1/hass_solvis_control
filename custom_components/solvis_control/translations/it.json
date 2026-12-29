@@ -47,7 +47,8 @@
 					"heat_meter": "contabilizzatore del calore",
 					"room_temperature_sensor": "sonda temperatura ambiente (lettura)",
 					"write_room_temperature_sensor": "sonda temperatura ambiente (scrittura)",
-					"pv2heat": "riscaldatore PV2"
+					"pv2heat": "riscaldatore PV2",
+					"unknown_sensors": "Sensori sconosciuti (SC3)"
 				},
 				"data_description": {
 					"hkr2": "Rilevato automaticamente. Può essere (disattivato) manualmente",
@@ -55,7 +56,8 @@
 					"solar collector": "Collettori solari SolvisCala Eco, SolvisCala, SolvisFera, SolvisLuna",
 					"heat pump": "Pompe di calore SolvisLea, SolvisLea Pro, SolvisPia, SolvisMia",
 					"heat_meter": "centralina di registrazione della quantità di calore WME-HKS-BEN, WME-WM",
-					"pv2heat": "riscaldatore PV2 SolvisTim e SolvisTom"
+					"pv2heat": "riscaldatore PV2 SolvisTim e SolvisTom",
+					"unknown_sensors": "Rende disponibili e attiva i registri grezzi SC3 non assegnati come sensori diagnostici. Aumenta notevolmente le interrogazioni Modbus lente."
 				}
 			},
 			"roomtempsensors":{
@@ -156,7 +158,8 @@
 					"heat_meter": "contabilizzatore del calore",
 					"room_temperature_sensor": "controllo temperatura ambiente (lettura)",
 					"write_room_temperature_sensor": "controllo temperatura ambiente (scrittura)",
-					"pv2heat": "riscaldatore PV2"
+					"pv2heat": "riscaldatore PV2",
+					"unknown_sensors": "Sensori sconosciuti (SC3)"
 				},
 				"data_description": {
 					"hkr2": "Rilevato automaticamente. Può essere (disattivato) manualmente",
@@ -166,7 +169,8 @@
 					"heat_meter": "centralina di registrazione della quantità di calore WME-HKS-BEN, WME-WM",
 					"room_temperature_sensor": "Selezionare se il valore dei sensori della temperatura ambiente deve essere solo letto (predefinito)",
 					"write_room_temperature_sensor": "Selezionare se il valore dei sensori della temperatura ambiente deve essere scritto.",
-					"pv2heat": "riscaldatore PV2 SolvisTim e SolvisTom"
+					"pv2heat": "riscaldatore PV2 SolvisTim e SolvisTom",
+					"unknown_sensors": "Rende disponibili e attiva i registri grezzi SC3 non assegnati come sensori diagnostici. Aumenta notevolmente le interrogazioni Modbus lente."
 				}
 			},
 			"roomtempsensors":{

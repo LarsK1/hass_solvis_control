@@ -18,7 +18,10 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_3,
     CONF_OPTION_4,
     CONF_OPTION_8,
+    CONF_HOST,
+    CONF_NAME,
     CONF_SYSTEM_PRODUCTS,
+    CONF_UNKNOWN_SENSORS,
     DATA_COORDINATOR,
     DEVICE_VERSION,
     DOMAIN,
@@ -955,15 +958,27 @@ def test_product_requirements_cover_existing_and_raw_component_registers():
         registers["heatpump_hybrid_heating_bivalence_temp"],
     ) is False
     assert helpers.should_skip_register(
-        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: ["solvis_lino"]},
+        {
+            DEVICE_VERSION: "1",
+            CONF_UNKNOWN_SENSORS: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_lino"],
+        },
         registers["sc3_register_1032"],
     ) is False
     assert helpers.should_skip_register(
-        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: ["solvis_mia"]},
+        {
+            DEVICE_VERSION: "1",
+            CONF_UNKNOWN_SENSORS: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_mia"],
+        },
         registers["sc3_register_1032"],
     ) is True
     assert helpers.should_skip_register(
-        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: ["solvis_gas_burner"]},
+        {
+            DEVICE_VERSION: "1",
+            CONF_UNKNOWN_SENSORS: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_gas_burner"],
+        },
         registers["sc3_register_768"],
     ) is False
 
@@ -996,6 +1011,26 @@ def test_all_component_register_families_have_product_requirements():
     ]
 
     assert missing_requirements == []
+
+
+def test_unknown_sc3_registers_are_opt_in_and_keep_product_filters():
+    raw_registers = [
+        register for register in REGISTERS if register.name.startswith("sc3_register_")
+    ]
+    unassociated_register = next(
+        register for register in raw_registers if not register.required_products
+    )
+    product_register = next(
+        register for register in raw_registers if register.required_products
+    )
+
+    assert helpers.should_skip_register({DEVICE_VERSION: "1"}, unassociated_register) is True
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_UNKNOWN_SENSORS: True}, unassociated_register
+    ) is False
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_UNKNOWN_SENSORS: True}, product_register
+    ) is True
 
 
 def test_sc3_solar_and_vacation_numbers_are_supported():
@@ -1500,3 +1535,49 @@ async def test_async_setup_solvis_entities_sensor(monkeypatch):
     assert sensor.state_class == "measurement"
     assert sensor.entity_category == EntityCategory.DIAGNOSTIC
     assert sensor.suggested_display_precision == 1
+
+
+@pytest.mark.asyncio
+async def test_async_setup_solvis_entities_enables_opted_in_unknown_sensor(monkeypatch):
+    raw_register = DummyRegister("sc3_register_500", 500, 0, 1, poll_rate=1, poll_time=0)
+    raw_register.input_type = 0
+    raw_register.enabled_by_default = False
+    raw_register.unit = None
+    raw_register.device_class = None
+    raw_register.state_class = None
+    raw_register.entity_category = "diagnostic"
+    raw_register.suggested_precision = 0
+    raw_register.data_processing = 0
+    raw_register.options = None
+    monkeypatch.setattr(helpers, "REGISTERS", [raw_register])
+
+    dummy_entry = DummyConfigEntry({
+        DEVICE_VERSION: 1,
+        CONF_HOST: "127.0.0.1",
+        CONF_NAME: "TestDevice",
+        CONF_UNKNOWN_SENSORS: True,
+    })
+    dummy_entry.entry_id = "test_entry"
+
+    class DummyHass:
+        def __init__(self):
+            self.data = {DOMAIN: {dummy_entry.entry_id: {DATA_COORDINATOR: object()}}}
+            self.config = type("DummyConfig", (), {"config_dir": "."})()
+            self.bus = object()
+
+    async def dummy_remove_old_entities(hass, entry_id, active_entity_ids, platform=None):
+        return
+
+    monkeypatch.setattr(helpers, "remove_old_entities", dummy_remove_old_entities)
+    created_entities = []
+
+    await helpers.async_setup_solvis_entities(
+        DummyHass(),
+        dummy_entry,
+        created_entities.extend,
+        entity_cls=SolvisSensor,
+        input_type=0,
+    )
+
+    assert len(created_entities) == 1
+    assert created_entities[0].entity_registry_enabled_default is True
