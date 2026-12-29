@@ -9,3 +9,4 @@ solvis_modbus
 .venv-junie/
 /.coverage
 /coverage.xml
+/junit.xml

@@ -6,6 +6,7 @@ Version: v2.1.0 # x-release-please-version
 import asyncio
 import json
 from pathlib import Path
+import re
 from unittest.mock import AsyncMock, MagicMock, call
 
 from modbus_connection import ModbusConnectionError, ModbusError, ModbusTcpParams
@@ -14,12 +15,16 @@ import pytest
 from custom_components.solvis_control.const import (
     CONF_OPTION_1,
     CONF_OPTION_2,
+    CONF_OPTION_4,
     CONF_SYSTEM_PRODUCTS,
     DATA_COORDINATOR,
     DEVICE_VERSION,
     DOMAIN,
     MANUFACTURER,
     REGISTERS,
+    _SC3_BURNER_SENSOR_FIELDS,
+    _SC3_HEATPUMP_SENSOR_FIELDS,
+    _SC3_SOLID_FUEL_SENSOR_FIELDS,
 )
 from custom_components.solvis_control.sensor import SolvisSensor
 from custom_components.solvis_control.utils import helpers
@@ -804,6 +809,86 @@ def test_should_skip_register_sc3_for_sc2():
     assert helpers.should_skip_register(entry_data, reg) is True
 
 
+def test_should_skip_product_specific_registers_without_matching_product():
+    registers = {register.name: register for register in REGISTERS}
+    mia_sensor = registers["solvis_mia_defrost_interval"]
+    lino_sensor = registers["lino_charging_pump_regulation_time"]
+    mia_meter = registers["warm_water_mia_meter_pulses_per_liter"]
+    lino_mode = registers["warm_water_lino3_setpoint_mode"]
+    burner_warm_water = registers["warm_water_reheat_burner_output"]
+    heatpump_warm_water = registers["warm_water_reheat_heatpump_output_percent"]
+
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_OPTION_4: True}, mia_sensor
+    ) is True
+    assert helpers.should_skip_register(
+        {
+            DEVICE_VERSION: "1",
+            CONF_OPTION_4: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_lea_pro"],
+        },
+        mia_sensor,
+    ) is True
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: ["solvis_max"]},
+        lino_sensor,
+    ) is True
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: None}, mia_meter
+    ) is True
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: ["solvis_max"]}, lino_mode
+    ) is True
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1"}, burner_warm_water
+    ) is True
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1"}, heatpump_warm_water
+    ) is True
+
+
+def test_should_load_product_specific_registers_for_matching_product():
+    registers = {register.name: register for register in REGISTERS}
+    mia_sensor = registers["solvis_mia_defrost_interval"]
+    lino_sensor = registers["lino_charging_pump_regulation_time"]
+
+    assert helpers.should_skip_register(
+        {
+            DEVICE_VERSION: "1",
+            CONF_OPTION_4: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_mia"],
+        },
+        mia_sensor,
+    ) is False
+    assert helpers.should_skip_register(
+        {
+            DEVICE_VERSION: "1",
+            CONF_OPTION_4: True,
+            CONF_SYSTEM_PRODUCTS: "solvis_mia",
+        },
+        registers["warm_water_mia_meter_pulses_per_liter"],
+    ) is False
+    assert helpers.should_skip_register(
+        {
+            DEVICE_VERSION: "1",
+            CONF_SYSTEM_PRODUCTS: ["solvis_gas_burner"],
+        },
+        registers["warm_water_reheat_burner_output"],
+    ) is False
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_OPTION_4: True},
+        registers["warm_water_reheat_heatpump_output_percent"],
+    ) is False
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: ["solvis_lino"]},
+        lino_sensor,
+    ) is False
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: ["solvis_lino"]},
+        registers["warm_water_lino3_setpoint_mode"],
+    ) is False
+
+
 def test_sc3_solar_and_vacation_numbers_are_supported():
     """Check SC3-only writable options use the expected register metadata."""
     registers = {register.address: register for register in REGISTERS}
@@ -832,8 +917,8 @@ def test_sc3_raw_registers_are_available_and_disabled_by_default():
     ]
     addresses = {register.address for register in raw_registers}
 
-    assert len(raw_registers) == 608
-    assert len(addresses) == 608
+    assert len(raw_registers) == 462
+    assert len(addresses) == 462
     assert addresses.isdisjoint(
         register.address
         for register in REGISTERS
@@ -848,6 +933,100 @@ def test_sc3_raw_registers_are_available_and_disabled_by_default():
     assert all(
         register.register == (2 if register.address < 32768 else 1)
         for register in raw_registers
+    )
+
+
+def test_sc3_tagged_component_registers_are_named_disabled_and_documented():
+    """Check tagged SC3 component registers are unique, documented, and polled slowly."""
+    fields = (
+        *_SC3_HEATPUMP_SENSOR_FIELDS,
+        *_SC3_BURNER_SENSOR_FIELDS,
+        *_SC3_SOLID_FUEL_SENSOR_FIELDS,
+    )
+    expected_names = {field[0] for field in fields}
+    registers = [register for register in REGISTERS if register.name in expected_names]
+    addresses = {register.address for register in registers}
+
+    assert len(expected_names) == 147
+    assert {register.name for register in registers} == expected_names
+    assert len(registers) == len(addresses) == 147
+    assert all(register.input_type == 0 for register in registers)
+    assert all(register.enabled_by_default is False for register in registers)
+    assert all(register.supported_version == 1 for register in registers)
+    assert all(register.poll_rate == 1 for register in registers)
+    assert all(register.entity_category == "diagnostic" for register in registers)
+    assert all(
+        register.register == (2 if register.address < 32768 else 1)
+        for register in registers
+    )
+    assert addresses.isdisjoint({187, 890})
+
+    registers_by_address = {register.address: register for register in registers}
+    assert registers_by_address[1034].unit == "K"
+    assert registers_by_address[1034].multiplier == 0.01
+    assert registers_by_address[1037].unit == "°C"
+    assert registers_by_address[1041].unit == "°C"
+    assert registers_by_address[844].unit is None
+    assert registers_by_address[33042].unit == "mV"
+
+    registers_by_name = {register.name: register for register in registers}
+    all_registers_by_name = {register.name: register for register in REGISTERS}
+    assert all(
+        registers_by_name[name].required_products == ("solvis_mia",)
+        for name in expected_names
+        if name.startswith("solvis_mia_")
+    )
+    assert all(
+        registers_by_name[name].required_products == ("solvis_lea_pro",)
+        for name in expected_names
+        if name.startswith("solvis_lea_")
+    )
+    assert registers_by_name["burner_heating_buffer_start_delta"].required_products == (
+        "solvis_gas_burner",
+        "solvis_oil_burner",
+    )
+    assert registers_by_name["solid_fuel_boiler_minimum_temperature"].required_products == (
+        "solvis_lino",
+        "solvis_fireplace_pellet",
+        "solvis_gas_burner",
+        "solvis_oil_burner",
+    )
+    assert all_registers_by_name["warm_water_reheat_burner_output"].required_products == (
+        "solvis_gas_burner",
+        "solvis_oil_burner",
+    )
+    assert all_registers_by_name["warm_water_mia_meter_pulses_per_liter"].conf_option == 4
+    assert all_registers_by_name["warm_water_reheat_heatpump_output_percent"].conf_option == 4
+
+    supported_entities = Path("supported-entities.md").read_text(encoding="utf-8")
+    polling_groups = Path("polling-groups.md").read_text(encoding="utf-8")
+    assert all(name in supported_entities for name in expected_names)
+    documented_addresses = {
+        name: int(address)
+        for address, name in re.findall(
+            r"^\|\s*(\d+)\s*\|\s*`([^`]+)`\s*\|",
+            supported_entities,
+            re.MULTILINE,
+        )
+    }
+    assert {
+        register.name: register.address for register in registers
+    } == {name: documented_addresses[name] for name in expected_names}
+    missing_polling_names = expected_names - set(polling_groups.split())
+    assert not missing_polling_names
+
+    translation_path = (
+        Path("custom_components") / "solvis_control" / "translations"
+    )
+    translations = [
+        json.loads(path.read_text(encoding="utf-8"))["entity"]["sensor"]
+        for path in translation_path.glob("*.json")
+    ]
+    assert len(translations) == 4
+    assert all(
+        name in translation and translation[name].get("name")
+        for name in expected_names
+        for translation in translations
     )
 
 

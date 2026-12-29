@@ -385,9 +385,24 @@ def process_coordinator_data(coordinator_data: dict, response_key: str):
 
 
 def should_skip_register(entry_data: dict, register) -> bool:
-    """Determine whether a register should be skipped based on the config-options and the supported version.
+    """Determine whether a register should be skipped based on products, config options, and version.
     Returns True, if the register should be skipped, else False.
     """
+    required_products = getattr(register, "required_products", ())
+    if required_products:
+        selected_products = entry_data.get(CONF_SYSTEM_PRODUCTS, [])
+        if isinstance(selected_products, str):
+            selected_products = [selected_products]
+        selected_products = selected_products or []
+        if not any(product in selected_products for product in required_products):
+            _LOGGER.debug(
+                "[%s | %s] Skipping register because none of the required products are selected: %s",
+                register.name,
+                register.address,
+                required_products,
+            )
+            return True
+
     # check config-options
     if isinstance(register.conf_option, tuple):  # tuple
         if not all(entry_data.get(conf_options_map[option]) for option in register.conf_option):

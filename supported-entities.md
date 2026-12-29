@@ -456,7 +456,7 @@
 
 # SC-3 Rohregister
 
-Die folgenden 608 bislang nicht abgebildeten lesbaren Register aus der SC-3-Datenbank werden ab Version 3.0.0 als Diagnose-Sensoren bereitgestellt. Ihre Entity-IDs folgen dem Muster `sc3_register_<address>` und sind standardmäßig deaktiviert, um unnötige Modbus-Abfragen zu vermeiden. Die Werte werden als unskalierte 16-Bit-Rohwerte (0–65535) ausgegeben; da die Quelldatenbank manche Bedeutungen als unklar, eingeschränkt oder abweichend kennzeichnet, werden keine Einheiten oder inhaltlichen Umrechnungen angewendet. Solar-, Warmwasser- und HKR-Register sind stattdessen als benannte Entitäten weiter unten dokumentiert.
+Die folgenden 462 bislang nicht abgebildeten lesbaren Register aus der SC-3-Datenbank werden ab Version 3.0.0 als Diagnose-Sensoren bereitgestellt. Ihre Entity-IDs folgen dem Muster `sc3_register_<address>` und sind standardmäßig deaktiviert, um unnötige Modbus-Abfragen zu vermeiden. Die Werte werden als unskalierte 16-Bit-Rohwerte (0–65535) ausgegeben; da die Quelldatenbank manche Bedeutungen als unklar, eingeschränkt oder abweichend kennzeichnet, werden keine Einheiten oder inhaltlichen Umrechnungen angewendet. Weitere 147 Geräte-Register werden als benannte Diagnose-Sensoren geführt; bereits vorhandene Solar-, Warmwasser-, HKR- und Messwert-Entitäten werden nicht dupliziert.
 
 | Adressen                                      | Registergruppe (SC-3-Datenbank) | Entity-Muster             | Polling | Hinweis                         |
 | --------------------------------------------- | ------------------------------- | ------------------------- | ------- | ------------------------------- |
@@ -473,6 +473,166 @@ Die folgenden 608 bislang nicht abgebildeten lesbaren Register aus der SC-3-Date
 | 4352–4545                                     | Modbus / Smart Energy           | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
 | 33542, 33551, 33554–33556                     | Metering                        | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
 | 34560–34567                                   | Smart Energy                    | `sc3_register_<address>` | slow    | SC3-only, standardmäßig deaktiviert |
+
+Die angegebenen Intervalle kennzeichnen Quellgruppen; Adressen, die in der folgenden Tabelle benannt sind, erhalten keinen zusätzlichen `sc3_register_<address>`-Sensor. Die tatsächlich verbleibenden generischen Rohsensoren sind standardmäßig deaktiviert.
+
+# SC-3-Geräte-Register als benannte Sensoren
+
+Die folgenden bislang generischen, lesbaren Register mit den Tags „Wärmepumpe“, „Solvis Lea“, „Solo / Fremd & Festbrennstoffkessel“ und „Gas / Öl-Brenner“ werden ab Version 3.0.0 als SC3-only-Diagnosesensoren geführt. Sie sind standardmäßig deaktiviert und werden langsam abgefragt. Adressen, die bereits eine benannte Entität haben, bleiben dort abgebildet; nicht vorhandene Register und unklare Skalierungen werden nicht erfunden. Einheiten mit Faktor sind entsprechend umgerechnet; „Rohwert“ bezeichnet fehlende oder widersprüchliche Skalierung.
+
+Die Präfixe `solvis_lea_` und `solvis_mia_` kennzeichnen Wärmepumpenregister, die zusätzlich den Tags „Solvis Lea“ bzw. „Solvis Mia“ zugeordnet sind. `heatpump_` kennzeichnet weitere Wärmepumpenregister; `burner_` steht für Gas-/Öl-Brenner. Die `solid_fuel_boiler_*`-Register an 1034–1040 sind in der Quelldatenbank sowohl Gas-/Öl-Brennern als auch Festbrennstoffkesseln zugeordnet. `foreign_boiler_*`, `lino_*`, `lino_or_foreign_boiler_*` und `external_heat_request_*` sind dem Tag „Solo / Fremd & Festbrennstoffkessel“ zugeordnet.
+
+Die in den Trefferlisten aufgeführten Adressen 187 und 890 sind laut Datenbank nicht vorhanden und werden nicht abgefragt. Adresse 33042 wird gemäß aktivem Code in mV benannt; die offizielle Spezifikation nennt abweichend 0,1 V. Diese Diagnosewerte bleiben nur lesbar.
+
+| Adresse | Internal name | Einheit / Skalierung |
+| ------: | :------------ | :------------------- |
+| 6 | `sc3_seconds_logging_selection` | # |
+| 19 | `solvis_lea_modbus_rtu_address` | # |
+| 20 | `solvis_lea_modbus_parity` | # |
+| 21 | `solvis_lea_modbus_baud_rate` | # |
+| 26 | `solvis_lea_console_logging` | # |
+| 264 | `external_heat_request_temperature` | °C |
+| 265 | `external_heat_request_hysteresis` | K |
+| 278 | `burner_release_during_lockout` | # |
+| 769 | `burner_heating_buffer_start_delta` | K |
+| 770 | `burner_heating_buffer_stop_delta` | K |
+| 771 | `burner_heating_minimum_runtime` | s |
+| 779 | `burner_stage_2_start_delta` | K |
+| 780 | `burner_stage_2_stop_delta` | K |
+| 781 | `burner_modulation_minimum_temperature` | °C |
+| 782 | `burner_modulation_minimum_voltage` | 0,1 V |
+| 783 | `burner_modulation_maximum_temperature` | °C |
+| 784 | `burner_modulation_maximum_voltage` | 0,1 V |
+| 788 | `burner_flue_gas_length_compensation` | % |
+| 793 | `foreign_boiler_temperature_regulator_p` | 0,01 |
+| 794 | `foreign_boiler_temperature_regulator_i` | 0,001 |
+| 795 | `foreign_boiler_temperature_regulator_d` | 0,01 |
+| 796 | `foreign_boiler_storage_temperature_regulator_p` | 0,01 |
+| 797 | `foreign_boiler_storage_temperature_regulator_i` | 0,001 |
+| 798 | `foreign_boiler_storage_temperature_regulator_d` | 0,01 |
+| 801 | `burner_stage_2_enable` | # |
+| 802 | `burner_stage_2_delay` | s |
+| 803 | `burner_manual_off` | # |
+| 810 | `solvis_lea_hot_water_charging_pump_offset` | K |
+| 811 | `solvis_lea_charging_pump_afterrun` | s (ParamDB) |
+| 816 | `solvis_lea_max_return_temperature` | °C |
+| 817 | `solvis_lea_hot_water_support_after` | min |
+| 818 | `solvis_lea_heating_support_after` | min |
+| 826 | `solvis_lea_compressor_idle_time` | s |
+| 827 | `solvis_lea_minimum_heatpump_output` | kW |
+| 829 | `solvis_lea_hot_water_heatpump_output` | kW |
+| 830 | `solvis_lea_heatpump_frost_protection_temperature` | °C |
+| 831 | `solvis_lea_frost_protection_outdoor_temperature` | °C |
+| 832 | `solvis_lea_heating_charging_pump_offset` | K |
+| 833 | `lino_charging_pump_regulation_time` | s |
+| 834 | `solvis_lea_silent_mode` | # |
+| 840 | `solvis_lea_hot_water_buffer_start_delta` | K |
+| 841 | `solvis_lea_hot_water_buffer_stop_delta` | K |
+| 842 | `solvis_lea_heating_buffer_start_delta` | K |
+| 843 | `solvis_lea_heating_buffer_stop_delta` | K |
+| 844 | `solvis_lea_flags_raw` | # (Rohwert) |
+| 845 | `solvis_lea_silent_compressor_speed` | % |
+| 846 | `solvis_lea_heating_pump_regulator_p` | 0,01 |
+| 847 | `solvis_lea_heating_pump_regulator_i` | 0,001 |
+| 848 | `solvis_lea_heating_pump_regulator_d` | 0,01 |
+| 850 | `solvis_lea_charging_pump_flow_min` | 0,1 L/min |
+| 854 | `solvis_lea_charging_pump_flow_max` | 0,1 L/min |
+| 855 | `solvis_lea_heating_start_flow` | 0,1 L/min |
+| 856 | `solvis_lea_heating_flow_override_max` | 0,1 L/min |
+| 857 | `solvis_lea_heating_temperature_override_max` | 0,1 K |
+| 870 | `solvis_lea_heating_pump_controller_p` | 0,01 |
+| 871 | `solvis_lea_heating_pump_controller_i` | 0,001 |
+| 872 | `solvis_lea_heating_pump_controller_d` | 0,01 |
+| 876 | `solvis_lea_specific_power_offset` | 0,1 kW |
+| 877 | `solvis_lea_temperature_undercoverage` | 0,1 K |
+| 878 | `solvis_lea_electric_heating_efficiency` | 0,1 % |
+| 879 | `solvis_lea_electric_heater_power_1` | 0,1 kW |
+| 880 | `solvis_lea_electric_heater_power_2` | 0,1 kW |
+| 881 | `solvis_lea_electric_heater_power_1_eco` | 0,1 kW |
+| 882 | `solvis_lea_electric_heater_power_2_eco` | 0,1 kW |
+| 883 | `solvis_lea_8kw_bivalence_max_temperature` | °C |
+| 884 | `solvis_lea_11_14kw_bivalence_max_temperature` | °C |
+| 885 | `solvis_lea_heating_circuit_step_period_raw` | Rohwert (Einheit widersprüchlich) |
+| 886 | `solvis_lea_heating_circuit_flow_factor_raw` | Rohwert (Einheit unklar) |
+| 887 | `solvis_lea_heating_circuit_flow_change_per_step` | 0,1 L/min |
+| 888 | `solvis_lea_heating_target_offset_raw` | Rohwert (Einheit fehlt) |
+| 889 | `solvis_lea_type_backup_raw` | unsigned Rohwert |
+| 906 | `heatpump_cooling_hkr1_mixer_total_runtime` | s |
+| 907 | `heatpump_cooling_hkr1_mixer_cycle_time` | s |
+| 908 | `heatpump_cooling_hkr1_mixer_runtime_factor` | # |
+| 909 | `heatpump_cooling_charging_pump_flow_min` | 0,1 L/min |
+| 910 | `heatpump_cooling_charging_pump_flow_max` | 0,1 L/min |
+| 911 | `heatpump_cooling_charging_pump_pwm_min` | 0,1 L/min (Quelle nennt PWM) |
+| 912 | `heatpump_cooling_charging_pump_pwm_max` | 0,1 L/min (Quelle nennt PWM) |
+| 913 | `solvis_mia_defrost_interval` | min |
+| 914 | `solvis_mia_defrost_end_condensing_temperature` | 0,01 °C |
+| 915 | `solvis_mia_defrost_relative_delta_threshold` | 0,01 K |
+| 916 | `solvis_mia_defrost_absolute_delta_threshold` | 0,01 K |
+| 917 | `solvis_mia_max_compressor_speed_during_defrost` | rpm |
+| 918 | `solvis_mia_min_compressor_speed_during_defrost` | rpm |
+| 919 | `solvis_mia_evaporator_property_index_low_raw` | unsigned Rohwert |
+| 920 | `solvis_mia_evaporator_property_index_high_raw` | unsigned Rohwert |
+| 921 | `solvis_mia_temperature_threshold_for_standby` | 0,1 °C |
+| 922 | `solvis_mia_max_compressor_speed_heating_cooling` | rpm |
+| 923 | `solvis_mia_compressor_stop_delay_after_defrost` | s |
+| 924 | `solvis_mia_four_way_switching_speed` | rpm |
+| 925 | `solvis_mia_four_way_switching_delta_pressure` | 0,01 bar |
+| 926 | `solvis_mia_defrost_flow_rate` | 0,1 L/min |
+| 927 | `solvis_mia_defrost_slowdown_condensing_temperature` | 0,01 °C |
+| 928 | `solvis_mia_defrost_slowdown_speed` | rpm |
+| 929 | `solvis_mia_fan_silent_speed_heating_ziehl_abegg` | % |
+| 930 | `solvis_mia_fan_speed_1_heating_ziehl_abegg` | % |
+| 931 | `solvis_mia_fan_speed_2_slow_heating_ziehl_abegg` | % |
+| 932 | `solvis_mia_fan_speed_2_fast_heating_ziehl_abegg` | % |
+| 933 | `solvis_mia_fan_silent_speed_heating_weiguang` | % |
+| 934 | `solvis_mia_fan_speed_1_heating_weiguang` | % |
+| 935 | `solvis_mia_fan_speed_2_slow_heating_weiguang` | % |
+| 936 | `solvis_mia_fan_speed_2_fast_heating_weiguang` | % |
+| 937 | `solvis_mia_fan_oem` | # |
+| 938 | `solvis_mia_fan_silent_speed_cooling_ziehl_abegg` | % |
+| 939 | `solvis_mia_fan_speed_1_cooling_ziehl_abegg` | % |
+| 940 | `solvis_mia_fan_speed_2_slow_cooling_ziehl_abegg` | % |
+| 941 | `solvis_mia_fan_speed_2_fast_cooling_ziehl_abegg` | % |
+| 942 | `solvis_mia_fan_silent_speed_cooling_weiguang` | % |
+| 943 | `solvis_mia_fan_speed_1_cooling_weiguang` | % |
+| 944 | `solvis_mia_fan_speed_2_slow_cooling_weiguang` | % |
+| 945 | `solvis_mia_fan_speed_2_fast_cooling_weiguang` | % |
+| 947 | `solvis_mia_defrost_relay_lengthening` | min |
+| 948 | `heatpump_defrost_flow_source_fixed` | # |
+| 957 | `heatpump_regulation_spread_p` | 0,01 |
+| 958 | `heatpump_regulation_spread_i` | 0,001 |
+| 959 | `heatpump_regulation_spread_d` | 0,01 |
+| 960 | `heatpump_regulation_output_p` | 0,01 |
+| 961 | `heatpump_regulation_output_i` | 0,001 |
+| 962 | `heatpump_regulation_output_d` | 0,01 |
+| 963 | `heatpump_regulation_flow_p` | 0,01 |
+| 964 | `heatpump_regulation_flow_i` | 0,001 |
+| 965 | `heatpump_regulation_flow_d` | 0,01 |
+| 966 | `heatpump_expected_power_ramp_slope` | 0,1 kW/min |
+| 967 | `heatpump_setpoint_power_ramp_slope_raw` | Rohwert (Format cnv_10_0) |
+| 968 | `heatpump_heating_rod_power_ramp_slope_raw` | Rohwert (Format cnv_10_0) |
+| 969 | `heatpump_setpoint_flow_ramp_slope_raw` | Rohwert (Format cnv_10_0) |
+| 970 | `heatpump_hot_water_target_spread` | K |
+| 971 | `heatpump_heating_spread_offset_max` | K |
+| 972 | `heatpump_power_setpoint_filter_time` | s |
+| 973 | `heatpump_spread_ramp_slope_raw` | Rohwert (Format cnv_10_0) |
+| 974 | `heatpump_flow_temperature_sensor_correction` | 0,1 K |
+| 975 | `heatpump_return_temperature_sensor_correction` | 0,1 K |
+| 976 | `heatpump_heatloop_integration_factor` | W/(K·s) |
+| 977 | `heatpump_heatloop_max_power_change_rate` | W/s |
+| 1034 | `solid_fuel_boiler_temperature_regulator_p` | 0,01 K |
+| 1035 | `solid_fuel_boiler_temperature_regulator_i` | 0,001 |
+| 1036 | `solid_fuel_boiler_temperature_regulator_d` | 0,01 |
+| 1037 | `solid_fuel_boiler_minimum_temperature` | °C |
+| 1038 | `solid_fuel_boiler_hysteresis` | K |
+| 1039 | `solid_fuel_boiler_pump_start_delta` | K |
+| 1040 | `solid_fuel_boiler_pump_stop_delta` | K |
+| 1041 | `lino_or_foreign_boiler_minimum_temperature` | °C |
+| 1042 | `lino_or_foreign_boiler_hysteresis` | K |
+| 1043 | `lino_or_foreign_boiler_pump_start_delta` | K |
+| 1044 | `lino_or_foreign_boiler_pump_stop_delta` | K |
+| 33042 | `external_heat_request_analog_input` | mV (Code; Spezifikation nennt 0,1 V) |
+| 3633 | `heatpump_heating_rod_modbus_command` | # |
 
 # SC-3 Solarregister als benannte Sensoren
 

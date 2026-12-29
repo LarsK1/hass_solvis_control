@@ -10,7 +10,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import DOMAIN, SC3_TAGGED_SENSOR_NAMES
 from .utils.helpers import generate_unique_id, process_coordinator_data
 
 _LOGGER = logging.getLogger(__name__)
@@ -89,6 +89,10 @@ class SolvisEntity(CoordinatorEntity):
         translated_name = self._find_translation(key, translations_for_entity)
 
         if not translated_name:
+            if key in SC3_TAGGED_SENSOR_NAMES:
+                self._attr_name = key.replace("sc3_", "SC-3 ", 1).replace("_", " ").title()
+                self._attr_translation_key = None
+                return
             _LOGGER.debug(f"[{key}] No translation found, keeping _attr_name = None")
             return
         _LOGGER.debug(f"[{key}] Found translation: '{translated_name}'")
