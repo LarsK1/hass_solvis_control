@@ -47,7 +47,8 @@
 					"heat_meter": "Wärmemengenzähler",
 					"room_temperature_sensor": "Raumtemperatursensoren (lesen)",
 					"write_room_temperature_sensor": "Raumtemperatursensoren (schreiben)",
-					"pv2heat": "PV2Heat"
+					"pv2heat": "PV2Heat",
+					"unknown_sensors": "Unbekannte Sensoren (SC3)"
 				},
 				"data_description": {
 					"hkr2": "Automatisch erkannt. Kann manuell (de)aktiviert werden",
@@ -55,7 +56,8 @@
 					"solar collector": "Solarkollektoren SolvisCala Eco, SolvisCala, SolvisFera, SolvisLuna",
 					"heat pump": "Wärmepumpen SolvisLea, SolvisLea Pro, SolvisPia, SolvisMia",
 					"heat_meter": "Wärmemengen-Erfassungsset WME-HKS-BEN, WME-WM",
-					"pv2heat": "PV2Heat-Lösungen SolvisTim und SolvisTom"
+					"pv2heat": "PV2Heat-Lösungen SolvisTim und SolvisTom",
+					"unknown_sensors": "Stellt nicht zugeordnete SC3-Rohregister als aktivierte Diagnose-Sensoren bereit. Erhöht die Zahl langsamer Modbus-Abfragen deutlich."
 				}
 			},
 			"roomtempsensors":{
@@ -156,7 +158,8 @@
 					"heat_meter": "Wärmemengenzähler",
 					"room_temperature_sensor": "Raumtemperatursensoren (lesen)",
 					"write_room_temperature_sensor": "Raumtemperatursensoren (schreiben)",
-					"pv2heat": "PV2Heat"
+					"pv2heat": "PV2Heat",
+					"unknown_sensors": "Unbekannte Sensoren (SC3)"
 				},
 				"data_description": {
 					"hkr2": "Automatisch erkannt. Kann manuell (de)aktiviert werden",
@@ -166,7 +169,8 @@
 					"heat_meter": "Wärmemengen-Erfassungsset WME-HKS-BEN, WME-WM",
 					"room_temperature_sensor": "Auswählen, falls der Wert der Raumtemperatursensoren nur ausgelesen werden soll (Standard)",
 					"write_room_temperature_sensor": "Auswählen, falls der Wert der Raumtemperatursensoren geschrieben werden soll.",
-					"pv2heat": "PV2Heat-Lösungen SolvisTim und SolvisTom"
+					"pv2heat": "PV2Heat-Lösungen SolvisTim und SolvisTom",
+					"unknown_sensors": "Stellt nicht zugeordnete SC3-Rohregister als aktivierte Diagnose-Sensoren bereit. Erhöht die Zahl langsamer Modbus-Abfragen deutlich."
 				}
 			},
 			"roomtempsensors":{

@@ -18,15 +18,23 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_3,
     CONF_OPTION_4,
     CONF_OPTION_8,
+    CONF_HOST,
+    CONF_NAME,
     CONF_SYSTEM_PRODUCTS,
+    CONF_UNKNOWN_SENSORS,
     DATA_COORDINATOR,
     DEVICE_VERSION,
     DOMAIN,
     MANUFACTURER,
     REGISTERS,
+    SOLVIS_BURNER_PRODUCTS,
+    SOLVIS_HEATPUMP_PRODUCTS,
+    SOLVIS_SOLAR_PRODUCTS,
     _SC3_BURNER_SENSOR_FIELDS,
     _SC3_HEATPUMP_SENSOR_FIELDS,
     _SC3_SOLID_FUEL_SENSOR_FIELDS,
+    _sc3_component_required_product_groups,
+    _sc3_raw_register_required_products,
 )
 from custom_components.solvis_control.sensor import SolvisSensor
 from custom_components.solvis_control.utils import helpers
@@ -653,6 +661,153 @@ async def test_migrate_entity_registry_preserves_raw_hkr_sensor_settings(hass, m
     assert migrated_entity.disabled_by == RegistryEntryDisabler.USER
 
 
+@pytest.mark.asyncio
+async def test_migrate_entity_registry_preserves_raw_component_sensor_settings(hass):
+    """Newly named component sensors keep settings from their former raw entities."""
+    config_entry = ConfigEntry(
+        version=3,
+        minor_version=0,
+        domain=DOMAIN,
+        title="Component migration",
+        data={},
+        source=SOURCE_IGNORE,
+        entry_id="component_entry",
+        unique_id="component_entry",
+        options={},
+        discovery_keys={},
+        subentries_data={},
+    )
+    await hass.config_entries.async_add(config_entry)
+
+    registers_by_name = {register.name: register for register in REGISTERS}
+    registers = [
+        registers_by_name[name]
+        for name in (
+            "solvis_mia_defrost_interval",
+            "solid_fuel_boiler_temperature_regulator_p",
+            "external_heat_request_analog_input",
+        )
+    ]
+    registry = er.async_get(hass)
+    old_entities = []
+    for register in registers:
+        old_raw_name = f"sc3_register_{register.address}"
+        old_raw_unique_id = helpers.generate_unique_id(
+            register.address,
+            register.supported_version,
+            old_raw_name,
+        )
+        entity = registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"component_entry_{old_raw_unique_id}",
+            config_entry=config_entry,
+            original_name=old_raw_name,
+        )
+        entity = registry.async_update_entity(
+            entity.entity_id,
+            name=f"Customized {register.name}",
+            disabled_by=RegistryEntryDisabler.USER,
+        )
+        old_entities.append((entity.entity_id, register))
+
+    helpers.migrate_entity_registry(hass, config_entry)
+
+    for entity_id, register in old_entities:
+        migrated_entity = registry.async_get(entity_id)
+        expected_unique_id = (
+            "component_entry_"
+            f"{helpers.generate_unique_id(register.address, register.supported_version, register.name)}"
+        )
+        assert migrated_entity.unique_id == expected_unique_id
+        assert migrated_entity.name == f"Customized {register.name}"
+        assert migrated_entity.disabled_by == RegistryEntryDisabler.USER
+
+
+@pytest.mark.asyncio
+async def test_migrate_entity_registry_enables_opted_in_raw_sensors(hass):
+    """Opting in enables eligible raw sensors without overriding other disable reasons."""
+    config_entry = ConfigEntry(
+        version=3,
+        minor_version=0,
+        domain=DOMAIN,
+        title="Unknown sensors",
+        data={
+            DEVICE_VERSION: "1",
+            CONF_UNKNOWN_SENSORS: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_solar_thermal"],
+        },
+        source=SOURCE_IGNORE,
+        entry_id="unknown_sensors_entry",
+        unique_id="unknown_sensors_entry",
+        options={},
+        discovery_keys={},
+        subentries_data={},
+    )
+    await hass.config_entries.async_add(config_entry)
+
+    registers_by_address = {
+        register.address: register
+        for register in REGISTERS
+        if register.name.startswith("sc3_register_")
+    }
+    eligible_register = next(
+        register
+        for register in registers_by_address.values()
+        if register.required_products
+        and not helpers.should_skip_register(config_entry.data, register)
+    )
+    ineligible_register = registers_by_address[768]
+    user_disabled_register = next(
+        register
+        for register in registers_by_address.values()
+        if register.address != eligible_register.address
+        and not helpers.should_skip_register(config_entry.data, register)
+    )
+
+    registry = er.async_get(hass)
+    entities = {}
+    for register in (eligible_register, ineligible_register, user_disabled_register):
+        unique_id = helpers.generate_unique_id(
+            register.address,
+            register.supported_version,
+            register.name,
+        )
+        entity = registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"{config_entry.entry_id}_{unique_id}",
+            config_entry=config_entry,
+            original_name=register.name,
+        )
+        entities[register.address] = entity.entity_id
+
+    registry.async_update_entity(
+        entities[eligible_register.address],
+        disabled_by=RegistryEntryDisabler.INTEGRATION,
+    )
+    registry.async_update_entity(
+        entities[ineligible_register.address],
+        disabled_by=RegistryEntryDisabler.INTEGRATION,
+    )
+    registry.async_update_entity(
+        entities[user_disabled_register.address],
+        disabled_by=RegistryEntryDisabler.USER,
+    )
+
+    helpers.migrate_entity_registry(hass, config_entry)
+
+    assert registry.async_get(entities[eligible_register.address]).disabled_by is None
+    assert (
+        registry.async_get(entities[ineligible_register.address]).disabled_by
+        == RegistryEntryDisabler.INTEGRATION
+    )
+    assert (
+        registry.async_get(entities[user_disabled_register.address]).disabled_by
+        == RegistryEntryDisabler.USER
+    )
+
+
 # # # Tests for generate_unique_id # # #
 
 
@@ -955,16 +1110,91 @@ def test_product_requirements_cover_existing_and_raw_component_registers():
         registers["heatpump_hybrid_heating_bivalence_temp"],
     ) is False
     assert helpers.should_skip_register(
-        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: ["solvis_lino"]},
+        {
+            DEVICE_VERSION: "1",
+            CONF_UNKNOWN_SENSORS: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_lino"],
+        },
         registers["sc3_register_1032"],
     ) is False
     assert helpers.should_skip_register(
-        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: ["solvis_mia"]},
+        {
+            DEVICE_VERSION: "1",
+            CONF_UNKNOWN_SENSORS: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_mia"],
+        },
         registers["sc3_register_1032"],
     ) is True
     assert helpers.should_skip_register(
-        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: ["solvis_gas_burner"]},
+        {
+            DEVICE_VERSION: "1",
+            CONF_UNKNOWN_SENSORS: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_gas_burner"],
+        },
         registers["sc3_register_768"],
+    ) is False
+
+
+def test_sc2_registers_keep_legacy_behavior_without_product_selection():
+    registers = {register.name: register for register in REGISTERS}
+
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "2", CONF_OPTION_3: True}, registers["solar_energy"]
+    ) is False
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: 2}, registers["burner_modulation_o1"]
+    ) is False
+
+
+def test_register_product_requirement_helpers_cover_hybrid_and_solar():
+    assert _sc3_component_required_product_groups("heatpump_hybrid_heating_bivalence_temp") == (
+        SOLVIS_HEATPUMP_PRODUCTS,
+        SOLVIS_BURNER_PRODUCTS,
+    )
+    assert _sc3_raw_register_required_products(1280) == SOLVIS_SOLAR_PRODUCTS
+
+
+def test_register_without_product_requirements_accepts_single_product_string():
+    register = DummyRegister(
+        name="ordinary_register",
+        address=42,
+        conf_option=0,
+        supported_version=1,
+    )
+
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: "solvis_solar_thermal"},
+        register,
+    ) is False
+
+
+def test_sc3_raw_analog_output_registers_require_matching_products():
+    registers = {register.address: register for register in REGISTERS}
+    burner_products = ("solvis_gas_burner", "solvis_oil_burner")
+    heatpump_products = ("solvis_leo", "solvis_lea_pro", "solvis_mia", "solvis_pia")
+
+    for address in range(3841, 3845):
+        assert registers[address].required_products == burner_products
+    for address in (*range(3846, 3850), *range(3851, 3855)):
+        assert registers[address].required_products == ("solvis_solar_thermal",)
+    for address in range(3856, 3860):
+        assert registers[address].required_products == heatpump_products
+
+    assert helpers.should_skip_register(
+        {
+            DEVICE_VERSION: "1",
+            CONF_UNKNOWN_SENSORS: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_mia"],
+        },
+        registers[3846],
+    ) is True
+    assert helpers.should_skip_register(
+        {
+            DEVICE_VERSION: "1",
+            CONF_UNKNOWN_SENSORS: True,
+            CONF_SYSTEM_PRODUCTS: ["solvis_solar_thermal"],
+        },
+        registers[3846],
     ) is False
 
 
@@ -996,6 +1226,32 @@ def test_all_component_register_families_have_product_requirements():
     ]
 
     assert missing_requirements == []
+
+
+def test_sc3_coefficient_registers_preserve_two_decimal_precision():
+    registers_by_address = {register.address: register for register in REGISTERS}
+    for address in (846, 848, 870, 872, 957, 959, 960, 962, 963, 965):
+        assert registers_by_address[address].suggested_precision >= 2
+
+
+def test_unknown_sc3_registers_are_opt_in_and_keep_product_filters():
+    raw_registers = [
+        register for register in REGISTERS if register.name.startswith("sc3_register_")
+    ]
+    unassociated_register = next(
+        register for register in raw_registers if not register.required_products
+    )
+    product_register = next(
+        register for register in raw_registers if register.required_products
+    )
+
+    assert helpers.should_skip_register({DEVICE_VERSION: "1"}, unassociated_register) is True
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_UNKNOWN_SENSORS: True}, unassociated_register
+    ) is False
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_UNKNOWN_SENSORS: True}, product_register
+    ) is True
 
 
 def test_sc3_solar_and_vacation_numbers_are_supported():
@@ -1500,3 +1756,49 @@ async def test_async_setup_solvis_entities_sensor(monkeypatch):
     assert sensor.state_class == "measurement"
     assert sensor.entity_category == EntityCategory.DIAGNOSTIC
     assert sensor.suggested_display_precision == 1
+
+
+@pytest.mark.asyncio
+async def test_async_setup_solvis_entities_enables_opted_in_unknown_sensor(monkeypatch):
+    raw_register = DummyRegister("sc3_register_500", 500, 0, 1, poll_rate=1, poll_time=0)
+    raw_register.input_type = 0
+    raw_register.enabled_by_default = False
+    raw_register.unit = None
+    raw_register.device_class = None
+    raw_register.state_class = None
+    raw_register.entity_category = "diagnostic"
+    raw_register.suggested_precision = 0
+    raw_register.data_processing = 0
+    raw_register.options = None
+    monkeypatch.setattr(helpers, "REGISTERS", [raw_register])
+
+    dummy_entry = DummyConfigEntry({
+        DEVICE_VERSION: 1,
+        CONF_HOST: "127.0.0.1",
+        CONF_NAME: "TestDevice",
+        CONF_UNKNOWN_SENSORS: True,
+    })
+    dummy_entry.entry_id = "test_entry"
+
+    class DummyHass:
+        def __init__(self):
+            self.data = {DOMAIN: {dummy_entry.entry_id: {DATA_COORDINATOR: object()}}}
+            self.config = type("DummyConfig", (), {"config_dir": "."})()
+            self.bus = object()
+
+    async def dummy_remove_old_entities(hass, entry_id, active_entity_ids, platform=None):
+        return
+
+    monkeypatch.setattr(helpers, "remove_old_entities", dummy_remove_old_entities)
+    created_entities = []
+
+    await helpers.async_setup_solvis_entities(
+        DummyHass(),
+        dummy_entry,
+        created_entities.extend,
+        entity_cls=SolvisSensor,
+        input_type=0,
+    )
+
+    assert len(created_entities) == 1
+    assert created_entities[0].entity_registry_enabled_default is True

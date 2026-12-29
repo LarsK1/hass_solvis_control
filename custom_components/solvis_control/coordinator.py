@@ -33,6 +33,7 @@ from .const import (
     CONF_OPTION_10,
     CONF_OPTION_11,
     CONF_OPTION_12,
+    CONF_UNKNOWN_SENSORS,
     CONF_PORT,
     DEVICE_VERSION,
     DOMAIN,
@@ -177,7 +178,11 @@ class SolvisModbusCoordinator(DataUpdateCoordinator):
                 unique_id = f"{self.config_entry.entry_id}_{unique_id}"
             entity_entry = registered_entities.get(unique_id)
 
-            if not getattr(register, "enabled_by_default", True) and entity_entry is None:
+            enabled_by_default = getattr(register, "enabled_by_default", True) or (
+                register.name.startswith("sc3_register_")
+                and self.config_entry.data.get(CONF_UNKNOWN_SENSORS, False)
+            )
+            if not enabled_by_default and entity_entry is None:
                 _LOGGER.debug(
                     "[%s | %s] Skipping entity disabled by default",
                     register.name,

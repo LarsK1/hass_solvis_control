@@ -16,7 +16,7 @@ from modbus_connection import (
 )
 import pytest
 
-from custom_components.solvis_control.const import DEVICE_VERSION
+from custom_components.solvis_control.const import CONF_UNKNOWN_SENSORS, DEVICE_VERSION
 from custom_components.solvis_control.coordinator import (
     SolvisModbusCoordinator,
     _parse_version_parts,
@@ -68,6 +68,33 @@ async def test_async_update_data_success(dummy_coordinator, patch_registers):
     assert dummy_coordinator.modbus is dummy_coordinator.config_entry.runtime_data["modbus"]
     dummy_coordinator.modbus.read_input_registers.assert_awaited_once_with(address=100, count=1)
     dummy_coordinator.modbus.read_holding_registers.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_unknown_sensor_is_polled_only_when_config_option_is_enabled(
+    dummy_coordinator, monkeypatch
+):
+    register = DummyRegister(
+        name="sc3_register_500",
+        address=500,
+        conf_option=0,
+        supported_version=1,
+        poll_rate=0,
+        poll_time=0,
+    )
+    register.enabled_by_default = False
+    monkeypatch.setattr("custom_components.solvis_control.coordinator.REGISTERS", [register])
+
+    data = await dummy_coordinator._async_update_data()
+    assert register.name not in data
+    dummy_coordinator.modbus.read_input_registers.assert_not_awaited()
+
+    dummy_coordinator.config_entry.data[CONF_UNKNOWN_SENSORS] = True
+    register.poll_time = 0
+    data = await dummy_coordinator._async_update_data()
+
+    assert data[register.name] == 123
+    dummy_coordinator.modbus.read_input_registers.assert_awaited_once_with(address=500, count=1)
 
 
 @pytest.mark.asyncio

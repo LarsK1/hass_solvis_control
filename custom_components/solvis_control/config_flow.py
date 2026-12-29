@@ -38,6 +38,7 @@ from .const import (
     CONF_OPTION_13,
     CONF_PORT,
     CONF_SYSTEM_PRODUCTS,
+    CONF_UNKNOWN_SENSORS,
     DATA_COORDINATOR,
     DEVICE_VERSION,
     DOMAIN,
@@ -190,16 +191,27 @@ def get_solvis_devices_options(data: ConfigType) -> Schema:
 
 
 def get_solvis_modules(data: ConfigType) -> Schema:
-    return vol.Schema(
-        {
-            vol.Required(CONF_OPTION_1, default=data.get(CONF_OPTION_1, False)): bool,  # HKR 2
-            vol.Required(CONF_OPTION_2, default=data.get(CONF_OPTION_2, False)): bool,  # HKR 3
-            vol.Required(CONF_OPTION_3, default=data.get(CONF_OPTION_3, False)): bool,  # solar collectors
-            vol.Required(CONF_OPTION_4, default=data.get(CONF_OPTION_4, False)): bool,  # heat pump
-            vol.Required(CONF_OPTION_8, default=data.get(CONF_OPTION_8, False)): bool,  # PV2Heat
-            vol.Required(CONF_OPTION_5, default=data.get(CONF_OPTION_5, False)): bool,  # heat meter
-        }
-    )
+    schema_fields = {
+        vol.Required(CONF_OPTION_1, default=data.get(CONF_OPTION_1, False)): bool,  # HKR 2
+        vol.Required(CONF_OPTION_2, default=data.get(CONF_OPTION_2, False)): bool,  # HKR 3
+        vol.Required(CONF_OPTION_3, default=data.get(CONF_OPTION_3, False)): bool,  # solar collectors
+        vol.Required(CONF_OPTION_4, default=data.get(CONF_OPTION_4, False)): bool,  # heat pump
+        vol.Required(CONF_OPTION_8, default=data.get(CONF_OPTION_8, False)): bool,  # PV2Heat
+        vol.Required(CONF_OPTION_5, default=data.get(CONF_OPTION_5, False)): bool,  # heat meter
+    }
+    try:
+        device_version = int(data.get(DEVICE_VERSION, SolvisDeviceVersion.SC3))
+    except (TypeError, ValueError):
+        device_version = None
+    if device_version == SolvisDeviceVersion.SC3:
+        schema_fields[
+            vol.Required(
+                CONF_UNKNOWN_SENSORS,
+                default=data.get(CONF_UNKNOWN_SENSORS, False),
+            )
+        ] = bool
+
+    return vol.Schema(schema_fields)
 
 
 def get_solvis_roomtempsensors(data: ConfigType) -> Schema:

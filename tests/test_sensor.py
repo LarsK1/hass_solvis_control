@@ -13,6 +13,7 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_13,
     CONF_SYSTEM_PRODUCTS,
     DATA_COORDINATOR,
+    DEVICE_VERSION,
     DOMAIN,
     STORAGE_TYPE_CONFIG,
     ModbusFieldConfig,
@@ -36,6 +37,22 @@ def test_derived_burner_sensor_requires_a_selected_burner():
     ) is False
 
     entry.data[CONF_SYSTEM_PRODUCTS].append("solvis_gas_burner")
+    assert _required_products_selected(
+        entry, {"required_products": ("solvis_gas_burner", "solvis_oil_burner")}
+    ) is True
+
+
+def test_derived_burner_sensor_remains_available_for_sc2():
+    entry = MagicMock(data={DEVICE_VERSION: 2})
+
+    assert _required_products_selected(
+        entry, {"required_products": ("solvis_gas_burner", "solvis_oil_burner")}
+    ) is True
+
+
+def test_derived_burner_sensor_accepts_single_product_string():
+    entry = MagicMock(data={CONF_SYSTEM_PRODUCTS: "solvis_gas_burner"})
+
     assert _required_products_selected(
         entry, {"required_products": ("solvis_gas_burner", "solvis_oil_burner")}
     ) is True
@@ -200,10 +217,18 @@ async def test_async_setup_entry_existing_entities_handling_sensor(hass, mock_co
 
 
 @pytest.mark.asyncio
-async def test_async_setup_entry_adds_burner_power_thermal_when_configured(hass, mock_config_entry):
+@pytest.mark.parametrize(
+    ("device_version", "selected_products"),
+    [(1, ["solvis_gas_burner"]), (2, [])],
+)
+async def test_async_setup_entry_adds_burner_power_thermal_when_configured(
+    hass, mock_config_entry, device_version, selected_products
+):
     mock_config_entry.data[CONF_OPTION_13] = next(iter(STORAGE_TYPE_CONFIG.keys()))
     mock_config_entry.data[CONF_BURNER_POWER_THERMAL_MAX] = 18.0
-    mock_config_entry.data[CONF_SYSTEM_PRODUCTS] = ["solvis_gas_burner"]
+    mock_config_entry.data[DEVICE_VERSION] = device_version
+    if selected_products:
+        mock_config_entry.data[CONF_SYSTEM_PRODUCTS] = selected_products
     coordinator = AsyncMock()
     coordinator.supported_version = None
     coordinator.async_add_listener = lambda _callback: None

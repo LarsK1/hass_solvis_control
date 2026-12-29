@@ -47,7 +47,8 @@
 					"heat_meter": "Heat meter",
 					"room_temperature_sensor": "Room temperature sensors (read)",
 					"write_room_temperature_sensor": "Room temperature sensors (write)",
-					"pv2heat": "PV2Heat"
+					"pv2heat": "PV2Heat",
+					"unknown_sensors": "Unknown sensors (SC3)"
 				},
 				"data_description": {
 					"hkr2": "Automatically recognized. Can be (de)activated manually",
@@ -55,7 +56,8 @@
 					"solar collector": "Solar collectors SolvisCala Eco, SolvisCala, SolvisFera, SolvisLuna",
 					"heat pump": "Heat pumps SolvisLea, SolvisLea Pro, SolvisPia, SolvisMia",
 					"heat_meter": "Heat metering set WME-HKS-BEN, WME-WM",
-					"pv2heat": "PV2Heat solutions SolvisTim and SolvisTom"
+					"pv2heat": "PV2Heat solutions SolvisTim and SolvisTom",
+					"unknown_sensors": "Expose unassigned SC3 raw registers as enabled diagnostic sensors. This significantly increases slow Modbus polling."
 				}
 			},
 			"roomtempsensors":{
@@ -156,7 +158,8 @@
 					"heat_meter": "Heat meter",
 					"room_temperature_sensor": "Room temperature sensors (read)",
 					"write_room_temperature_sensor": "Room temperature sensors (write)",
-					"pv2heat": "PV2Heat"
+					"pv2heat": "PV2Heat",
+					"unknown_sensors": "Unknown sensors (SC3)"
 				},
 				"data_description": {
 					"hkr2": "Automatically recognized. Can be (de)activated manually",
@@ -166,7 +169,8 @@
 					"heat_meter": "Heat metering set WME-HKS-BEN, WME-WM",
 					"room_temperature_sensor": "Select if the value of the room temperature sensors should only be read out (default)",
 					"write_room_temperature_sensor": "Select if the value of the room temperature sensors is to be written.",
-					"pv2heat": "PV2Heat solutions SolvisTim and SolvisTom"
+					"pv2heat": "PV2Heat solutions SolvisTim and SolvisTom",
+					"unknown_sensors": "Expose unassigned SC3 raw registers as enabled diagnostic sensors. This significantly increases slow Modbus polling."
 				}
 			},
 			"roomtempsensors":{

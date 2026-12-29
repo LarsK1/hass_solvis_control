@@ -29,6 +29,7 @@ from custom_components.solvis_control.const import (
     CONF_OPTION_11,
     CONF_OPTION_12,
     CONF_OPTION_13,
+    CONF_UNKNOWN_SENSORS,
     CONF_SYSTEM_PRODUCTS,
     DATA_COORDINATOR,
     DERIVATIVE_SENSORS,
@@ -43,6 +44,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.entity_registry import RegistryEntryDisabler
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 _LOGGER = logging.getLogger(__name__)
@@ -248,7 +250,11 @@ def migrate_entity_registry(hass: HomeAssistant, config_entry: ConfigEntry) -> N
             register.name,
         )
         target_unique_id = f"{entry_prefix}{register_unique_id}"
-        if platform == "sensor" and register.name.startswith(("hkr1_", "hkr2_", "hkr3_")):
+        if (
+            platform == "sensor"
+            and register.supported_version == 1
+            and not register.name.startswith("sc3_register_")
+        ):
             old_raw_name = f"sc3_register_{register.address}"
             old_raw_unique_id = generate_unique_id(
                 register.address,
@@ -309,6 +315,26 @@ def migrate_entity_registry(hass: HomeAssistant, config_entry: ConfigEntry) -> N
             entity_entry.entity_id,
             new_unique_id=new_unique_id,
         )
+
+    if config_entry.data.get(CONF_UNKNOWN_SENSORS, False):
+        eligible_raw_sensor_ids = {
+            f"{entry_prefix}{generate_unique_id(register.address, register.supported_version, register.name)}"
+            for register in REGISTERS
+            if register.name.startswith("sc3_register_")
+            and not should_skip_register(config_entry.data, register)
+        }
+        for entity_entry in tuple(entity_registry.entities.values()):
+            if (
+                entity_entry.config_entry_id == config_entry.entry_id
+                and entity_entry.platform == DOMAIN
+                and entity_entry.domain == "sensor"
+                and entity_entry.unique_id in eligible_raw_sensor_ids
+                and entity_entry.disabled_by == RegistryEntryDisabler.INTEGRATION
+            ):
+                entity_registry.async_update_entity(
+                    entity_entry.entity_id,
+                    disabled_by=None,
+                )
 
 
 def generate_unique_id(modbus_address: int, supported_version: int, name: str) -> str:
@@ -388,8 +414,11 @@ def should_skip_register(entry_data: dict, register) -> bool:
     """Determine whether a register should be skipped based on products, config options, and version.
     Returns True, if the register should be skipped, else False.
     """
-    required_products = getattr(register, "required_products", ())
-    required_product_groups = getattr(register, "required_product_groups", ())
+    if register.name.startswith("sc3_register_") and not entry_data.get(CONF_UNKNOWN_SENSORS, False):
+        return True
+    is_sc2 = entry_data.get(DEVICE_VERSION) in (2, "2")
+    required_products = () if is_sc2 else getattr(register, "required_products", ())
+    required_product_groups = () if is_sc2 else getattr(register, "required_product_groups", ())
     if required_products:
         selected_products = entry_data.get(CONF_SYSTEM_PRODUCTS, [])
         if isinstance(selected_products, str):
@@ -489,7 +518,11 @@ async def async_setup_solvis_entities(
             "device_info": device_info,
             "host": host,
             "name": register.name,
-            "enabled_by_default": register.enabled_by_default,
+            "enabled_by_default": register.enabled_by_default
+            or (
+                register.name.startswith("sc3_register_")
+                and entry.data.get(CONF_UNKNOWN_SENSORS, False)
+            ),
             "modbus_address": register.address,
             "data_processing": register.data_processing,
             "poll_rate": register.poll_rate,

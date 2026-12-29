@@ -40,6 +40,7 @@ CONF_OPTION_10 = "hkr2_write_room_temperature_sensor"  # HKR2 room temperature s
 CONF_OPTION_11 = "hkr3_room_temperature_sensor"  # HKR3 room temperature sensor read
 CONF_OPTION_12 = "hkr3_write_room_temperature_sensor"  # HKR3 room temperature sensor write
 CONF_OPTION_13 = "storage_type"
+CONF_UNKNOWN_SENSORS = "unknown_sensors"
 CONF_BURNER_POWER_THERMAL_MAX = "burner_power_thermal_max"
 
 CONF_HKR1_NAME = "hkr1_name"
@@ -1942,7 +1943,7 @@ def _sc3_component_sensor(
         supported_version=1,
         poll_rate=1,
         raw_unsigned=raw_unsigned,
-        suggested_precision=precision,
+        suggested_precision=max(precision, 2 if multiplier == 0.01 else 0),
         required_products=required_products,
         required_product_groups=required_product_groups,
     )
@@ -2222,13 +2223,19 @@ def _sc3_raw_register_required_products(address: int) -> tuple[str, ...]:
     if 810 <= address <= 889 or 891 <= address <= 950 or 952 <= address <= 988:
         return SOLVIS_HEATPUMP_PRODUCTS
     if 1032 <= address <= 1044:
-        return SOLVIS_SOLID_FUEL_PRODUCTS
+        return (*SOLVIS_SOLID_FUEL_PRODUCTS, *SOLVIS_BURNER_PRODUCTS)
     if (
         1280 <= address <= 1310
         or 1536 <= address <= 1548
         or 1792 <= address <= 1804
     ):
         return SOLVIS_SOLAR_PRODUCTS
+    if 3841 <= address <= 3844:
+        return SOLVIS_BURNER_PRODUCTS
+    if 3846 <= address <= 3849 or 3851 <= address <= 3854:
+        return SOLVIS_SOLAR_PRODUCTS
+    if 3856 <= address <= 3859:
+        return SOLVIS_HEATPUMP_PRODUCTS
     return ()
 
 

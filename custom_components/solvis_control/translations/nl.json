@@ -47,7 +47,8 @@
 					"heat_meter": "Warmtemengregelaar",
 					"room_temperature_sensor": "Ruimtetemperatuur sensoren (lezen)",
 					"write_room_temperature_sensor": "Ruimtetemperatuur sensoren (schrijven)",
-					"pv2heat": "PV2Heat"
+					"pv2heat": "PV2Heat",
+					"unknown_sensors": "Onbekende sensoren (SC3)"
 				},
 				"data_description": {
 					"hkr2": "Automatisch herkend. Kan handmatig (de)geactiveerd worden.",
@@ -55,7 +56,8 @@
 					"solar collector": "Zonnecollectoren SolvisCala Eco, SolvisCala, SolvisFera, SolvisLuna",
 					"heat pump": "Warmtepompen SolvisLea, SolvisLea Pro, SolvisPia, SolvisMia",
 					"heat_meter": "Warmtemeterregistratieset WME-HKS-BEN, WME-WM",
-					"pv2heat": "PV2Heat-oplossingen SolvisTim en SolvisTom"
+					"pv2heat": "PV2Heat-oplossingen SolvisTim en SolvisTom",
+					"unknown_sensors": "Maakt niet-toegewezen SC3-ruwe registers beschikbaar als ingeschakelde diagnosesensoren. Dit verhoogt het aantal langzame Modbus-opvragingen aanzienlijk."
 				}
 			},
 			"roomtempsensors":{
@@ -156,7 +158,8 @@
 					"heat_meter": "Warmtemengregelaar",
 					"room_temperature_sensor": "Ruimtetemperatuur sensoren (lezen)",
 					"write_room_temperature_sensor": "Ruimtetemperatuur sensoren (schrijven)",
-					"pv2heat": "PV2Heat"
+					"pv2heat": "PV2Heat",
+					"unknown_sensors": "Onbekende sensoren (SC3)"
 				},
 				"data_description": {
 					"hkr2": "Automatisch herkend. Kan handmatig (de)geactiveerd worden.",
@@ -166,7 +169,8 @@
 					"heat_meter": "Warmtemeterregistratieset WME-HKS-BEN, WME-WM",
 					"room_temperature_sensor": "Kies deze optie als de waarde van de ruimte temperatuur sensoren alleen gelezen moet worden (standaard).",
 					"write_room_temperature_sensor": "Kies deze optie als de waarde van de ruimte temperatuur sensoren alleen geschreven moet worden.",
-					"pv2heat": "PV2Heat-oplossingen SolvisTim en SolvisTom"
+					"pv2heat": "PV2Heat-oplossingen SolvisTim en SolvisTom",
+					"unknown_sensors": "Maakt niet-toegewezen SC3-ruwe registers beschikbaar als ingeschakelde diagnosesensoren. Dit verhoogt het aantal langzame Modbus-opvragingen aanzienlijk."
 				}
 			},
 			"roomtempsensors":{
