@@ -1,6 +1,6 @@
 """Diagnostics support for Solvis Device.
 
-Version: v2.1.3 # x-release-please-version
+Version: v3.0.0-beta # x-release-please-version
 """
 
 import asyncio
