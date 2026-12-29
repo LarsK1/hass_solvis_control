@@ -50,6 +50,14 @@ def test_derived_burner_sensor_remains_available_for_sc2():
     ) is True
 
 
+def test_derived_burner_sensor_accepts_single_product_string():
+    entry = MagicMock(data={CONF_SYSTEM_PRODUCTS: "solvis_gas_burner"})
+
+    assert _required_products_selected(
+        entry, {"required_products": ("solvis_gas_burner", "solvis_oil_burner")}
+    ) is True
+
+
 def test_sensor_initialization(mock_solvis_sensor):
     """Test initialization of the sensor entity."""
     assert mock_solvis_sensor is not None

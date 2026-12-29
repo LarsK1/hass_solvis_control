@@ -243,6 +243,10 @@ def test_unknown_sensor_option_defaults_off_and_preserves_choice():
     assert CONF_UNKNOWN_SENSORS not in get_solvis_modules({DEVICE_VERSION: "2"})({})
 
 
+def test_unknown_sensor_option_handles_invalid_device_version():
+    assert CONF_UNKNOWN_SENSORS not in get_solvis_modules({DEVICE_VERSION: "invalid"})({})
+
+
 @pytest.mark.asyncio
 async def test_system_product_defaults_enable_related_components():
     flow = SolvisConfigFlow()

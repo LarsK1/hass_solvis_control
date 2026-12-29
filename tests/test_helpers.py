@@ -27,9 +27,14 @@ from custom_components.solvis_control.const import (
     DOMAIN,
     MANUFACTURER,
     REGISTERS,
+    SOLVIS_BURNER_PRODUCTS,
+    SOLVIS_HEATPUMP_PRODUCTS,
+    SOLVIS_SOLAR_PRODUCTS,
     _SC3_BURNER_SENSOR_FIELDS,
     _SC3_HEATPUMP_SENSOR_FIELDS,
     _SC3_SOLID_FUEL_SENSOR_FIELDS,
+    _sc3_component_required_product_groups,
+    _sc3_raw_register_required_products,
 )
 from custom_components.solvis_control.sensor import SolvisSensor
 from custom_components.solvis_control.utils import helpers
@@ -1138,6 +1143,28 @@ def test_sc2_registers_keep_legacy_behavior_without_product_selection():
     ) is False
     assert helpers.should_skip_register(
         {DEVICE_VERSION: 2}, registers["burner_modulation_o1"]
+    ) is False
+
+
+def test_register_product_requirement_helpers_cover_hybrid_and_solar():
+    assert _sc3_component_required_product_groups("heatpump_hybrid_heating_bivalence_temp") == (
+        SOLVIS_HEATPUMP_PRODUCTS,
+        SOLVIS_BURNER_PRODUCTS,
+    )
+    assert _sc3_raw_register_required_products(1280) == SOLVIS_SOLAR_PRODUCTS
+
+
+def test_register_without_product_requirements_accepts_single_product_string():
+    register = DummyRegister(
+        name="ordinary_register",
+        address=42,
+        conf_option=0,
+        supported_version=1,
+    )
+
+    assert helpers.should_skip_register(
+        {DEVICE_VERSION: "1", CONF_SYSTEM_PRODUCTS: "solvis_solar_thermal"},
+        register,
     ) is False
 
 
