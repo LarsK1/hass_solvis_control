@@ -1220,7 +1220,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "modbus-connection", extras = ["tmodbus"], specifier = "==4.12.8" },
+    { name = "modbus-connection", extras = ["tmodbus"], specifier = "==4.12.9" },
     { name = "prek", specifier = ">=0.6.2" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-asyncio", specifier = ">=1.5.0" },
@@ -1608,11 +1608,11 @@ wheels = [
 
 [[package]]
 name = "modbus-connection"
-version = "4.12.8"
+version = "4.12.9"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/e0/45/e706b451d3c9a85ed505312e7ffde7a97c11b86b2f53d28e0c47a66ad638/modbus_connection-4.12.8.tar.gz", hash = "sha256:f85988a409d8fbd7d1ff89db9eddab5b443ce456a4e0838291dff0bdfcca2b1c", size = 281189, upload-time = "2026-11-20T17:51:11.085Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7d/93/56d518866211488a5325d84cc93212d83dacc5655a8b45452e68cadb5f67/modbus_connection-4.12.9.tar.gz", hash = "sha256:0084b8a096c1989e4d5708a410c9bdb774b8658207fc5d330bf4f68aa427c7a1", size = 283914, upload-time = "2026-12-29T19:35:59.511Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fc/0e/6df53de56c6c0a98226e701ec1efa139f59960efdaf02cebfa19d12bd7e2/modbus_connection-4.12.8-py3-none-any.whl", hash = "sha256:40fa4b71dc311f77c9f3a3bdcdf79d050508f4e9de495dbc336ae49c73ad6391", size = 87272, upload-time = "2026-11-20T17:51:09.935Z" },
+    { url = "https://files.pythonhosted.org/packages/bb/3d/e0250a7802a8ba3dd05f6a72a25478682fad54db4f904f3a5be24019e9a4/modbus_connection-4.12.9-py3-none-any.whl", hash = "sha256:0e2506ae5928cee36880208e8227774109728cef14f295957c67c342657bde9a", size = 87837, upload-time = "2026-12-29T19:35:58.313Z" },
 ]
 
 [package.optional-dependencies]
