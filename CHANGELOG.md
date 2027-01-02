@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.2.1](https://github.com/LarsK1/hass_solvis_control/compare/v2.2.0...v2.2.1) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* Modernize Solvis Control from HA 26.12 ([#406](https://github.com/LarsK1/hass_solvis_control/issues/406))
+
+### Features
+
+* Modernize Solvis Control from HA 26.12 ([#406](https://github.com/LarsK1/hass_solvis_control/issues/406)) ([0216c73](https://github.com/LarsK1/hass_solvis_control/commit/0216c73fd06cd3e18eebe058a817224e8bd156fd))
+
+
+### Bug Fixes
+
+* skip conflicting entity ID migrations ([37be437](https://github.com/LarsK1/hass_solvis_control/commit/37be4377ffd7de0ad1a2971bf338ebfb5778c94d))
+
+
+### Miscellaneous Chores
+
+* release 2.2.1 ([0a1a3b1](https://github.com/LarsK1/hass_solvis_control/commit/0a1a3b1f736ced4a2f29414a0943b1497359ea35))
+
 ## [2.2.0](https://github.com/LarsK1/hass_solvis_control/compare/v2.1.3...v2.2.0) (2026-12-27)
 
 
