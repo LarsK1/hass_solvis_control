@@ -1,6 +1,6 @@
 """ConfigFlow for Solvis Control.
 
-Version: v2.1.3 # x-release-please-version
+Version: v2.2.1 # x-release-please-version
 """
 
 import logging

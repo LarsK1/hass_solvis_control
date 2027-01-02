@@ -1,6 +1,6 @@
 """Tests for Solvis Control diagnostics.
 
-Version: v2.1.0 # x-release-please-version
+Version: v2.2.1 # x-release-please-version
 """
 
 from contextlib import asynccontextmanager
