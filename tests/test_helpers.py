@@ -453,12 +453,16 @@ async def test_migrate_entity_registry_skips_unknown_and_conflicting_ids(hass):
     unknown_entity = registry.async_get_or_create(
         "sensor", DOMAIN, "legacy_unrecognized_sensor", config_entry=current_entry
     )
+    unknown_switch = registry.async_get_or_create(
+        "switch", DOMAIN, "legacy_unrecognized_switch", config_entry=current_entry
+    )
 
     helpers.migrate_entity_registry(hass, current_entry)
 
     assert registry.async_get(legacy_entity.entity_id).unique_id == legacy_unique_id
     assert registry.async_get(conflict.entity_id).unique_id == target_unique_id
     assert registry.async_get(unknown_entity.entity_id).unique_id == "legacy_unrecognized_sensor"
+    assert registry.async_get(unknown_switch.entity_id).unique_id == "legacy_unrecognized_switch"
 
 
 # # # Tests for generate_unique_id # # #
